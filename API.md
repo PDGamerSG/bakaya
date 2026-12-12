@@ -63,6 +63,7 @@ Invoice `status`: `unpaid` · `promised` · `paid` · `disputed` · `stopped`.
    → `{ extracted, draft, issues: string[], clarifying_question: string | null }`
    `draft` = `{ buyer_id | null, new_buyer: { name, contact_name, language } | null, items: [{ description, qty, unit, rate, amount }], gst_rate, subtotal, gst_amount, total, acceptance_date, agreed_due_date, due_date, due_rule, doc_type }`.
    Show `issues` and `clarifying_question` to the owner. Nothing is saved yet.
+   `extractor` is `"claude"`, or `"rules"` when no model is available. The rules fallback reads simple sentences ("40 sarees at 6400 each to X, GST 5%, 30 days credit") and adds an issue asking the owner to check every field.
 3. **POST `/api/invoices`** 🔒 create from the reviewed draft:
    ```json
    {
