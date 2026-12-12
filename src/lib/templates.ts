@@ -1,0 +1,63 @@
+import type { Stage } from "./ladder";
+
+export type Lang = "hi-IN" | "od-IN" | "bn-IN" | "en-IN";
+export const LANGS: { code: Lang; name: string }[] = [
+  { code: "od-IN", name: "Odia" },
+  { code: "hi-IN", name: "Hindi" },
+  { code: "bn-IN", name: "Bengali" },
+  { code: "en-IN", name: "English" },
+];
+export const langName = (c: string) => LANGS.find((l) => l.code === c)?.name ?? "English";
+export const normLang = (c?: string | null): Lang => (LANGS.some((l) => l.code === c) ? (c as Lang) : "en-IN");
+
+type Vars = { buyer: string; supplier: string; number: string; amount: string; due: string; link: string; interest?: string };
+
+/**
+ * Deterministic fallback wording, used when no model key is configured or a
+ * model call fails. Claude normally writes these (lib/agent.ts).
+ */
+const T: Record<Lang, Partial<Record<Stage, (v: Vars) => string>>> = {
+  "en-IN": {
+    invoice_sent: (v) => `Namaste ${v.buyer}, ${v.supplier} has sent invoice ${v.number} for ₹${v.amount}, due on ${v.due}. Pay by UPI here: ${v.link}. Reply STOP to stop reminders.`,
+    pre_due_reminder: (v) => `Gentle reminder from ${v.supplier}: invoice ${v.number} for ₹${v.amount} is due on ${v.due}. Pay here: ${v.link}`,
+    due_day_reminder: (v) => `${v.buyer}, invoice ${v.number} (₹${v.amount}) from ${v.supplier} is due today. Please pay here: ${v.link}`,
+    firm_reminder: (v) => `${v.buyer}, invoice ${v.number} for ₹${v.amount} was due on ${v.due} and is unpaid. Under the MSMED Act (s.15–16), compound interest at three times the RBI bank rate now applies${v.interest ? ` (₹${v.interest} so far)` : ""}. Please pay: ${v.link}`,
+  },
+  "hi-IN": {
+    invoice_sent: (v) => `नमस्ते ${v.buyer} जी, ${v.supplier} ने ₹${v.amount} का invoice ${v.number} भेजा है, भुगतान की तारीख ${v.due} है। UPI से भुगतान करें: ${v.link}. Reminder बंद करने के लिए STOP लिखें।`,
+    pre_due_reminder: (v) => `${v.supplier} की ओर से याद दिलाना: invoice ${v.number} (₹${v.amount}) की तारीख ${v.due} है। भुगतान करें: ${v.link}`,
+    due_day_reminder: (v) => `${v.buyer} जी, ${v.supplier} का invoice ${v.number} (₹${v.amount}) आज देय है। कृपया भुगतान करें: ${v.link}`,
+    firm_reminder: (v) => `${v.buyer} जी, invoice ${v.number} (₹${v.amount}) ${v.due} को देय था और अभी तक बकाया है। MSMED Act धारा 15–16 के तहत RBI bank rate के तीन गुना पर चक्रवृद्धि ब्याज लागू है${v.interest ? ` (अब तक ₹${v.interest})` : ""}। कृपया भुगतान करें: ${v.link}`,
+  },
+  "od-IN": {
+    invoice_sent: (v) => `ନମସ୍କାର ${v.buyer}, ${v.supplier} ₹${v.amount} ର invoice ${v.number} ପଠାଇଛନ୍ତି, ଦେୟ ତାରିଖ ${v.due}। UPI ରେ ଦେୟ କରନ୍ତୁ: ${v.link}`,
+    pre_due_reminder: (v) => `${v.supplier} ଙ୍କ ତରଫରୁ ମନେ ପକାଇବା: invoice ${v.number} (₹${v.amount}) ର ଦେୟ ତାରିଖ ${v.due}। ଦେୟ କରନ୍ତୁ: ${v.link}`,
+    due_day_reminder: (v) => `${v.buyer}, ${v.supplier} ଙ୍କ invoice ${v.number} (₹${v.amount}) ଆଜି ଦେୟ। ଦୟାକରି ଦେୟ କରନ୍ତୁ: ${v.link}`,
+    firm_reminder: (v) => `${v.buyer}, invoice ${v.number} (₹${v.amount}) ${v.due} ରେ ଦେୟ ଥିଲା, ଏବେ ବି ବାକି ଅଛି। MSMED Act ଧାରା 15–16 ଅନୁଯାୟୀ RBI bank rate ର ତିନି ଗୁଣ ସୁଧ ଲାଗୁ${v.interest ? ` (ଏପର୍ଯ୍ୟନ୍ତ ₹${v.interest})` : ""}। ଦେୟ କରନ୍ତୁ: ${v.link}`,
+  },
+  "bn-IN": {
+    invoice_sent: (v) => `নমস্কার ${v.buyer}, ${v.supplier} ₹${v.amount}-এর invoice ${v.number} পাঠিয়েছেন, শেষ তারিখ ${v.due}। UPI-তে পেমেন্ট করুন: ${v.link}`,
+    pre_due_reminder: (v) => `${v.supplier}-এর পক্ষ থেকে মনে করিয়ে দেওয়া: invoice ${v.number} (₹${v.amount}) শেষ তারিখ ${v.due}। পেমেন্ট: ${v.link}`,
+    due_day_reminder: (v) => `${v.buyer}, ${v.supplier}-এর invoice ${v.number} (₹${v.amount}) আজ দেয়। অনুগ্রহ করে পেমেন্ট করুন: ${v.link}`,
+    firm_reminder: (v) => `${v.buyer}, invoice ${v.number} (₹${v.amount}) ${v.due} তারিখে দেয় ছিল, এখনও বাকি। MSMED Act ধারা 15–16 অনুযায়ী RBI bank rate-এর তিনগুণ চক্রবৃদ্ধি সুদ প্রযোজ্য${v.interest ? ` (এখন পর্যন্ত ₹${v.interest})` : ""}। পেমেন্ট করুন: ${v.link}`,
+  },
+};
+
+export function templateMessage(stage: Stage, lang: Lang, v: Vars): string {
+  const f = T[lang]?.[stage] ?? T["en-IN"][stage];
+  return f ? f(v) : `${v.supplier}: invoice ${v.number} for ₹${v.amount}. ${v.link}`;
+}
+
+/** Opening line of the AI call. Discloses it is automated (consent + telecom rules). */
+export function callOpening(lang: Lang, v: { buyer: string; supplier: string; number: string; amount: string; due: string }): string {
+  switch (lang) {
+    case "hi-IN":
+      return `नमस्ते ${v.buyer} जी, मैं ${v.supplier} की ओर से एक automated assistant बोल रही हूँ। Invoice ${v.number}, ₹${v.amount}, ${v.due} को देय था। क्या आप बता सकते हैं कि भुगतान कब तक हो जाएगा? अगर आप किसी इंसान से बात करना चाहें, तो बताइए।`;
+    case "od-IN":
+      return `ନମସ୍କାର ${v.buyer}, ମୁଁ ${v.supplier} ଙ୍କ ତରଫରୁ ଏକ automated assistant କହୁଛି। Invoice ${v.number}, ₹${v.amount}, ${v.due} ରେ ଦେୟ ଥିଲା। ଆପଣ କେବେ ଦେୟ କରିବେ କହିପାରିବେ କି?`;
+    case "bn-IN":
+      return `নমস্কার ${v.buyer}, আমি ${v.supplier}-এর পক্ষ থেকে একজন automated assistant বলছি। Invoice ${v.number}, ₹${v.amount}, ${v.due} তারিখে দেয় ছিল। কবে পেমেন্ট করবেন জানাতে পারবেন?`;
+    default:
+      return `Hello ${v.buyer}, this is an automated assistant calling on behalf of ${v.supplier}. Invoice ${v.number} for ₹${v.amount} was due on ${v.due}. Could you tell me when the payment will be made? If you would like a call back from a person, just say so.`;
+  }
+}
