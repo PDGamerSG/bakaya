@@ -3,11 +3,10 @@ import { guessCategory } from "./dispute-rules";
 import { acceptModelWording, languageInstruction, matchesScript, renderReminder } from "./wording-guard";
 import { z } from "zod";
 import { agentJson, claudeJson, claudeText, MODELS } from "./claude";
-import { addDays, type InterestResult, type Payment } from "./legal";
-import { deductionNote, INTEREST_TAX_NOTE, RATE_NOTE } from "./legal-wording";
-import { supplyStatus } from "./filing-evidence";
+import { addDays } from "./legal";
+import { renderDemandLetter, type DemandLetterData } from "./demand-letter";
 import type { Stage } from "./ladder";
-import { paymentLines, type Lang, type Vars } from "./templates";
+import type { Lang, Vars } from "./templates";
 import { inr } from "./util";
 import { extractByRules, reconcileWithRules } from "./extract-rules";
 
@@ -291,16 +290,9 @@ export function callTurnByRules(c: { utterance: string; today: string; lang: Lan
 
 export async function draftDemandLetter(
   ctx: { businessId: string; invoiceId: string },
-  d: {
-    today: string;
-    business: { name: string; owner_name: string; address: string | null; city: string | null; state: string | null; udyam_no: string | null; gstin: string | null; phone: string | null; email: string | null };
-    buyer: { name: string; contact_name: string | null; address: string | null; gstin: string | null };
-    invoice: Parameters<typeof supplyStatus>[0] & { number: string; invoice_date: string; due_date: string };
-    payments: Payment[];
-    interest: InterestResult;
-  },
-): Promise<{ body: string; source: "claude" | "template" }> {
-  if (d.payments.length) return { body: letterTemplate(d, "Please contact us if your records differ."), source: "template" };
+  d: DemandLetterData,
+) {
+  if (d.payments.length || d.invoice.dispute || d.invoice.status === "disputed") return renderDemandLetter(d);
   // Only the courtesy line can vary. Never ask for facts, dates, law or amounts.
   const text = await claudeText(
     { ...ctx, feature: "letter.draft" },
@@ -312,38 +304,5 @@ export async function draftDemandLetter(
       user: "Politely invite the recipient to contact us about any difference in their records.",
     },
   );
-  const closing = text?.trim();
-  const useClosing = closing && /^[A-Za-z ,'-]{10,150}\.$/.test(closing) && !/tax|law|section|right|claim|interest|legal|accept|dispute|deduct|liab|penalt|court|act\b/i.test(closing);
-  const body = letterTemplate(d, useClosing ? closing : "Please contact us if your records differ.");
-  return { body, source: useClosing ? "claude" : "template" };
-}
-
-function letterTemplate(d: Parameters<typeof draftDemandLetter>[1], closing: string): string {
-  const b = d.business;
-  return `${b.name}
-${[b.address, b.city, b.state].filter(Boolean).join(", ")}
-Udyam: ${b.udyam_no ?? "-"} | GSTIN: ${b.gstin ?? "-"} | ${b.phone ?? ""} ${b.email ?? ""}
-
-Date: ${d.today}
-
-To,
-${d.buyer.contact_name ? `${d.buyer.contact_name}\n` : ""}${d.buyer.name}
-${d.buyer.address ?? ""}
-GSTIN: ${d.buyer.gstin ?? "-"}
-
-Subject: Demand for payment of invoice ${d.invoice.number} with interest under the MSMED Act, 2006
-
-1. Our records for invoice ${d.invoice.number} dated ${d.invoice.invoice_date} show the following. ${supplyStatus(d.invoice)}.
-2. Recorded section 15 due date: ${d.invoice.due_date}. ${[...paymentLines(d.payments), `The remaining principal is ₹${inr(d.interest.principal)}.`].join(" ")}
-3. Under section 16, we estimate compound interest with monthly rests at three times the Bank Rate (${d.interest.annualRatePct}% per annum) through ${d.interest.asOf} at ₹${inr(d.interest.interest)}. ${RATE_NOTE}
-4. ${INTEREST_TAX_NOTE} ${deductionNote(d.today)}
-5. We request payment of ₹${inr(d.interest.totalDue)} within 15 days of this letter.
-6. If payment is not received, we may refer the matter to the Micro and Small Enterprises Facilitation Council under section 18 of the Act.
-
-${closing}
-
-Yours faithfully,
-
-${b.owner_name}
-For ${b.name}`;
+  return renderDemandLetter(d, text);
 }
