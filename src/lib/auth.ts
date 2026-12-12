@@ -1,0 +1,66 @@
+import "server-only";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
+import { one } from "./db";
+import type { Business } from "./repo";
+
+/**
+ * Demo sign-in: the visitor picks one of the seeded businesses. The session
+ * cookie is HMAC-signed, httpOnly, SameSite=Lax and Secure in production.
+ * Every API route resolves the business from this cookie, never from the request
+ * body, so one tenant cannot act on another tenant's data.
+ */
+export const SESSION_COOKIE = "bk_session";
+export const DEMO_BUSINESSES = ["biz_utkal", "biz_kalinga"];
+
+const g = globalThis as unknown as { __bkSecret?: string };
+function secret(): string {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  if (process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET must be set in production");
+  g.__bkSecret ??= randomBytes(32).toString("hex");
+  return g.__bkSecret;
+}
+
+function sign(value: string): string {
+  return createHmac("sha256", secret()).update(value).digest("base64url");
+}
+
+export function sessionValue(businessId: string): string {
+  const issued = Date.now().toString(36);
+  const payload = `${businessId}.${issued}`;
+  return `${payload}.${sign(payload)}`;
+}
+
+export function verifySession(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const parts = raw.split(".");
+  if (parts.length !== 3) return null;
+  const [biz, issued, sig] = parts;
+  const expected = Buffer.from(sign(`${biz}.${issued}`));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  const ageMs = Date.now() - parseInt(issued, 36);
+  if (!(ageMs >= 0 && ageMs < 7 * 86_400_000)) return null;
+  return biz;
+}
+
+export async function setSession(businessId: string) {
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, sessionValue(businessId), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 7 * 86_400,
+  });
+}
+
+export async function clearSession() {
+  (await cookies()).delete(SESSION_COOKIE);
+}
+
+export async function currentBusiness(): Promise<Business | null> {
+  const bizId = verifySession((await cookies()).get(SESSION_COOKIE)?.value);
+  if (!bizId) return null;
+  return one<Business>("SELECT * FROM businesses WHERE id = $1", [bizId]);
+}
