@@ -18,6 +18,7 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/health", tag: "System", summary: "Liveness and database check", auth: "public" },
   { method: "get", path: "/api/config", tag: "System", summary: "Providers on, models, legal constants, call and WhatsApp policy", auth: "public" },
   { method: "get", path: "/api/openapi", tag: "System", summary: "This document", auth: "public" },
+  { method: "get", path: "/api/evals", tag: "System", summary: "Public evals: hand-computed legal cases, guards, extraction results (HTML; ?format=json)", auth: "public", query: { format: "json for data" } },
   { method: "get", path: "/api/session", tag: "Session", summary: "Current business and the demo accounts", auth: "public" },
   { method: "post", path: "/api/session", tag: "Session", summary: "Enter as a demo business (sets the signed cookie)", auth: "public", body: S.SessionBody },
   { method: "delete", path: "/api/session", tag: "Session", summary: "Sign out", auth: "public" },

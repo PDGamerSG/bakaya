@@ -46,7 +46,7 @@ export function rupeesInWords(amount: number): string {
   return `Rupees ${words}${paise ? ` and ${below1000(paise)} Paise` : ""} Only`;
 }
 
-function shell(title: string, body: string, opts: { draft?: boolean } = {}): string {
+export function shell(title: string, body: string, opts: { draft?: boolean } = {}): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
