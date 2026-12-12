@@ -5,7 +5,7 @@ import { q } from "@/lib/db";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, invoiceDetail } from "@/lib/repo";
 import { daysBetween, statutoryInterest } from "@/lib/legal";
 import { normLang } from "@/lib/templates";
-import { id } from "@/lib/util";
+import { id, payLink } from "@/lib/util";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -51,10 +51,32 @@ export const POST = route<{ id: string }>(async (req, { biz, params }) => {
     await q(`UPDATE invoices SET status = 'promised', promise_date = $3 WHERE id = $1 AND business_id = $2`, [inv.id, biz.id, turn.promise_date]);
   } else if (intent === "dispute") {
     await q(`UPDATE invoices SET status = 'disputed' WHERE id = $1 AND business_id = $2`, [inv.id, biz.id]);
+  } else if (intent === "already_paid") {
+    // Never trust a claim of payment: flag it for the owner to check the bank.
+    await audit(biz.id, inv.id, "agent", "payment.claimed_by_buyer", { needs_owner_check: true });
+  } else if (intent === "partial_payment") {
+    await audit(biz.id, inv.id, "agent", "partial_payment.offered", { amount: turn?.promise_amount ?? null, date: turn?.promise_date ?? null });
+  }
+
+  // Document requests are answered from the database, never by the model.
+  let sentDocument: string | null = null;
+  if (turn?.intent === "document_request" || turn?.document_requested) {
+    const doc = turn.document_requested ?? "invoice_copy";
+    const answers: Record<string, string> = {
+      invoice_copy: `Invoice ${inv.number} (₹${inv.total.toLocaleString("en-IN")}): ${payLink(inv.pay_token)}`,
+      gstin: `${biz.name} GSTIN: ${biz.gstin ?? "not registered (bill of supply)"}; Udyam: ${biz.udyam_no ?? "-"}`,
+      bank_details: `UPI: ${biz.upi_id ?? "-"}. Pay link: ${payLink(inv.pay_token)}`,
+      statement: `Statement of account will follow from ${biz.name}.`,
+      delivery_proof: `${biz.name} will share the delivery challan for invoice ${inv.number}.`,
+      other: `${biz.name} will get back to you.`,
+    };
+    sentDocument = answers[doc] ?? answers.other;
+    await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body) VALUES ($1,$2,$3,'out','whatsapp','document',$4,$5)`, [id("msg"), biz.id, inv.id, buyer.language, sentDocument]);
+    await audit(biz.id, inv.id, "agent", "document.sent", { document: doc, owner_followup: ["statement", "delivery_proof", "other"].includes(doc) });
   }
   if (turn && intent !== "stop") {
     await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp','auto_reply',$4,$5,$6)`, [id("msg"), biz.id, inv.id, buyer.language, turn.reply, turn.reply_english]);
   }
   await audit(biz.id, inv.id, "buyer", "reply.received", { intent, promise_date: turn?.promise_date ?? null, dispute_reason: turn?.dispute_reason ?? null });
-  return json({ intent, classification: turn, invoice: (await invoiceDetail(biz, inv.id))!.invoice });
+  return json({ intent, classification: turn, sent_document: sentDocument, invoice: (await invoiceDetail(biz, inv.id))!.invoice });
 });

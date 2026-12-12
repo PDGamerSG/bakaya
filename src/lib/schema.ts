@@ -132,5 +132,18 @@ CREATE TABLE IF NOT EXISTS audit_log (
   detail JSONB,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-CREATE INDEX IF NOT EXISTS audit_biz ON audit_log(business_id)
+CREATE INDEX IF NOT EXISTS audit_biz ON audit_log(business_id);
+CREATE TABLE IF NOT EXISTS statements (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL,
+  buyer_id TEXT NOT NULL REFERENCES buyers(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  as_of TEXT NOT NULL,
+  balance DOUBLE PRECISION NOT NULL,
+  lines JSONB NOT NULL,
+  confirmed_at TIMESTAMPTZ,
+  confirmed_by TEXT,
+  disputed_note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+)
 `;

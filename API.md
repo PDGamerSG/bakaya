@@ -164,3 +164,43 @@ Render as a printable page and use `window.print()` for the PDF.
 
 - **POST `/api/tts`** 🔒 `{ text, language, provider?, invoice_id? }` → `{ audioBase64, mime, provider }`. Use it for a "play this reminder" button.
 - **POST `/api/webhooks/payment`**: header `X-Bakaya-Signature: hex(HMAC-SHA256(raw body, PAYMENT_WEBHOOK_SECRET))`, body `{ event: "payment_link.paid", pay_token, amount, mode: "test", reference }`. Server to server only.
+
+## Buyer leverage and scores
+
+Extra fields on **GET `/api/invoices/:id`**:
+
+- `buyer_cost`: `{ applies, headline, note, items: [{ id: "s16_interest" | "s43bh" | "gst_r37" | "msme_form_1", label, amount | null, date, status: "now" | "upcoming" | "not_applicable", basis }] }`. This is what staying unpaid costs the buyer. Show it as a second meter next to the interest meter.
+- `buyer_deadlines`: `[{ date, label, in_days }]`. Upcoming dates that hurt the buyer.
+- `buyer_score`: `{ score, grade: "A"–"D", invoices, paid, paid_on_time, avg_days_late, open_overdue, broken_promises, summary }`.
+- `settlement`: `{ as_of, full_claim, options: [{ id, label, amount, pay_by, waives }], note } | null`. Offer bands for the ODR pre-council stage.
+
+Extra fields on **GET `/api/dashboard`**:
+
+- `buyers[].score`: buyer score.
+- `buyer_scores`: map from buyer id to score.
+- `cash_forecast`: `{ horizon_days, face_value, expected, by_date: [{ date, amount, weighted }] }`.
+
+**Broken promises.** When a promise date passes unpaid, the next tick sets the invoice back to `unpaid`. It logs `promise.broken` and `ran` includes `"promise_broken"`.
+
+`GET /api/config` also returns `call_policy`: `{ hours_ist, hours_enforced, max_attempts_per_day, … }`. `POST …/call` can return `409` (outside calling hours) or `429` (too many attempts today).
+
+## Photo of a handwritten bill
+
+**POST `/api/intake/photo`** 🔒 multipart: `image` (JPEG, PNG, WebP or GIF, max 5 MB), `note` (optional). The response has the same shape as `/api/intake/extract` (`extracted`, `draft`, `issues`, `clarifying_question`). Then create the invoice with `POST /api/invoices` and `source: "manual"`.
+
+## Buyer replies (more intents)
+
+`POST /api/invoices/:id/reply` now also handles these:
+
+- `document_request`: the requested document (invoice copy, GSTIN, bank or UPI details) is answered from the database and returned as `sent_document`.
+- `partial_payment`: logged as an offer.
+- `already_paid`: logged for the owner to check the bank. The invoice is not marked paid.
+
+## Statement of account and balance confirmation
+
+- **POST `/api/buyers/:id/statement`** 🔒 → `201 { id, buyer, as_of, balance, lines: [{ invoice, invoice_date, due_date, amount, days_overdue, statutory_interest }], confirm_url, token }`. Send `confirm_url` to the buyer.
+- **GET `/api/buyers/:id/statement`** 🔒 → `{ statements }`, newest first, with any confirmation.
+- **GET `/api/statement/:token`** (public) → `{ supplier, supplier_gstin, buyer, as_of, balance, lines, confirmed_at, confirmed_by, disputed_note }`. The frontend owns the page at `/statement/:token`.
+- **POST `/api/statement/:token`** (public) `{ action: "confirm" | "dispute", name, note? }` → the updated statement. Only one response per statement (`409` after that).
+
+The ODR packet now includes `annexures.balance_confirmations`, `settlement_offer`, `buyer_cost`, and the optional readiness item `acknowledged`.

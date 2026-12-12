@@ -1,5 +1,6 @@
 import { json, route } from "@/lib/api";
 import { audit, HttpError, invoiceDetail, setStepStatus } from "@/lib/repo";
+import { statementsForBuyer } from "@/lib/statements";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,8 @@ export const GET = route<{ id: string }>(async (_req, { biz, params }) => {
   const d = await invoiceDetail(biz, params.id);
   if (!d) throw new HttpError(404, "Invoice not found");
   const inv = d.invoice;
+  const statements = d.buyer ? await statementsForBuyer(biz.id, d.buyer.id) : [];
+  const confirmations = (statements as { confirmed_at: string | null }[]).filter((s) => s.confirmed_at);
   const approvedLetter = d.letter && (d.letter as { status: string }).status === "approved" ? d.letter : null;
   const readiness = [
     { id: "eligible", label: "Supplier eligibility pre-check passed", ok: d.eligibility.eligible },
@@ -19,6 +22,7 @@ export const GET = route<{ id: string }>(async (_req, { biz, params }) => {
     { id: "unpaid", label: "Invoice is unpaid", ok: inv.status !== "paid" },
     { id: "reminders", label: "Reminders sent and logged", ok: (d.messages as { direction: string }[]).some((m) => m.direction === "out") },
     { id: "letter", label: "Demand letter approved by owner", ok: !!approvedLetter },
+    { id: "acknowledged", label: "Buyer confirmed the balance in writing (optional, strengthens the claim)", ok: confirmations.length > 0 },
   ];
   const packet = {
     title: "Reference under section 18, MSMED Act, 2006 — preparation packet for the MSME ODR portal",
@@ -61,12 +65,15 @@ export const GET = route<{ id: string }>(async (_req, { biz, params }) => {
       messages: d.messages,
       calls: d.calls,
       demand_letter: approvedLetter,
+      balance_confirmations: confirmations,
       audit_log: d.audit,
     },
     readiness,
+    settlement_offer: d.settlement,
+    buyer_cost: d.buyer_cost,
     disclaimer: "Prepared by software from the supplier's own records. Not legal advice. The owner reviews and submits on the portal personally.",
   };
   await setStepStatus(biz.id, inv.id, "odr_packet", "done");
-  await audit(biz.id, inv.id, "owner", "packet.generated", { ready: readiness.every((r) => r.ok) });
+  await audit(biz.id, inv.id, "owner", "packet.generated", { ready: readiness.filter((r) => r.id !== "acknowledged").every((r) => r.ok) });
   return json(packet);
 });
