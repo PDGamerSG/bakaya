@@ -170,7 +170,7 @@ Render as a printable page and use `window.print()` for the PDF.
 Extra fields on **GET `/api/invoices/:id`**:
 
 - `buyer_cost`: `{ applies, headline, note, items: [{ id: "s16_interest" | "s43bh" | "gst_r37" | "msme_form_1", label, amount | null, date, status: "now" | "upcoming" | "not_applicable", basis }] }`. This is what staying unpaid costs the buyer. Show it as a second meter next to the interest meter.
-- `buyer_deadlines`: `[{ date, label, in_days }]`. Upcoming dates that hurt the buyer.
+- `buyer_deadlines`: `[{ id, date, label, in_days, nudge_window_days, nudged }]`. Upcoming dates that hurt the buyer. `id` is `due`, `day45`, `fy_end`, `gst_180` or `form_i`. When an overdue invoice comes within `nudge_window_days` of one of these dates, the ladder tick sends the buyer one short factual message about it (a deadline nudge). Its message row has `stage` `deadline:<id>:<date>`, and `nudged` turns true. Show nudges in the message timeline like other reminders; `ran` lists in `/clock` and `/tick` include the same `deadline:…` key.
 - `buyer_score`: `{ score, grade: "A"–"D", invoices, paid, paid_on_time, avg_days_late, open_overdue, broken_promises, summary }`.
 - `settlement`: `{ as_of, full_claim, options: [{ id, label, amount, pay_by, waives }], note } | null`. Offer bands for the ODR pre-council stage.
 

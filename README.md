@@ -27,6 +27,7 @@ Using the law takes legal language, paperwork and an English web portal. A weave
    - +7 days: **AI voice call** to the buyer in their language
    - +15 days: **demand letter** drafted for the owner's approval
    - +30 days: **MSME ODR filing packet**
+   - **Deadline nudges** run on the buyer's clock instead: a week before day 45 (when s.43B(h) and MSME Form I start to bite), two weeks before the Form I filing date and the GST 180-day credit reversal, and three weeks before 31 March. Each is one short factual message, with amounts written by code, sent once.
 4. **Interest meter.** The statutory interest runs on the dashboard, with the formula and inputs shown.
 5. **Voice call.** The agent says it is automated, asks for a payment date, records a promise to pay or a dispute, and offers a human callback. STOP ends all contact.
 6. **Demand letter.** Claude Opus drafts a letter in the supplier's own name. It cites s.15, s.16, s.23 and the buyer's lost tax deduction under s.43B(h). Nothing is final until the owner approves it.

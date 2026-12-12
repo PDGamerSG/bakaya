@@ -1,6 +1,7 @@
 import "server-only";
 import { draftReminder } from "./agent";
 import { deliverReminder } from "./whatsapp";
+import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
 import { one, q } from "./db";
 import { addDays, checkEligibility, daysBetween, isValidGstin, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
 import { buyerCost, buyerDeadlines, cashForecast, financingHint, scoreBuyer, settlementBand, type BuyerScore } from "./insights";
@@ -161,7 +162,11 @@ export async function invoiceDetail(biz: Business, invoiceId: string) {
     interest: invoiceInterest(inv, interestAsOf),
     eligibility: checkEligibility(biz),
     buyer_cost: buyerCost(inv, buyer?.name ?? "", today, checkEligibility(biz).eligible),
-    buyer_deadlines: buyerDeadlines(inv, buyer?.name ?? "", today),
+    buyer_deadlines: buyerDeadlines(inv, buyer?.name ?? "", today).map((d) => ({
+      ...d,
+      nudge_window_days: NUDGE_WINDOW[d.id] ?? null,
+      nudged: messages.some((m) => m.stage === nudgeKey(d.id, d.date)),
+    })),
     buyer_score: (await buyerScores(biz))[inv.buyer_id] ?? null,
     settlement: inv.status === "paid" ? null : settlementBand(inv, today),
     financing: inv.status === "paid" ? null : financingHint(inv, buyer?.name ?? ""),
@@ -278,7 +283,31 @@ export async function tickInvoice(biz: Business, invoiceId: string) {
     }
     ran.push(step.stage);
   }
+  const nudged = await deadlineNudge(biz, inv, buyer, today);
+  if (nudged) ran.push(nudged);
   return { ran };
+}
+
+/** Sends at most one buyer-deadline nudge (lib/nudges.ts) for an open invoice. */
+async function deadlineNudge(biz: Business, inv: Invoice, buyer: Buyer, today: string): Promise<string | null> {
+  const sent = await q<{ stage: string }>(`SELECT stage FROM messages WHERE invoice_id = $1 AND business_id = $2 AND stage LIKE 'deadline:%'`, [inv.id, biz.id]);
+  const nudge = pickNudge(inv, buyer.name, today, checkEligibility(biz).eligible, new Set(sent.map((s) => s.stage)));
+  if (!nudge) return null;
+  const lang = normLang(buyer.language) as Lang;
+  const { body, english } = nudgeMessage(nudge, lang, { buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, link: payLink(inv.pay_token) }, inv);
+  const msgId = id("msg");
+  const key = nudgeKey(nudge.id, nudge.date);
+  await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7)`, [msgId, biz.id, inv.id, key, buyer.language, body, english]);
+  const delivery = await deliverReminder({
+    messageId: msgId,
+    stage: "deadline_nudge",
+    to: buyer.phone,
+    optedIn: Boolean(buyer.whatsapp_opt_in_at),
+    language: buyer.language,
+    params: { buyer: buyer.contact_name || buyer.name, supplier: biz.name, invoice: inv.number, amount: `₹${inv.total.toLocaleString("en-IN")}`, due: nudge.date, link: payLink(inv.pay_token) },
+  });
+  await audit(biz.id, inv.id, "agent", "reminder.deadline", { deadline: nudge.id, date: nudge.date, in_days: nudge.in_days, amount: nudge.amount, delivery: delivery.status });
+  return key;
 }
 
 export async function tickAll(biz: Business) {
