@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractByRules, relativeDelivery, spokenNumbers } from "@/lib/extract-rules";
+import { extractByRules, reconcileWithRules, relativeDelivery, spokenNumbers } from "@/lib/extract-rules";
 
 const buyers = [
   { id: "buy_puri", name: "Puri Saree Emporium" },
@@ -129,6 +129,26 @@ describe("rules-based extraction (no model key)", () => {
     const x = extractByRules({ ...base, transcript: "दो दिन पहले Puri Saree Emporium को 6 पीस फैब्रिकेटेड गेट, 15,000 रुपये पीस के भाव से भेजा।" });
     expect(x.buyer_name).toBe("Puri Saree Emporium");
     expect(x.delivery_date).toBe("2026-12-10");
+  });
+
+  it("drops a GST rate nobody said and fills dates the model left empty", () => {
+    const transcript = "goto shoptahe Ganguly Packaging ke 250 kg brass utensils, kg proti 760 taka pathiyechi. 45 diner dhaar.";
+    const model = { ...extractByRules({ ...base, transcript }), gst_rate: 5, delivery_date: null, agreed_credit_days: null };
+    const { value, adjusted } = reconcileWithRules(model, transcript, extractByRules({ ...base, transcript }));
+    expect(value.gst_rate).toBeNull();
+    expect(value.delivery_date).toBe("2026-12-05");
+    expect(value.agreed_credit_days).toBe(45);
+    expect(adjusted).toEqual(["gst_rate", "delivery_date", "agreed_credit_days"]);
+  });
+
+  it("keeps the model's values when they were said, and never touches quantities or rates", () => {
+    const transcript = "आज Puri Saree Emporium को 200 पीस टेराकोटा गमले, 150 रुपये पीस के भाव से भेजा। 18 प्रतिशत GST अलग से।";
+    const rules = extractByRules({ ...base, transcript });
+    const model = { ...rules, gst_rate: 18, delivery_date: "2026-12-12", items: [{ description: "terracotta pots", qty: 200, unit: "pcs", rate: 151 }] };
+    const { value, adjusted } = reconcileWithRules(model, transcript, rules);
+    expect(value.gst_rate).toBe(18);
+    expect(value.items[0].rate).toBe(151);
+    expect(adjusted).toEqual([]);
   });
 });
 

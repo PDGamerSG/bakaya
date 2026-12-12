@@ -26,6 +26,8 @@ export const POST = route(async (req, { biz }) => {
   const x = fromModel ?? extractByRules(args);
   const checks = checkExtraction(x);
   if (extractor === "rules") checks.issues.unshift("Read by simple rules because the AI model is not available. Check every field.");
+  const LABEL: Record<string, string> = { gst_rate: "GST rate (not said, so your default applies)", delivery_date: "delivery date", agreed_credit_days: "credit period" };
+  if (fromModel?.adjusted.length) checks.issues.push(`Corrected by code from what you said: ${fromModel.adjusted.map((f) => LABEL[f] ?? f).join(", ")}.`);
   const matched = x.buyer_match_id ? buyers.find((b) => b.id === x.buyer_match_id) ?? null : null;
   const acceptance = x.delivery_date ?? today;
   const agreed = x.agreed_due_date ?? (x.agreed_credit_days ? addDays(acceptance, x.agreed_credit_days) : null);

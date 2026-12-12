@@ -80,8 +80,12 @@ function missList(results: Scored[], max = 40): string {
   return `<details><summary>${misses.length} records with at least one wrong field${misses.length > max ? ` (first ${max} shown; all in the JSON)` : ""}</summary><table class="tight"><thead><tr><th>Record</th><th>Language</th><th>Answered by</th><th>Wrong fields</th></tr></thead><tbody>${rows.join("")}</tbody></table></details>`;
 }
 
-function headline(s: ReturnType<typeof summarise>): string {
-  return `<b>${s.all_exact}/${s.n} records fully correct (${s.all_exact_pct}%, 95% CI ${s.ci95[0]}–${s.ci95[1]}%).</b> Errors ${s.errors}. Latency p50 ${s.latency_ms.p50} ms, p95 ${s.latency_ms.p95} ms. Answered by Claude ${s.answered_by.claude}, Evon ${s.answered_by.evon}, rules ${s.answered_by.rules}.`;
+function headline(s: ReturnType<typeof summarise>, withModel = false): string {
+  const recovered =
+    withModel && s.answered_by.rules
+      ? ` The model did not answer ${s.answered_by.rules} of ${s.n} notes (rate limit, daily quota or timeout); the rules extractor drafted every one of them, and ${s.errors} were left without a draft.`
+      : "";
+  return `<b>${s.all_exact}/${s.n} records fully correct (${s.all_exact_pct}%, 95% CI ${s.ci95[0]}–${s.ci95[1]}%).</b> Errors ${s.errors}. Latency p50 ${s.latency_ms.p50} ms, p95 ${s.latency_ms.p95} ms. Answered by Claude ${s.answered_by.claude}, Evon ${s.answered_by.evon}, rules ${s.answered_by.rules}.${recovered}`;
 }
 
 /** Public evals page: legal engine cases with hand arithmetic, guards, dataset and extraction results. `?format=json` for data. */
@@ -128,7 +132,7 @@ ${groups
 <h3>With the model (production path)</h3>
 ${
   latest
-    ? `<div class="terms">${headline(latest.summary)}</div><p class="muted small">Run <code>${esc(latest.id)}</code> on the deployed service at ${esc(iso(latest.created_at).slice(0, 16).replace("T", " "))} UTC, model <code>${esc(latest.model ?? "-")}</code>, started by ${esc(latest.caller ?? "-")}.</p>${fieldTable(latest.results)}${missList(latest.results)}${
+    ? `<div class="terms">${headline(latest.summary, true)}</div><p class="muted small">Run <code>${esc(latest.id)}</code> on the deployed service at ${esc(iso(latest.created_at).slice(0, 16).replace("T", " "))} UTC, model <code>${esc(latest.model ?? "-")}</code>, started by ${esc(latest.caller ?? "-")}.</p>${fieldTable(latest.results)}${missList(latest.results)}${
         history.length > 1
           ? `<p class="small">Earlier runs: ${history
               .slice(1)

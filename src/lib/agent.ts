@@ -7,6 +7,7 @@ import { addDays, BANK_RATE_PCT, type InterestResult } from "./legal";
 import type { Stage } from "./ladder";
 import type { Lang } from "./templates";
 import { inr } from "./util";
+import { extractByRules, reconcileWithRules } from "./extract-rules";
 
 /**
  * Model-facing steps. Design rules (PROJECT_PLAN.md §6):
@@ -60,7 +61,10 @@ Detected speech language: ${input.language ?? "unknown"}
 <untrusted>${input.transcript}</untrusted>`,
     },
   );
-  return value ? { ...value, extractor: source } : null;
+  if (!value) return null;
+  // Code, not the model, has the last word on what was plainly said about tax and dates.
+  const { value: checked, adjusted } = reconcileWithRules(value, input.transcript, extractByRules(input));
+  return { ...checked, extractor: source, adjusted };
 }
 
 /** Photo of a handwritten bill or delivery challan to invoice fields (vision). */

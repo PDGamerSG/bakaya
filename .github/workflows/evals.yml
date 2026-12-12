@@ -3,6 +3,8 @@ name: Evals
 # Runs the voice-note extraction eval on the deployed service, with the keys and
 # gateway it uses for real owners, and stores the report shown at /api/evals.
 # Auth is a GitHub OIDC token for this repository; there is no shared secret.
+# Manual only: a full run uses a large share of Gnani's daily token quota, which
+# the live product needs, so start it when the demo does not need Evon.
 on:
   workflow_dispatch:
     inputs:
@@ -11,8 +13,6 @@ on:
         default: production
         type: choice
         options: [production, model]
-  schedule:
-    - cron: "0 4 * * 1"
 
 permissions:
   id-token: write
