@@ -210,3 +210,8 @@ The ODR packet now includes `annexures.balance_confirmations`, `settlement_offer
 - **GET `/api/digest`** 🔒 `?audio=1&provider=sarvam|gnani` → `{ language, script, english, facts, audio }`. The owner's spoken morning briefing in their language: money owed, actions waiting, cash expected. Put a play button on the dashboard.
 - **POST `/api/buyers/:id/risk`** 🔒 → `{ buyer_id, risk_note }`. Checks public web signals (insolvency, GST, defaults, news) with Claude web search and stores the result on the buyer as `risk_note`. Takes 10–40 s. Label it in the UI as "public web signals, not a credit report".
 - **GET `/api/export`** 🔒 → CSV of the receivables ledger for the owner's accountant (download link).
+
+## GSTIN and financing
+
+- Buyer GSTINs are checked for format **and** the mod-36 check character when a buyer is created (`POST /api/buyers`, `new_buyer` on `POST /api/invoices`). An invalid one returns `400` with a message.
+- `GET /api/invoices/:id` adds `financing`: `{ option: "treds", title, detail, checklist, note } | null`. It is a TReDS invoice-discounting hint shown for company buyers.

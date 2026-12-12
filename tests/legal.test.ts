@@ -84,8 +84,10 @@ describe("eligibility pre-check", () => {
     expect(checkEligibility(ok).flags.length).toBeGreaterThan(0);
   });
   it("validates GSTIN and Udyam formats", () => {
-    expect(isValidGstin("21ABCDE1234F1Z5")).toBe(true);
+    expect(isValidGstin("21ABCDE1234F1ZC")).toBe(true);
     expect(isValidGstin("21ABCDE1234F1X5")).toBe(false);
+    expect(isValidGstin("27AAPFU0939F1ZV")).toBe(true); // published real example
+    expect(isValidGstin("27AAPFU0939F1ZA")).toBe(false); // wrong check character
     expect(isValidUdyam("UDYAM-OD-19-0012345")).toBe(true);
     expect(isValidUdyam("UDYAM-OD-19-12345")).toBe(false);
   });

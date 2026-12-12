@@ -25,7 +25,7 @@ export async function seed(run: Run): Promise<void> {
       udyam_no: "UDYAM-OD-19-0012345",
       category: "micro",
       nic_code: "13121",
-      gstin: "21ABCDE1234F1Z5",
+      gstin: "21ABCDE1234F1ZC",
       upi_id: "utkal.demo@upi",
       language: "od-IN",
     },
@@ -41,7 +41,7 @@ export async function seed(run: Run): Promise<void> {
       udyam_no: "UDYAM-OD-08-0067890",
       category: "small",
       nic_code: "25111",
-      gstin: "21FGHIJ5678K1Z2",
+      gstin: "21FGHIJ5678K1ZD",
       upi_id: "kalinga.demo@upi",
       language: "hi-IN",
     },
@@ -55,10 +55,10 @@ export async function seed(run: Run): Promise<void> {
   }
 
   const buyers = [
-    { id: "buy_shreeram", biz: "biz_utkal", name: "Shree Ram Textiles", contact: "Mahesh Agarwal", lang: "hi-IN", phone: "+91 90000 10001", gstin: "24AAACS1234B1Z9", address: "Ring Road, Surat, Gujarat" },
-    { id: "buy_bharat", biz: "biz_utkal", name: "Bharat Garments Pvt Ltd", contact: "Subhash Ghosh", lang: "bn-IN", phone: "+91 90000 10002", gstin: "19AABCB5678C1Z3", address: "Burrabazar, Kolkata, West Bengal" },
-    { id: "buy_puri", biz: "biz_utkal", name: "Puri Saree Emporium", contact: "Jagannath Das", lang: "od-IN", phone: "+91 90000 10003", gstin: "21AAFPD9012D1Z7", address: "Grand Road, Puri, Odisha" },
-    { id: "buy_steel", biz: "biz_kalinga", name: "Eastern Steel Structures", contact: "Vikram Singh", lang: "hi-IN", phone: "+91 90000 20001", gstin: "20AADCE3456E1Z1", address: "Adityapur, Jamshedpur, Jharkhand" },
+    { id: "buy_shreeram", biz: "biz_utkal", name: "Shree Ram Textiles", contact: "Mahesh Agarwal", lang: "hi-IN", phone: "+91 90000 10001", gstin: "24AAACS1234B1Z6", address: "Ring Road, Surat, Gujarat" },
+    { id: "buy_bharat", biz: "biz_utkal", name: "Bharat Garments Pvt Ltd", contact: "Subhash Ghosh", lang: "bn-IN", phone: "+91 90000 10002", gstin: "19AABCB5678C1ZN", address: "Burrabazar, Kolkata, West Bengal" },
+    { id: "buy_puri", biz: "biz_utkal", name: "Puri Saree Emporium", contact: "Jagannath Das", lang: "od-IN", phone: "+91 90000 10003", gstin: "21AAFPD9012D1ZJ", address: "Grand Road, Puri, Odisha" },
+    { id: "buy_steel", biz: "biz_kalinga", name: "Eastern Steel Structures", contact: "Vikram Singh", lang: "hi-IN", phone: "+91 90000 20001", gstin: "20AADCE3456E1Z7", address: "Adityapur, Jamshedpur, Jharkhand" },
   ];
   for (const b of buyers) {
     await run(

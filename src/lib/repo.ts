@@ -1,8 +1,8 @@
 import "server-only";
 import { draftReminder } from "./agent";
 import { one, q } from "./db";
-import { addDays, checkEligibility, daysBetween, statutoryDueDate, statutoryInterest } from "./legal";
-import { buyerCost, buyerDeadlines, cashForecast, scoreBuyer, settlementBand, type BuyerScore } from "./insights";
+import { addDays, checkEligibility, daysBetween, isValidGstin, statutoryDueDate, statutoryInterest } from "./legal";
+import { buyerCost, buyerDeadlines, cashForecast, financingHint, scoreBuyer, settlementBand, type BuyerScore } from "./insights";
 import { ladderFor, LADDER, STAGE_LABEL, type Stage } from "./ladder";
 import { normLang, type Lang } from "./templates";
 import { id, payLink, todayIso, token } from "./util";
@@ -82,6 +82,7 @@ export async function getBuyer(businessId: string, buyerId: string) {
 }
 
 export async function createBuyer(businessId: string, b: { name: string; contact_name?: string | null; phone?: string | null; email?: string | null; address?: string | null; gstin?: string | null; language?: string | null }) {
+  if (b.gstin && !isValidGstin(b.gstin)) throw new HttpError(400, `GSTIN ${b.gstin} is not valid (format or check digit). Leave it blank if unknown.`);
   const buyerId = id("buy");
   await q(`INSERT INTO buyers (id,business_id,name,contact_name,phone,email,address,gstin,language) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [
     buyerId,
@@ -154,6 +155,7 @@ export async function invoiceDetail(biz: Business, invoiceId: string) {
     buyer_deadlines: buyerDeadlines(inv, buyer?.name ?? "", today),
     buyer_score: (await buyerScores(biz))[inv.buyer_id] ?? null,
     settlement: inv.status === "paid" ? null : settlementBand(inv, today),
+    financing: inv.status === "paid" ? null : financingHint(inv, buyer?.name ?? ""),
     ladder: steps.map((s) => ({ ...s, label: STAGE_LABEL[s.stage], kind: LADDER.find((l) => l.stage === s.stage)?.kind })),
     messages,
     calls,
