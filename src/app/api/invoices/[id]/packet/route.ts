@@ -1,6 +1,7 @@
 import { json, route } from "@/lib/api";
 import { audit, HttpError, invoiceDetail, setStepStatus } from "@/lib/repo";
 import { statementsForBuyer } from "@/lib/statements";
+import { buildOdrApplication } from "@/lib/odr";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +74,8 @@ export const GET = route<{ id: string }>(async (_req, { biz, params }) => {
     buyer_cost: d.buyer_cost,
     disclaimer: "Prepared by software from the supplier's own records. Not legal advice. The owner reviews and submits on the portal personally.",
   };
+  const odr = inv.status !== "paid" && d.buyer ? await buildOdrApplication(biz, d.buyer.id, inv.id).catch(() => null) : null;
   await setStepStatus(biz.id, inv.id, "odr_packet", "done");
   await audit(biz.id, inv.id, "owner", "packet.generated", { ready: readiness.filter((r) => r.id !== "acknowledged").every((r) => r.ok) });
-  return json(packet);
+  return json({ ...packet, odr_application: odr });
 });
