@@ -2,6 +2,7 @@ import { json, publicRoute } from "@/lib/api";
 import { claudeEnabled, gatewayName, MODELS } from "@/lib/claude";
 import { BANK_RATE_AS_OF, BANK_RATE_PCT, BANK_RATE_SOURCE } from "@/lib/legal";
 import { LADDER } from "@/lib/ladder";
+import { CALL_POLICY } from "@/lib/calls";
 import { LANGS } from "@/lib/templates";
 import { gnaniEnabled, sarvamEnabled } from "@/lib/voice";
 
@@ -27,6 +28,7 @@ export const GET = publicRoute(async () =>
       max_credit_days: 45,
       default_credit_days: 15,
     },
+    call_policy: CALL_POLICY,
     simulated: [
       "Elapsed days run on a demo clock (POST /api/clock).",
       "Buyer WhatsApp messages are stored and shown, not delivered.",

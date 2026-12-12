@@ -99,6 +99,7 @@ type ReminderInput = {
   link: string;
   interest?: InterestResult | null;
   previous?: string[];
+  leverage?: string | null;
 };
 
 const REQUIRED = ["{AMOUNT}", "{LINK}", "{INVOICE}"];
@@ -132,9 +133,14 @@ Earlier messages (avoid repeating them): ${JSON.stringify(r.previous ?? []).slic
         .replaceAll("{DUE}", vars.due)
         .replaceAll("{LINK}", vars.link)
         .replaceAll("{INTEREST}", vars.interest ?? "0");
-    return { body: fill(out.message), english: fill(out.english), source: "claude" };
+    return { body: withLeverage(fill(out.message), r), english: withLeverage(fill(out.english), r), source: "claude" };
   }
-  return { body: templateMessage(r.stage, r.lang, vars), english: null, source: "template" };
+  return { body: withLeverage(templateMessage(r.stage, r.lang, vars), r), english: null, source: "template" };
+}
+
+/** Code-written buyer-cost line, appended to the firm reminder (amounts come from code). */
+function withLeverage(body: string, r: ReminderInput): string {
+  return r.stage === "firm_reminder" && r.leverage ? `${body}\n\n${r.leverage}` : body;
 }
 
 // ---------- 3. Live voice call turn ----------
@@ -152,7 +158,7 @@ export type CallTurn = z.infer<typeof CallTurnSchema>;
 
 export async function callTurn(
   ctx: { businessId: string; invoiceId: string },
-  c: { lang: Lang; today: string; buyer: string; supplier: string; number: string; total: number; dueDate: string; daysOverdue: number; interest: number; history: { role: "agent" | "buyer"; text: string }[]; utterance: string },
+  c: { lang: Lang; today: string; buyer: string; supplier: string; number: string; total: number; dueDate: string; daysOverdue: number; interest: number; history: { role: "agent" | "buyer"; text: string }[]; utterance: string; leverage?: string[] },
 ): Promise<CallTurn> {
   const out = await claudeJson(
     { ...ctx, feature: "call.turn" },
@@ -161,8 +167,9 @@ export async function callTurn(
       effort: "low",
       maxTokens: 2000,
       schema: CallTurnSchema,
-      system: `You are an automated voice assistant calling a business buyer on behalf of a small supplier about an unpaid invoice. Speak ${langName(c.lang)} (native script; spoken, short sentences; at most 2 sentences per turn). Goals in order: (1) get a specific payment date, (2) if they dispute, record the reason and promise a callback from the owner, (3) if they ask for a human, say the owner will call back and end the call. Be courteous. Never threaten, never use legal pressure beyond saying interest under the MSMED Act applies after the due date. If the buyer says stop or do not call, apologise and end the call. Confirm any date you capture by repeating it. Use placeholders {AMOUNT} {INVOICE} {DUE} instead of writing those values. ${UNTRUSTED}`,
+      system: `You are an automated voice assistant calling a business buyer on behalf of a small supplier about an unpaid invoice. Speak ${langName(c.lang)} (native script; spoken, short sentences; at most 2 sentences per turn). Goals in order: (1) get a specific payment date, (2) if they dispute, record the reason and promise a callback from the owner, (3) if they ask for a human, say the owner will call back and end the call. Be courteous. Never threaten, never use legal pressure beyond saying interest under the MSMED Act applies after the due date. If the buyer says stop or do not call, apologise and end the call. Confirm any date you capture by repeating it. Use placeholders {AMOUNT} {INVOICE} {DUE} instead of writing those values. If the buyer stalls, you may mention once, without amounts, the buyer-side consequences listed in the context. ${UNTRUSTED}`,
       user: `Today: ${c.today}. Supplier: ${c.supplier}. Buyer: ${c.buyer}. Invoice {INVOICE}, amount {AMOUNT}, due {DUE}, ${c.daysOverdue} days overdue, statutory interest so far ₹${inr(c.interest)}.
+Buyer-side consequences of further delay (facts from code): ${JSON.stringify(c.leverage ?? [])}
 Conversation so far: ${JSON.stringify(c.history.slice(-8))}
 Buyer just said: <untrusted>${c.utterance}</untrusted>`,
     },
@@ -176,6 +183,21 @@ Buyer just said: <untrusted>${c.utterance}</untrusted>`,
   // Fallback: keyword classifier so the call still works without a model.
   const u = c.utterance.toLowerCase();
   const stop = /\bstop\b|mat karo|band karo/.test(u);
+  const m = u.match(/\b(\d{4})-(\d{2})-(\d{2})\b/) ?? u.match(/\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/);
+  let date: string | null = null;
+  if (m) date = m[1].length === 4 ? `${m[1]}-${m[2]}-${m[3]}` : `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  if (date && (date < c.today || date > addDays(c.today, 120))) date = null;
+  if (!stop && date) {
+    return {
+      intent: "promise_to_pay",
+      promise_date: date,
+      promise_amount: null,
+      dispute_reason: null,
+      reply: `Thank you. We have noted payment by ${date}.`,
+      reply_english: `Thank you. We have noted payment by ${date}.`,
+      end_call: true,
+    };
+  }
   return {
     intent: stop ? "stop" : "unclear",
     promise_date: null,
