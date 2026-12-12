@@ -97,22 +97,6 @@ export default function LedgerPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Briefing />
-          <ImportLedger onDone={refresh} />
-          <MatchBankStatement today={data.today} onDone={refresh} />
-          <a
-            href="/api/export"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25"
-          >
-            <Download className="size-3.5" /> Ledger CSV
-          </a>
-          <a
-            href={`/api/export/tally?from=${firstInvoice}&to=${data.today}`}
-            title={`Sales and receipts from ${firstInvoice} to ${data.today}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25"
-          >
-            <Download className="size-3.5" /> Tally XML
-          </a>
-          <Gstr1Download today={data.today} hasGstin={!!business.gstin} />
           <button
             type="button"
             onClick={runDue}
@@ -128,6 +112,25 @@ export default function LedgerPage() {
             <Mic className="size-3.5" /> Speak a new sale
           </Link>
         </div>
+      </section>
+
+      {/* Books: imports and exports for the accountant, kept quiet */}
+      <section aria-label="Books and filings" className="toolbar -mt-3 flex flex-wrap items-center gap-1 rounded-2xl border border-border bg-surface p-1.5">
+        <span className="px-2.5 text-[12px] text-ink-soft">Books</span>
+        <ImportLedger onDone={refresh} />
+        <MatchBankStatement today={data.today} onDone={refresh} />
+        <span aria-hidden className="mx-1 hidden h-5 w-px bg-border sm:block" />
+        <a href="/api/export" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25">
+          <Download className="size-3.5" /> Ledger CSV
+        </a>
+        <a
+          href={`/api/export/tally?from=${firstInvoice}&to=${data.today}`}
+          title={`Sales and receipts from ${firstInvoice} to ${data.today}`}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25"
+        >
+          <Download className="size-3.5" /> Tally XML
+        </a>
+        <Gstr1Download today={data.today} hasGstin={!!business.gstin} />
       </section>
 
       <DemoTour businessId={business.id} onChange={refresh} onClock={setToday} />

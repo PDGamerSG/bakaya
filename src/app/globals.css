@@ -221,6 +221,16 @@
   }
 }
 
+/* Unlayered so it beats the border and background utilities on the buttons inside.
+   Quiet toolbar: pill buttons lose their border until hovered. */
+.toolbar :is(a, button).rounded-full {
+  border-color: transparent;
+  background: transparent;
+}
+.toolbar :is(a, button).rounded-full:hover {
+  background: var(--paper);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -65,9 +65,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <ShellContext.Provider value={value}>
-      <div className="min-h-svh lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+      <div className="min-h-svh lg:grid lg:grid-cols-[248px_minmax(0,1fr)] print:block">
         <SideBar business={value.business} today={today} onClock={(t) => { setToday(t); refresh(); }} />
-        <main className="mx-auto w-full max-w-[1180px] px-4 pt-6 pb-24 md:px-8 lg:pt-10">{children}</main>
+        <main className="mx-auto w-full max-w-[1180px] px-4 pt-6 pb-24 md:px-8 lg:pt-10 print:max-w-none print:p-0">{children}</main>
       </div>
     </ShellContext.Provider>
   );
