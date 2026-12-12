@@ -110,3 +110,32 @@ export function InvoiceCopy({ token }: { token: string }) {
     </a>
   );
 }
+
+export type PayEarly = { pct: number; pay_by: string; amount_off: number; pay_amount: number } | null;
+
+/** The supplier's early-payment discount, taken in one tap. */
+export function EarlyBanner({ token, early, onPaid }: { token: string; early: PayEarly; onPaid: (r: { ok: boolean; amount?: number; full?: boolean; reference?: string }) => void }) {
+  const [busy, setBusy] = useState(false);
+  if (!early) return null;
+  const take = async () => {
+    setBusy(true);
+    try {
+      onPaid(await api(`/api/pay/${token}`, { body: { take_discount: true } }));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-6 rounded-[6px] border border-carbon/30 bg-carbon/[0.06] p-4">
+      <p className="text-[15px] font-medium text-ink">Pay early, pay less</p>
+      <p className="mt-1 text-[14px] leading-[1.6] text-ink">
+        Pay by {fmtDate(early.pay_by)} and take {early.pct}% off: <span className="font-semibold figures">{inr(early.pay_amount)}</span> instead of {inr(early.pay_amount + early.amount_off)}.
+      </p>
+      <button type="button" onClick={take} disabled={busy} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-carbon text-[15px] font-medium text-white disabled:opacity-60">
+        {busy && <Loader2 className="size-4 animate-spin" />} Pay {inr(early.pay_amount)} now (test mode)
+      </button>
+    </div>
+  );
+}

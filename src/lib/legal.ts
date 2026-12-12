@@ -192,7 +192,7 @@ export function splitPayments(payments: Payment[] | null | undefined): { cash: n
   let cash = 0;
   let credited = 0;
   for (const p of payments ?? []) {
-    if (p.method === "credit_note") credited += Number(p.amount);
+    if (p.method === "credit_note" || p.method === "early_discount") credited += Number(p.amount);
     else cash += Number(p.amount);
   }
   return { cash: round2(cash), credited: round2(credited) };

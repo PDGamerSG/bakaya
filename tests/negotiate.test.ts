@@ -37,6 +37,24 @@ describe("negotiation within owner limits", () => {
     for (const l of ["en-IN", "hi-IN", "od-IN", "bn-IN"] as const) expect(planOfferText(l, p)).toContain("₹22,500");
   });
   it("sanitises owner settings", () => {
-    expect(validLimits({ max_instalments: 12, latest_days: 1, min_today_pct: -5 })).toEqual({ max_instalments: 6, latest_days: 7, min_today_pct: 0 });
+    expect(validLimits({ max_instalments: 12, latest_days: 1, min_today_pct: -5, early_discount_pct: 9, early_days: 0 })).toEqual({ max_instalments: 6, latest_days: 7, min_today_pct: 0, early_discount_pct: 3, early_days: 1 });
+  });
+});
+
+import { earlyDiscountLine, earlyDiscountOffer } from "@/lib/negotiate";
+describe("early-payment discount", () => {
+  const inv = { total: 100000, due_date: "2027-01-11", status: "unpaid", paid_so_far: 0 };
+  it("is open until N days before the due date and shows its annual cost", () => {
+    const o = earlyDiscountOffer(inv, "2026-12-20", { pct: 1, days_before_due: 15 })!;
+    expect(o).toMatchObject({ pay_by: "2026-12-27", amount_off: 1000, pay_amount: 99000 });
+    expect(o.annualised_cost_pct).toBeCloseTo(24.58, 1);
+    expect(earlyDiscountOffer(inv, "2026-12-28", { pct: 1, days_before_due: 15 })).toBeNull();
+  });
+  it("is off at 0% and for part-paid invoices", () => {
+    expect(earlyDiscountOffer(inv, "2026-12-20", { pct: 0, days_before_due: 15 })).toBeNull();
+    expect(earlyDiscountOffer({ ...inv, paid_so_far: 10 }, "2026-12-20", { pct: 1, days_before_due: 15 })).toBeNull();
+  });
+  it("writes the line by code", () => {
+    expect(earlyDiscountLine("hi-IN", { pct: 1, pay_by: "2026-12-27", amount_off: 1000 })).toContain("₹1,000");
   });
 });

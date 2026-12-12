@@ -3,7 +3,7 @@ import { draftReminder } from "./agent";
 import { deliverReminder } from "./whatsapp";
 import { offerExpired, offerOpen, type Offer } from "./offer-rules";
 import { combinedMessage, planMessages, type Due } from "./consolidate";
-import type { Proposal } from "./negotiate";
+import { earlyDiscountLine, earlyDiscountOffer, validLimits, type Proposal } from "./negotiate";
 import { baseId, normDays, variantFor, variantLine } from "./experiments";
 import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
 import { one, q } from "./db";
@@ -358,6 +358,15 @@ async function sendLadderMessage(biz: Business, inv: Invoice, buyer: Buyer, step
   const variant = variantFor(baseId(buyer.id));
   let body = draft.body;
   let english = draft.english;
+  // Optional early-payment discount on the first two messages (owner setting, off by default).
+  if (step.stage === "invoice_sent" || step.stage === "pre_due_reminder") {
+    const limits = validLimits(((biz as Business & { negotiation?: object | null }).negotiation ?? {}) as object);
+    const early = earlyDiscountOffer({ total: inv.total, due_date: inv.due_date, status: inv.status, paid_so_far: (inv.payments ?? []).reduce((t, p) => t + p.amount, 0) }, today, { pct: limits.early_discount_pct, days_before_due: limits.early_days });
+    if (early) {
+      body = `${body}\n${earlyDiscountLine(normLang(buyer.language) as Lang, early)}`;
+      english = english ? `${english}\n${earlyDiscountLine("en-IN", early)}` : english;
+    }
+  }
   if (step.stage !== "invoice_sent") {
     const paidRows = await q<{ due_date: string; paid_at: string | null }>(`SELECT due_date, paid_at FROM invoices WHERE business_id = $1 AND status = 'paid'`, [biz.id]);
     const tax = buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible).items.find((i) => i.id === "s43bh");
@@ -561,7 +570,7 @@ export async function dashboard(biz: Business) {
       overdue_count: open.filter((i) => i.days_overdue > 0).length,
       interest_accrued: round(open.reduce((s, i) => s + i.interest_accrued, 0)),
       // Money that came in while Bakaya was chasing it: excludes credit notes and amounts already paid before an import.
-      recovered: round(invoices.reduce((s, i) => s + (i.payments?.length ? i.payments.filter((p) => p.method !== "credit_note" && p.method !== "imported").reduce((t, p) => t + p.amount, 0) : i.status === "paid" ? Number(i.paid_amount ?? i.total) : 0) + Number(i.interest_settled?.received ?? 0), 0)),
+      recovered: round(invoices.reduce((s, i) => s + (i.payments?.length ? i.payments.filter((p) => p.method !== "credit_note" && p.method !== "early_discount" && p.method !== "imported").reduce((t, p) => t + p.amount, 0) : i.status === "paid" ? Number(i.paid_amount ?? i.total) : 0) + Number(i.interest_settled?.received ?? 0), 0)),
       interest_waived: round(invoices.reduce((s, i) => s + Number(i.interest_settled?.waived ?? 0), 0)),
       disputes_open: open.filter((i) => i.status === "disputed").length,
       part_paid_count: open.filter((i) => i.amount_paid > 0).length,
