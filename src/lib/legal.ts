@@ -51,8 +51,13 @@ export function monthsBetween(fromIso: string, toIso: string): { months: number;
   const b = toDate(toIso);
   if (b <= a) return { months: 0, extraDays: 0 };
   let months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth());
-  if (b.getUTCDate() < a.getUTCDate()) months -= 1;
-  const anchor = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + months, a.getUTCDate()));
+  // A rest that falls on the 29th-31st lands on the month's last day when the month is shorter.
+  const anchorAt = (m: number) => {
+    const lastDay = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + m + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + m, Math.min(a.getUTCDate(), lastDay)));
+  };
+  while (months > 0 && anchorAt(months) > b) months -= 1;
+  const anchor = anchorAt(months);
   const extraDays = Math.round((b.getTime() - anchor.getTime()) / DAY);
   return { months: Math.max(0, months), extraDays: Math.max(0, extraDays) };
 }
