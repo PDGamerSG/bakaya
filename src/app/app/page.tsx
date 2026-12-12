@@ -9,13 +9,14 @@ import { toast } from "sonner";
 import { cn } from "cn";
 import { useShell } from "@/components/app/shell";
 import { AgeingBar, AskBakaya, ImportLedger } from "@/components/app/dashboard-extras";
+import { DemoTour } from "@/components/app/demo-tour";
 import { Stamp, StatusStamp } from "@/components/brand/stamp";
 import { ACTION_LABEL, api, fmtDate, inr, LANG_NAME, STAGE_LABEL, type Dashboard, type InvoiceRow } from "@/lib/client";
 
 const money = { style: "currency", currency: "INR", maximumFractionDigits: 0 } as const;
 
 export default function LedgerPage() {
-  const { version, refresh } = useShell();
+  const { version, refresh, setToday } = useShell();
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ticking, setTicking] = useState(false);
@@ -45,6 +46,8 @@ export default function LedgerPage() {
     if (!window.confirm("Restore your demo copy to the start? Invoices you created in it will be removed. Nobody else is affected.")) return;
     try {
       await api("/api/demo/reset", { body: {} });
+      if (data) window.localStorage.removeItem(`bakaya-tour:${data.business.id}`);
+      setToday(new Date().toISOString().slice(0, 10));
       toast.success("Demo data restored.");
       refresh();
     } catch (e) {
@@ -113,6 +116,8 @@ export default function LedgerPage() {
           </Link>
         </div>
       </section>
+
+      <DemoTour businessId={business.id} onChange={refresh} onClock={setToday} />
 
       {/* Totals line, like the foot of an account page */}
       <section aria-label="Totals" className="border-y border-ink/15">

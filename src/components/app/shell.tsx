@@ -13,6 +13,8 @@ type ShellState = {
   business: Business;
   /** The demo-clock date for this business, YYYY-MM-DD. */
   today: string;
+  /** Updates the demo date shown in the top bar after a clock move made elsewhere. */
+  setToday: (today: string) => void;
   /** Changes whenever data may have changed (clock moved, reset). Use it as an effect dependency. */
   version: number;
   refresh: () => void;
@@ -51,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const value = useMemo(
-    () => (business ? { business, today, version, refresh } : null),
+    () => (business ? { business, today, setToday, version, refresh } : null),
     [business, today, version, refresh],
   );
 
