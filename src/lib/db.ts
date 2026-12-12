@@ -116,6 +116,14 @@ export async function createSandbox(template: SandboxTemplate): Promise<string> 
   return `${template}_${suffix}`;
 }
 
+/** Removes one sandbox (used by the guard lab's throwaway copies). */
+export async function dropSandbox(businessId: string): Promise<void> {
+  const s = state();
+  await s.ready;
+  const row = (await s.run(`SELECT sandbox_of FROM businesses WHERE id = $1`, [businessId]))[0] as { sandbox_of: string | null } | undefined;
+  if (row?.sandbox_of) await wipeBusiness(s.run, businessId);
+}
+
 /** Drops sandboxes older than `hours` (called by the daily tick). */
 export async function pruneSandboxes(hours = 48): Promise<number> {
   const s = state();

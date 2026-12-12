@@ -6,7 +6,22 @@
 
 *Bakaya* means "dues" in Hindi and Odia.
 
-Live: https://bakaya.pallabdas.me · API contract: [API.md](API.md)
+Live: https://bakaya.pallabdas.me · Guard lab: [/lab](https://bakaya.pallabdas.me/lab) · Evals: [/api/evals](https://bakaya.pallabdas.me/api/evals) · API: [/api/openapi](https://bakaya.pallabdas.me/api/openapi) · Contract: [API.md](API.md)
+
+## Judge it in two minutes
+
+No account needed. On the landing page, the dark "Judge it in two minutes" strip opens a private sandbox and goes straight to each stop:
+
+| Stop | What to do | What you should see |
+|---|---|---|
+| 1. Guided demo | Click through the 7 steps on the dashboard | A spoken sale becomes an invoice; the clock jumps; reminders go out one per buyer; a promise breaks; the letter and ODR application are ready |
+| 2. Paid on a call | Start the call → "Send pay link now" → open the buyer's pay page → pay | The agent confirms the payment in Hindi while the call is live; a Paid stamp appears |
+| 3. Guard lab | Open [/lab](https://bakaya.pallabdas.me/lab) → Run all | 10/10 attacks blocked (prompt injection, a model writing its own amount, forged webhook, another tenant's data, STOP, negotiation past limits, …), each with evidence |
+| 4. Evals | Open [/api/evals](https://bakaya.pallabdas.me/api/evals) | 19/19 legal cases pass, computed live against hand-worked values |
+| 5. Buyer portal | Open it from the strip | Every open invoice, interest so far, pay several in one tap |
+
+The strip also shows which AI providers are live right now; when one is not connected, a built-in fallback runs and the money and law are unaffected.
+
 
 ---
 
@@ -45,6 +60,24 @@ Using the law takes legal language, paperwork and an English web portal. A weave
 9. **Payment.** The buyer pays through the link. A signed webhook marks the invoice paid, stops the ladder, and the dashboard shows money recovered against the AI cost of recovering it.
 
 ## Architecture
+
+```mermaid
+flowchart LR
+  V[Voice note / photo / Tally CSV] --> STT[Sarvam or Gnani STT<br/>Claude Haiku vision]
+  STT --> X[Claude extracts fields<br/>Featherless cross-checks]
+  X --> L[Legal engine in code<br/>s.15 due date · s.16 interest<br/>part payments · credit notes]
+  L --> D[(Postgres ledger)]
+  D --> T{Daily tick<br/>GitHub OIDC cron}
+  T --> R[Reminders<br/>Claude wording + placeholders<br/>code fills every number]
+  T --> N[Deadline nudges<br/>43B(h) · Form I · GST 180]
+  R --> W[WhatsApp utility templates<br/>opt-in · STOP]
+  T --> C[AI voice call<br/>pay during call · negotiation in limits]
+  C --> P[Signed payment webhook<br/>Razorpay / UPI]
+  W --> P
+  P --> D
+  D --> F[Demand letter · ODR application a–h<br/>case clock · printable PDFs]
+```
+
 
 ```
  Owner (browser, mic)                          Buyer (pay page, browser call)
@@ -139,6 +172,14 @@ Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 o
   - Replying **STOP** withdraws consent and halts the reminders; **START** gives it. Inbound replies arrive on a signed webhook (`X-Hub-Signature-256`) and go through the same agent as the in-app simulator.
   - Without Cloud API keys, messages are stored and shown, marked `simulated`.
 - **Calls.** Every call says up front that it is an automated assistant and offers a human callback. There is a cap on attempts per day and an optional 08:00–19:00 IST window. That window is RBI's rule for lenders' recovery agents, used here as best practice. Production calls need an approved number; for service calls TRAI uses the 1600 series.
+
+## Honest limits
+
+- No AI provider key is set on the public demo unless the landing strip says "live". Without keys, extraction uses rules, wording uses fixed templates and Ask Bakaya answers with a standard summary. The legal engine, ladder, payments and guards are identical either way.
+- WhatsApp messages and calls are simulated in the browser; production needs the supplier's own WhatsApp Business number and an approved calling number.
+- The MSMED (Amendment) Act 2026 time limits come from two secondary sources and are shown as targets with a commencement caveat, not as settled deadlines.
+- The reminder wording experiment needs many reminders before differences mean anything; demo numbers are simulated.
+- Udyam and GSTIN are checked for format and check digit only; there is no free official verification API.
 
 ## What is simulated
 

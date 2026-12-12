@@ -1,5 +1,6 @@
 import "server-only";
 import { guessCategory } from "./dispute-rules";
+import { acceptModelWording } from "./wording-guard";
 import { z } from "zod";
 import { claudeJson, claudeText, MODELS } from "./claude";
 import { addDays, BANK_RATE_PCT, type InterestResult } from "./legal";
@@ -150,7 +151,8 @@ Buyer contact: ${r.buyer}. Supplier: ${r.supplier}.
 Earlier messages (avoid repeating them): ${JSON.stringify(r.previous ?? []).slice(0, 1500)}`,
     },
   );
-  if (out && REQUIRED.every((p) => out.message.includes(p)) && (r.stage !== "firm_reminder" || out.message.includes("{INTEREST}"))) {
+  const need = r.stage === "firm_reminder" ? [...REQUIRED, "{INTEREST}"] : REQUIRED;
+  if (out && acceptModelWording(out.message, need).ok && acceptModelWording(out.english, need.filter((p) => out.english.includes(p))).ok) {
     const fill = (s: string) =>
       s
         .replaceAll("{AMOUNT}", vars.amount)
