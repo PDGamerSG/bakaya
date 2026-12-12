@@ -6,7 +6,32 @@ export function gnaniEnabled() {
 
 // Route handlers can be bundled separately. Share a short-lived denial across
 // them without storing the credential or making probe requests at startup.
-const state = globalThis as typeof globalThis & { gnaniCloneDeniedUntil?: number; gnaniLlmQuotaUntil?: number; gnaniTokens?: number; gnaniStamp?: number };
+const state = globalThis as typeof globalThis & { gnaniCloneDeniedUntil?: number; gnaniLlmQuotaUntil?: number; gnaniTokens?: number; gnaniStamp?: number; gnaniDownUntil?: number };
+
+/**
+ * Seconds Gnani is skipped after an outage sign (network error, timeout, 5xx,
+ * rejected key). Callers send that traffic to Sarvam meanwhile and try Gnani
+ * again when it ends. GNANI_COOLDOWN_SECONDS overrides the default of 60.
+ */
+export function gnaniCooldownMs() {
+  const raw = process.env.GNANI_COOLDOWN_SECONDS?.trim();
+  const v = raw ? Number(raw) : 60;
+  return (Number.isFinite(v) && v >= 0 ? v : 60) * 1000;
+}
+
+/** False while Gnani is in its outage cooldown. */
+export function gnaniUp(nowMs = Date.now()) {
+  return nowMs >= (state.gnaniDownUntil ?? 0);
+}
+
+/** When Gnani will be tried again, or null when it is not in cooldown. */
+export function gnaniRetryAt(nowMs = Date.now()): string | null {
+  return gnaniUp(nowMs) ? null : new Date(state.gnaniDownUntil!).toISOString();
+}
+
+function markGnaniDown() {
+  state.gnaniDownUntil = Date.now() + gnaniCooldownMs();
+}
 
 /**
  * Gnani's default plan allows one request a second per key, with a burst of two.
@@ -72,10 +97,16 @@ export async function gnaniPost(path: string, body: FormData | object, timeout =
   let res: Response | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     await takeGnaniSlot();
-    res = await fetch(`https://api.vachana.ai${path}`, {
-      method: "POST", headers, body: body instanceof FormData ? body : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeout), redirect: "error", cache: "no-store",
-    });
+    try {
+      res = await fetch(`https://api.vachana.ai${path}`, {
+        method: "POST", headers, body: body instanceof FormData ? body : JSON.stringify(body),
+        signal: AbortSignal.timeout(timeout), redirect: "error", cache: "no-store",
+      });
+    } catch (err) {
+      // Unreachable or too slow: skip Gnani for a while instead of making every request wait.
+      markGnaniDown();
+      throw err;
+    }
     if (res.status !== 429) break;
     // 429 bodies are short JSON error objects with no request data in them.
     const info = (await res.clone().json().catch(() => null)) as { error?: { code?: string }; detail?: { error_code?: string } } | null;
@@ -93,6 +124,7 @@ export async function gnaniPost(path: string, body: FormData | object, timeout =
     state.gnaniCloneDeniedUntil = Date.now() + 5 * 60_000;
     throw new CloneAccessError();
   }
+  if (res.status >= 500 || res.status === 401 || res.status === 403) markGnaniDown();
   if (!res.ok) throw new Error(`Gnani returned HTTP ${res.status}`);
   return res;
 }

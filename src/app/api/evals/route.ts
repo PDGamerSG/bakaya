@@ -85,7 +85,7 @@ function headline(s: ReturnType<typeof summarise>, withModel = false): string {
     withModel && s.answered_by.rules
       ? ` The model did not answer ${s.answered_by.rules} of ${s.n} notes (rate limit, daily quota or timeout); the rules extractor drafted every one of them, and ${s.errors} were left without a draft.`
       : "";
-  return `<b>${s.all_exact}/${s.n} records fully correct (${s.all_exact_pct}%, 95% CI ${s.ci95[0]}–${s.ci95[1]}%).</b> Errors ${s.errors}. Latency p50 ${s.latency_ms.p50} ms, p95 ${s.latency_ms.p95} ms. Answered by Claude ${s.answered_by.claude}, Evon ${s.answered_by.evon}, rules ${s.answered_by.rules}.${recovered}`;
+  return `<b>${s.all_exact}/${s.n} records fully correct (${s.all_exact_pct}%, 95% CI ${s.ci95[0]}–${s.ci95[1]}%).</b> Errors ${s.errors}. Latency p50 ${s.latency_ms.p50} ms, p95 ${s.latency_ms.p95} ms. Answered by Claude ${s.answered_by.claude}, Evon ${s.answered_by.evon}, ${s.answered_by.sarvam ? `Sarvam ${s.answered_by.sarvam}, ` : ""}rules ${s.answered_by.rules}.${recovered}`;
 }
 
 /** Public evals page: legal engine cases with hand arithmetic, guards, dataset and extraction results. `?format=json` for data. */

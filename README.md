@@ -63,8 +63,8 @@ Using the law takes legal language, paperwork and an English web portal. A weave
 ## What Bakaya does
 
 1. **Speak the sale.** The owner records a voice note in Odia, Hindi, Bengali or English: who bought, what, how much, when it is due.
-2. **Invoice.** Gnani or Sarvam transcribes it. Claude, Evon or built-in rules extract the fields. Code checks the arithmetic, applies the statutory due date and creates a GST invoice (or bill of supply) with a UPI payment link and QR.
-3. **Reminder ladder.** Code decides when each step runs. Claude, Evon or a template supplies the words in the buyer's language.
+2. **Invoice.** Gnani or Sarvam transcribes it. Claude, Evon, Sarvam or built-in rules extract the fields. Code checks the arithmetic, applies the statutory due date and creates a GST invoice (or bill of supply) with a UPI payment link and QR.
+3. **Reminder ladder.** Code decides when each step runs. Claude, Evon, Sarvam or a template supplies the words in the buyer's language.
    - 3 days before due: polite reminder
    - due day: reminder
    - +3 days: firm reminder citing sections 15–16 and the interest so far
@@ -93,11 +93,11 @@ Using the law takes legal language, paperwork and an English web portal. A weave
 ```mermaid
 flowchart LR
   V[Voice note / photo / Tally CSV] --> STT[Sarvam or Gnani STT<br/>Claude Haiku vision]
-  STT --> X[Claude or Evon extracts fields<br/>Featherless cross-checks]
+  STT --> X[Claude, Evon or Sarvam extracts fields<br/>Featherless cross-checks]
   X --> L[Legal engine in code<br/>s.15 due date · s.16 interest<br/>part payments · credit notes]
   L --> D[(Postgres ledger)]
   D --> T{Daily tick<br/>GitHub OIDC cron}
-  T --> R[Reminders<br/>Claude or Evon wording + placeholders<br/>code fills every number]
+  T --> R[Reminders<br/>Claude, Evon or Sarvam wording + placeholders<br/>code fills every number]
   T --> N[Deadline nudges<br/>43B(h) · Form I · GST 180]
   R --> W[WhatsApp utility templates<br/>opt-in · STOP]
   T --> C[AI voice call<br/>pay during call · negotiation in limits]
@@ -164,7 +164,7 @@ Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 o
 | Speech to text | Gnani, then Sarvam | `prisma-v3.0`, `saaras:v4` |
 | Text to speech | Gnani, then Sarvam | `timbre-v3.0`, `bulbul:v4-flash` |
 | Owner voice for reminders and calls | Gnani | `vachana-vc-v1` |
-| Text fallback for extraction, reminders, reply classification and call turns | Gnani | `evon-v3.5` |
+| Text fallback for extraction, reminders, reply classification and call turns | Gnani, then Sarvam | `evon-v3.5`, `sarvam-105b` |
 | Voice note to invoice, reminder wording, reply classification | Claude | `claude-haiku-5-5` |
 | Live call turns | Claude | `claude-sonnet-5-5` |
 | Demand letter | Claude | `claude-opus-5-5` |
@@ -179,7 +179,13 @@ Set `GNANI_API_KEY` on the server. Bakaya sends it as `X-API-Key-ID` to `https:/
 | [Prisma](https://docs.gnani.ai/api/STT/speech-to-text.md) `prisma-v3.0` | Invoice notes, owner questions, buyer call audio and spoken consent. Unknown languages use `indic-auto`. The transcript includes the detected language when available. `transcribe` requests digits. Buyer names and recent item descriptions from the same business guide spelling. | Sarvam `saaras:v4` on failure or for Odia. Type the input if speech is unavailable. Consent requires audio. |
 | [Timbre](https://docs.gnani.ai/api/TTS/tts-inference.md) `timbre-v3.0` | Reminders, browser calls, answers and daily briefings. The server chooses a [catalog voice](https://docs.gnani.ai/api/TTS/available-voices.md) per language unless `GNANI_VOICE` overrides it. Browser playback uses 24 kHz WAV. | Sarvam `bulbul:v4-flash` on failure or for Odia, then text only. |
 | [Vachana](https://docs.gnani.ai/api/VC/vc-inference.md) `vachana-vc-v1` | Saved reminders, the dashboard preview and automated buyer calls with the owner's consent. The opening identifies the automated assistant and names the owner when a clone speaks. | Standard Timbre voice, then Sarvam. Odia audio always uses Sarvam. |
-| [Evon](https://docs.gnani.ai/api/LLM/chat-completions.md) `evon-v3.5` | After Claude via Prune or Anthropic, Evon handles text invoice extraction, reply classification, call turns and reminder wording including Odia. JSON is validated with Zod and gets one repair attempt. | Rules and templates. Code validates wording and inserts amounts, links and dates. |
+| [Evon](https://docs.gnani.ai/api/LLM/chat-completions.md) `evon-v3.5` | After Claude via Prune or Anthropic, Evon handles text invoice extraction, reply classification, call turns and reminder wording including Odia. JSON is validated with Zod and gets one repair attempt. | Sarvam `sarvam-105b`, then rules and templates. Code validates wording and inserts amounts, links and dates. |
+
+### When Gnani is down
+
+Bakaya keeps working on Sarvam when Gnani fails. A network error, a timeout, an HTTP 5xx or a rejected key puts Gnani in a 60-second cooldown (`GNANI_COOLDOWN_SECONDS`). During the cooldown, speech to text and text to speech go straight to Sarvam, and structured text goes from Claude (when set) to Sarvam's `sarvam-105b` chat model, so requests do not wait for Gnani to time out. When the cooldown ends, the next request tries Gnani again. A bad recording (HTTP 4xx other than 401 and 403) does not start a cooldown. Evon's spent daily token quota is handled the same way until midnight IST. If Sarvam also fails, extraction falls back to the built-in rules and reminders to templates; the owner sees text without audio. Without `SARVAM_API_KEY`, Gnani is still tried during a cooldown, since there is nothing else to use.
+
+`/api/config` shows the state under `fallbacks`: `gnani_up`, `gnani_retry_at`, `gnani_llm_quota_ok` and the order each job tries. `SARVAM_LLM=off` turns the Sarvam chat backup off; `SARVAM_LLM_MODEL` picks another Sarvam chat model.
 
 Set `GNANI_LLM=off` to disable Evon independently. `GNANI_LLM_USD_PER_1K_TOKENS` sets the estimated cost per thousand combined input and output tokens in `ai_events` (default USD 0.0002). Each completion, including a repair, records usage separately. Selecting `provider: "sarvam"` overrides automatic speech routing.
 
@@ -266,7 +272,7 @@ curl -b jar "http://localhost:3000/api/dashboard?tick=1"
 
 ## Deploy
 
-`render.yaml` is a Render Blueprint: a free Node web service and a free Postgres database on the private network, with generated session and webhook secrets and the custom domain `bakaya.pallabdas.me`. Set `ANTHROPIC_API_KEY`, `SARVAM_API_KEY` and optionally `PRUNE_API_KEY` and `GNANI_API_KEY` in the dashboard.
+`render.yaml` is a Render Blueprint: a free Node web service and a free Postgres database on the private network, with generated session and webhook secrets and the custom domain `bakaya.pallabdas.me`. Set `ANTHROPIC_API_KEY`, `SARVAM_API_KEY` and optionally `PRUNE_API_KEY` and `GNANI_API_KEY` in the dashboard. With both `GNANI_API_KEY` and `SARVAM_API_KEY` set, Sarvam takes over speech and text whenever Gnani is down.
 
 ## Business model
 
@@ -288,6 +294,7 @@ src/lib/
   claude.ts     Claude client, Prune gateway, cost ledger
   voice.ts      Speech routing, business vocabulary and cost records
   evon.ts       Structured text generation and validation
+  sarvam.ts     Sarvam chat backup when Gnani is down
   gnani.ts      Gnani requests, voice catalog and embeddings
   calls.ts      browser voice call loop
   repo.ts       tenant-scoped data access, ladder tick, dashboard

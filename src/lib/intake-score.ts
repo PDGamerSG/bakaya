@@ -26,7 +26,7 @@ export const FIELDS = ["buyer", "item_count", "quantities", "rates", "subtotal",
 export type Field = (typeof FIELDS)[number];
 export type Score = Record<Field, boolean>;
 
-export type Extractor = "claude" | "evon" | "rules";
+export type Extractor = "claude" | "evon" | "sarvam" | "rules";
 
 export type Scored = {
   id: string;
