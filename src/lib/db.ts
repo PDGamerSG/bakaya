@@ -83,12 +83,24 @@ export async function one<T = Row>(sql: string, params: unknown[] = []): Promise
   return rows[0] ?? null;
 }
 
-/** Drop all data and reseed. Used by the demo reset endpoint. */
-const TENANT_TABLES = ["odr_cases", "statements", "audit_log", "ai_events", "letters", "calls", "messages", "ladder_steps", "invoices", "buyers"];
-
-async function wipeBusiness(run: DbState["run"], businessId: string) {
-  for (const t of TENANT_TABLES) await run(`DELETE FROM ${t} WHERE business_id = $1`, [businessId]);
-  await run(`DELETE FROM businesses WHERE id = $1`, [businessId]);
+// Deleting a demo owner cascades through its cluster, synthetic businesses,
+// memberships and ledgers. Event tables lack FKs, so collect all affected ids
+// from the same statement snapshot, including members who left the cluster.
+async function wipeBusiness(businessId: string, sandboxOnly: boolean) {
+  await q(
+    `WITH removed AS (
+       DELETE FROM businesses WHERE id = $1 AND (NOT $2 OR sandbox_of IS NOT NULL)
+         AND synthetic_cluster_id IS NULL RETURNING id
+     ), affected AS (
+       SELECT id FROM removed UNION ALL
+       SELECT b.id FROM businesses b JOIN clusters c ON c.id = b.synthetic_cluster_id
+       JOIN removed r ON r.id = c.demo_owner_id
+     ), events AS (
+       DELETE FROM ai_events WHERE business_id IN (SELECT id FROM affected)
+     )
+     DELETE FROM audit_log WHERE business_id IN (SELECT id FROM affected)`,
+    [businessId, sandboxOnly],
+  );
 }
 
 /**
@@ -103,7 +115,7 @@ export async function resetDemo(businessId: string): Promise<void> {
   const template = (row?.sandbox_of ?? businessId) as SandboxTemplate;
   if (!SANDBOX_TEMPLATES.includes(template)) return;
   const suffix = row?.sandbox_of ? businessId.slice(template.length + 1) : undefined;
-  await wipeBusiness(s.run, businessId);
+  await wipeBusiness(businessId, false);
   await seed(s.run, { only: template, suffix });
 }
 
@@ -131,31 +143,21 @@ export async function createSandbox(template: SandboxTemplate): Promise<string> 
 
 /** Removes one sandbox (used by the guard lab's throwaway copies). */
 export async function dropSandbox(businessId: string): Promise<void> {
-  // Buyers, invoices and their children cascade. The two event tables have
-  // no foreign key, so delete their rows in the same atomic round trip.
-  await q(
-    `WITH removed AS (
-       DELETE FROM businesses WHERE id = $1 AND sandbox_of IS NOT NULL RETURNING id
-     ), events AS (
-       DELETE FROM ai_events WHERE business_id IN (SELECT id FROM removed)
-     )
-     DELETE FROM audit_log WHERE business_id IN (SELECT id FROM removed)`,
-    [businessId],
-  );
+  await wipeBusiness(businessId, true);
 }
 
 /** Drops sandboxes older than `hours` (called by the daily tick). */
 export async function pruneSandboxes(hours = 48): Promise<number> {
   const s = state();
   await s.ready;
-  const old = (await s.run(`SELECT id FROM businesses WHERE sandbox_of IS NOT NULL AND created_at < now() - ($1::int * interval '1 hour')`, [hours])) as { id: string }[];
-  for (const b of old) await wipeBusiness(s.run, b.id);
+  const old = (await s.run(`SELECT id FROM businesses WHERE synthetic_cluster_id IS NULL AND sandbox_of IS NOT NULL AND created_at < now() - ($1::int * interval '1 hour')`, [hours])) as { id: string }[];
+  for (const b of old) await dropSandbox(b.id);
   return old.length;
 }
 
 export async function sandboxCount(): Promise<number> {
   const s = state();
   await s.ready;
-  const r = (await s.run(`SELECT count(*)::int AS n FROM businesses WHERE sandbox_of IS NOT NULL`)) as { n: number }[];
+  const r = (await s.run(`SELECT count(*)::int AS n FROM businesses WHERE synthetic_cluster_id IS NULL AND sandbox_of IS NOT NULL`)) as { n: number }[];
   return Number(r[0]?.n ?? 0);
 }

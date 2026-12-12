@@ -12,6 +12,7 @@ import { useShell } from "@/components/app/shell";
 import { AgeingBar, AskBakaya, ImportLedger, MatchBankStatement, NegotiationLimits, ReminderExperiment } from "@/components/app/dashboard-extras";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { addDays } from "@/lib/legal";
+import { YourAssociation } from "@/components/app/your-association";
 import { YourVoice } from "@/components/app/your-voice";
 import { DemoTour } from "@/components/app/demo-tour";
 import { Stamp, StatusStamp } from "@/components/brand/stamp";
@@ -246,6 +247,7 @@ export default function LedgerPage() {
       {data.ageing && <AgeingBar a={data.ageing} />}
 
       <YourVoice key={data.business.id} />
+      <YourAssociation key={`${data.business.id}/${version}`} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <NegotiationLimits />

@@ -26,6 +26,17 @@ function sign(value: string): string {
   return createHmac("sha256", secret()).update(value).digest("base64url");
 }
 
+// Domain separation keeps read-only cluster links distinct from login cookies.
+export function clusterToken(nonce: string): string {
+  return `${nonce}.${sign(`cluster:${nonce}`)}`;
+}
+
+export function verifyClusterToken(value: string): string | null {
+  if (!/^[A-Za-z0-9_-]{24}\.[A-Za-z0-9_-]{43}$/.test(value)) return null;
+  const nonce = value.slice(0, 24);
+  return timingSafeEqual(Buffer.from(value), Buffer.from(clusterToken(nonce))) ? nonce : null;
+}
+
 export function sessionValue(businessId: string): string {
   const issued = Date.now().toString(36);
   const payload = `${businessId}.${issued}`;
