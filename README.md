@@ -40,7 +40,8 @@ Using the law takes legal language, paperwork and an English web portal. A weave
 5. **Voice call.** The agent says it is automated, asks for a payment date, records a promise to pay or a dispute, and offers a human callback. STOP ends all contact. It can send the pay link while the buyer is still on the line and confirm the payment, in the buyer's language, the moment the signed payment event arrives.
 6. **Demand letter.** Claude Opus drafts a letter in the supplier's own name. It cites s.15, s.16, s.23 and the buyer's lost tax deduction under s.43B(h). Nothing is final until the owner approves it.
 7. **Filing packet.** Statement of claim, invoice table, interest computation, eligibility checks, documents list and the full message and call log, ready for the owner to file on the MSME ODR portal. The ODR application, the demand letter and the tax invoice (with the MSMED Act payment terms printed on it) all print to PDF.
-8. **Payment.** The buyer pays through the link. A signed webhook marks the invoice paid, stops the ladder, and the dashboard shows money recovered against the AI cost of recovering it.
+8. **Case clock.** After filing, Bakaya counts down each stage under the MSMED (Amendment) Act 2026 as reported (assent 13 Aug 2026): mediation 90 days, referral 30 days, award 90 days after pleadings, 75% deposit to challenge, recovery as arrears of land revenue. It shows the caveat that commencement is reported differently.
+9. **Payment.** The buyer pays through the link. A signed webhook marks the invoice paid, stops the ladder, and the dashboard shows money recovered against the AI cost of recovering it.
 
 ## Architecture
 

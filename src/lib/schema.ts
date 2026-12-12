@@ -151,6 +151,15 @@ CREATE TABLE IF NOT EXISTS statements (
   disputed_note TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS odr_cases (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL,
+  buyer_id TEXT NOT NULL REFERENCES buyers(id) ON DELETE CASCADE,
+  events JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS odr_cases_buyer ON odr_cases(business_id, buyer_id);
 -- Columns added after the first release. Kept after every CREATE TABLE so a fresh database works.
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payments JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS plan JSONB;

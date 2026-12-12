@@ -7,6 +7,6 @@ describe("public evals", () => {
     expect(failed).toEqual([]);
   });
   it("covers due dates, interest, eligibility and validation", () => {
-    expect(new Set(legalEvals().map((c) => c.group))).toEqual(new Set(["Due date (s.15)", "Interest (s.16)", "Eligibility", "Validation"]));
+    expect(new Set(legalEvals().map((c) => c.group))).toEqual(new Set(["Due date (s.15)", "Interest (s.16)", "Eligibility", "Validation", "Case clock (2026 amendment, as reported)"]));
   });
 });

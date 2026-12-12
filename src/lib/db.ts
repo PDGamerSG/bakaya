@@ -84,7 +84,7 @@ export async function one<T = Row>(sql: string, params: unknown[] = []): Promise
 }
 
 /** Drop all data and reseed. Used by the demo reset endpoint. */
-const TENANT_TABLES = ["statements", "audit_log", "ai_events", "letters", "calls", "messages", "ladder_steps", "invoices", "buyers"];
+const TENANT_TABLES = ["odr_cases", "statements", "audit_log", "ai_events", "letters", "calls", "messages", "ladder_steps", "invoices", "buyers"];
 
 async function wipeBusiness(run: DbState["run"], businessId: string) {
   for (const t of TENANT_TABLES) await run(`DELETE FROM ${t} WHERE business_id = $1`, [businessId]);
