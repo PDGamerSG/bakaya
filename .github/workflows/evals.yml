@@ -21,7 +21,7 @@ permissions:
 jobs:
   intake:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     env:
       APP_URL: ${{ vars.BAKAYA_URL || 'https://bakaya.pallabdas.me' }}
       MODE: ${{ inputs.mode || 'production' }}
@@ -29,9 +29,19 @@ jobs:
       - name: Wake the service
         run: curl -sS --retry 6 --retry-delay 10 --retry-all-errors --max-time 60 -o /dev/null "$APP_URL/api/health"
       - name: Run the extraction eval
+        # One record at a time, in batches of 25, so the run measures each voice
+        # note the way a single owner sends it and every request stays short.
         run: |
-          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=bakaya-cron" | jq -r .value)
-          curl -fsS --max-time 290 -X POST -H "Authorization: Bearer $TOKEN" "$APP_URL/api/evals/run?mode=$MODE&concurrency=8" | tee run.json | jq '{id, mode, model, summary}'
+          RUN=""
+          for OFFSET in $(seq 0 25 225); do
+            # A fresh token per batch: GitHub's OIDC tokens are short-lived.
+            TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=bakaya-cron" | jq -r .value)
+            curl -fsS --max-time 280 -X POST -H "Authorization: Bearer $TOKEN" \
+              "$APP_URL/api/evals/run?mode=$MODE&offset=$OFFSET&limit=25&concurrency=1${RUN:+&run=$RUN}" > run.json
+            RUN=$(jq -r .id run.json)
+            jq -c '{id, batch, n: .summary.n, all_exact: .summary.all_exact}' run.json
+          done
+          jq '{id, mode, model, summary}' run.json
       - name: Summary
         run: |
           jq -r '"### Intake extraction eval\n\n\(.summary.all_exact)/\(.summary.n) fully correct (\(.summary.all_exact_pct)%, 95% CI \(.summary.ci95[0])–\(.summary.ci95[1])%), model `\(.model)`, p50 \(.summary.latency_ms.p50) ms, p95 \(.summary.latency_ms.p95) ms.\n\nFull report: '"$APP_URL"'/api/evals"' run.json >> "$GITHUB_STEP_SUMMARY"
