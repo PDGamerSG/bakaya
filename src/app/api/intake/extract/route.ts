@@ -1,9 +1,10 @@
 import { body, json, rateLimit, route } from "@/lib/api";
 import { checkExtraction, extractInvoice } from "@/lib/agent";
 import { statutoryDueDate } from "@/lib/legal";
-import { audit, businessToday, HttpError, listBuyers } from "@/lib/repo";
+import { audit, businessToday, listBuyers } from "@/lib/repo";
 import { addDays } from "@/lib/legal";
 import { secondOpinion } from "@/lib/featherless";
+import { extractByRules } from "@/lib/extract-rules";
 import { ExtractBody } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
@@ -18,21 +19,23 @@ export const POST = route(async (req, { biz }) => {
   const input = await body(req, ExtractBody);
   const today = businessToday(biz);
   const buyers = await listBuyers(biz.id);
-  const x = await extractInvoice(
-    { businessId: biz.id },
-    { transcript: input.transcript, language: input.language ?? null, today, buyers: buyers.map((b) => ({ id: b.id, name: b.name })), defaultGst: biz.gstin ? 5 : 0 },
-  );
-  if (!x) throw new HttpError(503, "Extraction is unavailable right now. Fill the invoice by hand.");
+  const args = { transcript: input.transcript, language: input.language ?? null, today, buyers: buyers.map((b) => ({ id: b.id, name: b.name })), defaultGst: biz.gstin ? 5 : 0 };
+  // No model key, or the model is down: fall back to simple rules so intake still works.
+  const fromModel = await extractInvoice({ businessId: biz.id }, args);
+  const extractor = fromModel ? "claude" : "rules";
+  const x = fromModel ?? extractByRules(args);
   const checks = checkExtraction(x);
+  if (extractor === "rules") checks.issues.unshift("Read by simple rules because the AI model is not available. Check every field.");
   const matched = x.buyer_match_id ? buyers.find((b) => b.id === x.buyer_match_id) ?? null : null;
   const acceptance = x.delivery_date ?? today;
   const agreed = x.agreed_due_date ?? (x.agreed_credit_days ? addDays(acceptance, x.agreed_credit_days) : null);
   const due = statutoryDueDate(acceptance, agreed);
   const gst = biz.gstin ? (x.gst_rate ?? 5) : 0;
   const second = await secondOpinion({ businessId: biz.id }, input.transcript, today, x);
-  await audit(biz.id, null, "agent", "voice_note.extracted", { items: checks.items.length, issues: checks.issues.length });
+  await audit(biz.id, null, "agent", "voice_note.extracted", { items: checks.items.length, issues: checks.issues.length, extractor });
   return json({
     extracted: x,
+    extractor,
     draft: {
       buyer_id: matched?.id ?? null,
       new_buyer: matched ? null : { name: x.buyer_name, contact_name: x.buyer_contact_name, language: x.buyer_language },
