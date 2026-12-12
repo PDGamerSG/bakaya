@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.stubEnv("GNANI_API_KEY", "test-key");
   vi.stubEnv("GNANI_VOICE", "");
   vi.stubEnv("GNANI_LLM", "");
+  vi.stubEnv("GNANI_RATE_PER_SECOND", "0");
   vi.stubEnv("SARVAM_API_KEY", "backup");
 });
 afterEach(() => {

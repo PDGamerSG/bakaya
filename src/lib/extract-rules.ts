@@ -285,3 +285,32 @@ export function extractByRules(input: Input): Extracted {
     clarifying_question: question,
   };
 }
+
+const TAX_WORD = /(?:gst|igst|cgst|sgst|tax|जीएसटी|ଜିଏସଟି|জিএসটি|कर(?![\p{L}\p{M}]))/iu;
+
+/**
+ * Checks a model's extraction against what the deterministic reader can be sure
+ * of, and fixes two things models get wrong on spoken notes:
+ * - a GST rate when the speaker never mentioned tax (the schema asks for a
+ *   stated rate; the supplier's default is applied later, in code)
+ * - an empty delivery date or credit period when the note plainly said one
+ *   ("kal", "do din pehle", "30 din ka udhaar")
+ * Quantities, rates and the buyer stay the model's. Returns what was changed.
+ */
+export function reconcileWithRules(model: Extracted, transcript: string, rules: Extracted): { value: Extracted; adjusted: string[] } {
+  const value = { ...model };
+  const adjusted: string[] = [];
+  if (value.gst_rate !== null && !TAX_WORD.test(asciiDigits(transcript))) {
+    value.gst_rate = null;
+    adjusted.push("gst_rate");
+  }
+  if (!value.delivery_date && rules.delivery_date) {
+    value.delivery_date = rules.delivery_date;
+    adjusted.push("delivery_date");
+  }
+  if (value.agreed_credit_days === null && !value.agreed_due_date && rules.agreed_credit_days !== null) {
+    value.agreed_credit_days = rules.agreed_credit_days;
+    adjusted.push("agreed_credit_days");
+  }
+  return { value, adjusted };
+}

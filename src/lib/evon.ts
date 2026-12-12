@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { gnaniEnabled, gnaniPost } from "./gnani";
+import { gnaniEnabled, gnaniLlmQuotaOk, gnaniPost } from "./gnani";
 
 export const EVON = "evon-v3.5";
 
+/** Evon is used when Gnani is configured, not switched off, and today's token quota is not spent. */
 export function evonEnabled() {
-  return gnaniEnabled() && process.env.GNANI_LLM?.toLowerCase() !== "off";
+  return gnaniEnabled() && process.env.GNANI_LLM?.toLowerCase() !== "off" && gnaniLlmQuotaOk();
 }
 
 type Usage = { prompt_tokens?: number; completion_tokens?: number };
