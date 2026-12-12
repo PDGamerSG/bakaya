@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import { fmtDate } from "@/lib/client";
+import { BuyerCredit } from "./buyer-credit";
 import { Chip } from "./section";
 import type { InvoiceDetail } from "./types";
 
@@ -37,6 +38,8 @@ export function BuyerPanel({ d }: { d: InvoiceDetail }) {
           <p className="mt-3 text-[12px] text-ink-soft">From your own history with this buyer only.</p>
         </div>
       )}
+
+      <BuyerCredit key={`${d.invoice.buyer_id}/${d.today}/${d.invoice.balance}`} buyerId={d.invoice.buyer_id} />
 
       {d.buyer_deadlines.length > 0 && (
         <div className="rounded-2xl border border-border bg-surface p-5 md:p-6">

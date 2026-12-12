@@ -4,6 +4,8 @@ import { useId, useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { cn } from "cn";
 import { Stamp } from "@/components/brand/stamp";
+import { BuyerCredit } from "@/components/invoice/buyer-credit";
+import { agreedDate } from "@/lib/credit";
 import { fmtDate, inr } from "@/lib/client";
 import { statutoryDueDate } from "@/lib/legal";
 import { FieldLabel, handInput, NativeSelect } from "./field";
@@ -110,13 +112,14 @@ export function DraftForm({
     return Number.isFinite(q) && Number.isFinite(rate) ? round2(q * rate) : 0;
   });
   const subtotal = round2(amounts.reduce((s, a) => s + a, 0));
-  const gstAmount = round2((subtotal * gst) / 100);
+  const gstAmount = Math.round(subtotal * gst) / 100;
   const total = round2(subtotal + gstAmount);
+  const selectedBuyer = mode === "existing" ? buyers.find((b) => b.id === buyerId) : undefined;
+  const creditDays = selectedBuyer?.credit_days ?? null;
   const due = useMemo(
-    () => (/^\d{4}-\d{2}-\d{2}$/.test(acceptance) ? statutoryDueDate(acceptance, agreed || null) : null),
-    [acceptance, agreed],
+    () => (/^\d{4}-\d{2}-\d{2}$/.test(acceptance) ? statutoryDueDate(acceptance, agreedDate(acceptance, agreed || null, creditDays)) : null),
+    [acceptance, agreed, creditDays],
   );
-  const selectedBuyer = buyers.find((b) => b.id === buyerId);
 
   const updateRow = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const addRow = () => {
@@ -354,8 +357,10 @@ export function DraftForm({
               <input id={ids.agreed} type="date" min={acceptance} className={cn(handInput(flags.has("credit")), "figures")} value={agreed} onChange={(e) => setAgreed(e.target.value)} />
             </div>
             <p className="text-[13px] leading-[1.6] text-ink-soft sm:col-span-2">
-              Leave the agreed date blank if nothing was agreed in writing: the law then makes it due 15 days after
-              acceptance. An agreed date more than 45 days after acceptance is cut back to 45 days (s.15).
+              {creditDays == null
+                ? "Leave the date blank if nothing was agreed in writing. Payment is then due 15 days after acceptance."
+                : `A blank date uses this buyer’s saved terms of ${creditDays} days from acceptance.`}{" "}
+              The maximum is 45 days from acceptance (s.15).
             </p>
             {due && (
               <div className="rounded-xl border border-border bg-paper px-4 py-3 sm:col-span-2">
@@ -401,6 +406,10 @@ export function DraftForm({
           </dl>
         </div>
       </div>
+
+      {selectedBuyer && total >= 0 && (
+        <BuyerCredit key={`${buyerId}/${total}`} buyerId={buyerId} amount={total} />
+      )}
 
       {errors.length > 0 && (
         <div role="alert" className="rounded-2xl border border-danger/25 bg-danger/[0.05] px-5 py-3 text-[14px] text-ink">

@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { cn } from "cn";
 import { useShell } from "@/components/app/shell";
 import { AgeingBar, AskBakaya, ImportLedger, MatchBankStatement, NegotiationLimits, ReminderExperiment } from "@/components/app/dashboard-extras";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { addDays } from "@/lib/legal";
 import { DemoTour } from "@/components/app/demo-tour";
 import { Stamp, StatusStamp } from "@/components/brand/stamp";
 import { ACTION_LABEL, api, fmtDate, inr, LANG_NAME, STAGE_LABEL, type Dashboard, type InvoiceRow } from "@/lib/client";
@@ -110,6 +112,7 @@ export default function LedgerPage() {
           >
             <Download className="size-3.5" /> Tally XML
           </a>
+          <Gstr1Download today={data.today} hasGstin={!!business.gstin} />
           <button
             type="button"
             onClick={runDue}
@@ -600,5 +603,41 @@ function LedgerSkeleton() {
       <div className="h-28 animate-pulse rounded-2xl bg-paper-2" />
       <div className="h-72 animate-pulse rounded-[20px] bg-paper-2" />
     </div>
+  );
+}
+
+function Gstr1Download({ today, hasGstin }: { today: string; hasGstin: boolean }) {
+  const previousMonth = addDays(`${today.slice(0, 7)}-01`, -1).slice(0, 7);
+  return (
+    <Dialog>
+      <DialogTrigger className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink hover:border-ink/25">
+        <Download className="size-3.5" /> GSTR-1
+      </DialogTrigger>
+      <DialogContent className="p-6 sm:max-w-[420px]">
+        <DialogHeader>
+          <DialogTitle>Prepare GSTR-1</DialogTitle>
+          <DialogDescription>
+            This download prepares sales data for your return. You or your accountant review it and file on the GST portal.
+          </DialogDescription>
+        </DialogHeader>
+        {hasGstin ? (
+          <form action="/api/export/gstr1" method="get" className="space-y-4">
+            <label className="block text-[13px] text-ink-soft">
+              Invoice month
+              <input type="month" name="period" required defaultValue={previousMonth}
+                className="mt-1 block h-10 w-full rounded-xl border border-border bg-surface px-3 text-ink figures" />
+            </label>
+            <p className="text-[13px] leading-relaxed text-ink-soft">
+              JSON includes B2B invoices and B2CS totals. Check the place of supply for buyers without a GSTIN.
+              If their address has no clear state, the export uses yours and flags the invoice.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button name="format" value="json" className="h-9 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-khata-deep">Download JSON</button>
+              <button name="format" value="csv" className="h-9 rounded-full border border-border px-4 text-[13px] text-ink hover:border-ink/25">Download B2B CSV</button>
+            </div>
+          </form>
+        ) : <p className="text-ink-soft">A supplier GSTIN is required to prepare GSTR-1.</p>}
+      </DialogContent>
+    </Dialog>
   );
 }

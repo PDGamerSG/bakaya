@@ -65,6 +65,12 @@ Invoice `status`: `unpaid` · `promised` · `paid` · `disputed` · `stopped`.
 
 **POST `/api/clock`** 🔒 `{ advance_days: 7 }` or `{ reset: true }` → `{ today, clock_offset_days, ran: { [invoiceId]: [stage] } }`. Moves the demo clock and runs every step that came due.
 
+## Credit and return preparation
+
+- **GET `/api/buyers/:id/credit?amount=1000`** 🔒 returns `{ exposure, limit, headroom, avgDaysLate, onTimeShare, worstOpenDaysOverdue, verdict, suggestedAdvancePct, reasons, credit_days }`. The amount includes tax and defaults to zero. Exposure is unpaid principal before the sale, after payments and credit notes. Headroom is the limit less exposure and can be negative. No limit means null headroom. On-time share is a fraction or null without settled invoices.
+- **POST `/api/buyers/:id/credit`** 🔒 saves `{ credit_limit, credit_days }` and returns the check for zero new sales. Send null to clear either field. Enter only terms agreed in writing, from 0 to 45 days after acceptance. An explicit agreed date takes precedence. The owner can create an invoice under any verdict.
+- **GET `/api/export/gstr1?period=2026-11`** 🔒 downloads JSON for the invoice month, including B2B invoices, B2CS summaries by state and rate, and rupee totals. For buyers without a GSTIN, review the state read from the address. The export lists invoices where it assumed the supplier state in `warnings`. Append `&format=csv` for B2B invoices only. You or your accountant review the data and file the return on the GST portal.
+
 ## Voice note to invoice
 
 1. **POST `/api/intake/transcribe`** 🔒 multipart: `audio` (required), `language` (optional `od-IN` `hi-IN` `bn-IN` `en-IN`; omit to auto-detect), `provider` (optional `sarvam` default, or `gnani`).
@@ -86,7 +92,7 @@ Invoice `status`: `unpaid` · `promised` · `paid` · `disputed` · `stopped`.
      "transcript": "…", "language": "od-IN"
    }
    ```
-   → `201` with the full invoice detail (below). The server computes totals, the statutory due date and the ladder, and sends the first message.
+   → `201` with the full invoice detail (below) and `credit_check` for the proposed total, using the balance before creation. A blank agreed date applies the buyer’s saved credit days, if set. The server computes totals, the statutory due date and the ladder, and sends the first message.
 
 Also: **GET `/api/buyers`** 🔒 → `{ buyers }`; **POST `/api/buyers`** 🔒 `{ name, contact_name?, phone?, email?, address?, gstin?, language? }`.
 

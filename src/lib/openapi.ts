@@ -39,6 +39,7 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/digest", tag: "Dashboard", summary: "Owner briefing in the owner's language", auth: "session", query: { audio: "1 to include spoken audio", provider: "sarvam (default) or gnani" } },
   { method: "get", path: "/api/export", tag: "Dashboard", summary: "Invoices as CSV", auth: "session" },
   { method: "get", path: "/api/export/tally", tag: "Dashboard", summary: "Sales and receipts as Tally import XML", auth: "session", query: { from: "First date, inclusive (YYYY-MM-DD)", to: "Last date, inclusive (YYYY-MM-DD)" }, requiredQuery: ["from", "to"] },
+  { method: "get", path: "/api/export/gstr1", tag: "Dashboard", summary: "Prepare GSTR-1 data for the accountant", auth: "session", query: { period: "Invoice month (YYYY-MM)", format: "json (default) or csv (B2B only)" }, requiredQuery: ["period"] },
   // Intake
   { method: "post", path: "/api/intake/transcribe", tag: "Intake", summary: "Speech to text for a voice note", auth: "session", body: { multipart: { audio: { ...audio, required: true }, language: { type: "string", description: "BCP-47 code, or omit to auto-detect" }, provider: { type: "string", description: "sarvam (default) or gnani" } } } },
   { method: "post", path: "/api/intake/extract", tag: "Intake", summary: "Invoice fields from a transcript, with a second-model cross-check when configured", auth: "session", body: S.ExtractBody },
@@ -51,6 +52,8 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/buyers/{id}/statement", tag: "Buyers", summary: "Create a balance-confirmation statement with a buyer link", auth: "session" },
   { method: "get", path: "/api/buyers/{id}/portal", tag: "Buyers", summary: "Buyer portal link (all open invoices in one place)", auth: "session" },
   { method: "post", path: "/api/buyers/{id}/portal", tag: "Buyers", summary: "Get or rotate the buyer portal link", auth: "session", body: S.PortalLinkBody },
+  { method: "get", path: "/api/buyers/{id}/credit", tag: "Buyers", summary: "Check credit before a sale", auth: "session", query: { amount: "Proposed invoice total in rupees, including tax (defaults to zero)" } },
+  { method: "post", path: "/api/buyers/{id}/credit", tag: "Buyers", summary: "Save or clear the credit limit and agreed days", auth: "session", body: S.CreditTermsBody },
   { method: "post", path: "/api/buyers/{id}/risk", tag: "Buyers", summary: "Public-web risk note on the buyer (web search)", auth: "session" },
   { method: "get", path: "/api/buyers/{id}/odr-application", tag: "Buyers", summary: "MSME ODR application, Guidelines §12.1.4 items a–h", auth: "session" },
   // Invoices

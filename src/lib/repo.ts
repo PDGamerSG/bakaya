@@ -5,6 +5,7 @@ import { offerExpired, offerOpen, type Offer } from "./offer-rules";
 import { combinedMessage, planMessages, type Due } from "./consolidate";
 import { earlyDiscountLine, earlyDiscountOffer, validLimits, type Proposal } from "./negotiate";
 import { baseId, normDays, variantFor, variantLine } from "./experiments";
+import { creditCheck } from "./credit";
 import { entryHash } from "./audit-chain";
 import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
 import { one, q } from "./db";
@@ -42,6 +43,8 @@ export type Buyer = {
   gstin: string | null;
   language: string;
   risk_note: string | null;
+  credit_limit: string | number | null; // pg returns NUMERIC as text
+  credit_days: number | null;
   whatsapp_opt_in_at: string | null;
 };
 export type Item = { description: string; qty: number; unit: string; rate: number; amount: number };
@@ -144,11 +147,35 @@ export async function createBuyer(businessId: string, b: { name: string; contact
   return (await getBuyer(businessId, buyerId))!;
 }
 
-function summarize(inv: Invoice, today: string) {
-  const open = !["paid"].includes(inv.status);
-  const daysOverdue = open ? Math.max(0, daysBetween(inv.due_date, today)) : 0;
+type CreditInvoice = Pick<Invoice, "total" | "payments" | "status" | "due_date" | "paid_at">;
+
+function principal(inv: CreditInvoice) {
   const { cash: amountPaid, credited } = splitPayments(inv.payments);
-  const balance = open ? Math.max(0, Math.round((inv.total - amountPaid - credited) * 100) / 100) : 0;
+  const balance = inv.status === "paid" ? 0 : Math.max(0, Math.round((inv.total - amountPaid - credited) * 100) / 100);
+  return { amountPaid, credited, balance };
+}
+
+/** Read before creating a sale, then evaluate against the actual invoice total. */
+export async function buyerCreditSnapshot(biz: Business, buyerId: string) {
+  const buyer = await getBuyer(biz.id, buyerId);
+  if (!buyer) throw new HttpError(404, "Buyer not found");
+  const rows = await q<CreditInvoice>(
+    `SELECT total, payments, status, due_date, paid_at FROM invoices WHERE business_id = $1 AND buyer_id = $2`,
+    [biz.id, buyerId],
+  );
+  const open = rows.filter((i) => i.status !== "paid").map((i) => ({ due_date: i.due_date, balance: principal(i).balance }));
+  const history = rows.filter((i) => i.status === "paid");
+  const today = businessToday(biz);
+  return {
+    credit_days: buyer.credit_days,
+    check: (amount: number) => creditCheck(buyer, open, history, amount, today),
+  };
+}
+
+function summarize(inv: Invoice, today: string) {
+  const open = inv.status !== "paid";
+  const daysOverdue = open ? Math.max(0, daysBetween(inv.due_date, today)) : 0;
+  const { amountPaid, credited, balance } = principal(inv);
   const interest = open && daysOverdue > 0 ? invoiceInterest(inv, today) : null;
   return { amount_paid: amountPaid, credited, balance, days_overdue: daysOverdue, days_to_due: daysBetween(today, inv.due_date), interest_accrued: interest?.interest ?? 0, total_due_now: interest?.totalDue ?? balance };
 }
