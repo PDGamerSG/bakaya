@@ -23,11 +23,14 @@ export function whatsappEnabled() {
 }
 
 /** Stage → approved utility template name (created from the Template Library). */
-export const TEMPLATE_FOR: Partial<Record<Stage, string>> = {
+export type DeliveryStage = Stage | "deadline_nudge";
+
+export const TEMPLATE_FOR: Partial<Record<DeliveryStage, string>> = {
   invoice_sent: process.env.WA_TEMPLATE_INVOICE || "bakaya_invoice_issued",
   pre_due_reminder: process.env.WA_TEMPLATE_DUE || "bakaya_payment_due_reminder",
   due_day_reminder: process.env.WA_TEMPLATE_DUE || "bakaya_payment_due_reminder",
   firm_reminder: process.env.WA_TEMPLATE_OVERDUE || "bakaya_payment_overdue",
+  deadline_nudge: process.env.WA_TEMPLATE_DEADLINE || "bakaya_payment_deadline",
 };
 
 const WA_LANG: Record<string, string> = { "hi-IN": "hi", "bn-IN": "bn", "en-IN": "en", "od-IN": "or" };
@@ -36,7 +39,7 @@ export type Delivery = { channel: "whatsapp"; status: "sent" | "simulated" | "sk
 
 export async function deliverReminder(opts: {
   messageId: string;
-  stage: Stage;
+  stage: DeliveryStage;
   to: string | null;
   optedIn: boolean;
   language: string;

@@ -49,6 +49,20 @@ export function formIPeriod(iso: string): { period: string; ends: string; filing
   return { period: `Oct ${startYear}–Mar ${startYear + 1}`, ends: `${startYear + 1}-03-31`, filing_due: `${startYear + 1}-04-30` };
 }
 
+/**
+ * The Form I return that will name an invoice whose 45 days run out on `day45`.
+ * A half-year that already ended with the dues past 45 days, and whose return
+ * is not yet due, comes first; otherwise the half-year in which day 45 falls
+ * (or today, if later).
+ */
+export function formIFiling(day45: string, today: string): { period: string; ends: string; filing_due: string } {
+  const cur = formIPeriod(today > day45 ? today : day45);
+  const curStart = cur.ends.endsWith("09-30") ? `${cur.ends.slice(0, 4)}-04-01` : `${Number(cur.ends.slice(0, 4)) - 1}-10-01`;
+  const prev = formIPeriod(addDays(curStart, -1));
+  if (day45 < prev.ends && today <= prev.filing_due) return prev;
+  return cur;
+}
+
 export type BuyerCost = {
   applies: boolean;
   items: { id: string; label: string; amount: number | null; date: string | null; status: "now" | "upcoming" | "not_applicable"; basis: string }[];
@@ -101,8 +115,7 @@ export function buyerCost(inv: Inv, buyerName: string, today: string, supplierEl
 
   // MSME Form I
   const day45 = addDays(inv.acceptance_date, 45);
-  const reportFrom = overdue ? (today > day45 ? today : day45) : day45;
-  const f = formIPeriod(reportFrom);
+  const f = formIFiling(day45, today);
   items.push({
     id: "msme_form_1",
     label: `Company must name this delay in MSME Form I for ${f.period} (due ${f.filing_due})`,
@@ -124,18 +137,20 @@ export function buyerCost(inv: Inv, buyerName: string, today: string, supplierEl
   };
 }
 
+export type DeadlineId = "due" | "day45" | "fy_end" | "gst_180" | "form_i";
+
 /** Upcoming dates that hurt the buyer, for escalation timing and the demo clock. */
 export function buyerDeadlines(inv: Inv, buyerName: string, today: string) {
   const day45 = addDays(inv.acceptance_date, 45);
-  const list = [
-    { date: inv.due_date, label: "Statutory due date (s.15); interest starts the next day" },
-    { date: day45, label: "45 days from acceptance; 43B(h) and MSME Form I exposure starts" },
-    { date: fyEnd(today), label: "Financial year end; 43B(h) deduction lost for the year if unpaid" },
-    { date: addDays(inv.invoice_date, 180), label: "180 days from invoice; GST input credit must be reversed" },
+  const list: { id: DeadlineId; date: string; label: string }[] = [
+    { id: "due", date: inv.due_date, label: "Statutory due date (s.15); interest starts the next day" },
+    { id: "day45", date: day45, label: "45 days from acceptance; 43B(h) and MSME Form I exposure starts" },
+    { id: "fy_end", date: fyEnd(today), label: "Financial year end; 43B(h) deduction lost for the year if unpaid" },
+    { id: "gst_180", date: addDays(inv.invoice_date, 180), label: "180 days from invoice; GST input credit must be reversed" },
   ];
   if (isCompany(buyerName)) {
-    const f = formIPeriod(today > day45 ? today : day45);
-    list.push({ date: f.filing_due, label: `MSME Form I filing for ${f.period}` });
+    const f = formIFiling(day45, today);
+    list.push({ id: "form_i", date: f.filing_due, label: `MSME Form I filing for ${f.period}` });
   }
   return list
     .filter((d) => inv.status !== "paid" && d.date >= today)
