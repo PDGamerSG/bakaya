@@ -221,3 +221,21 @@ export function cashForecast(rows: { total: number; due_date: string; promise_da
   }
   return { horizon_days: days, face_value: Math.round(face), expected: Math.round(expected), by_date: lines.sort((a, b) => a.date.localeCompare(b.date)) };
 }
+
+/**
+ * Invoice discounting hint. Companies with turnover over Rs 250 crore and all
+ * central public sector enterprises must be on a TReDS platform (RXIL,
+ * M1xchange, Invoicemart). There the buyer accepts the invoice, financiers bid,
+ * and the supplier is paid early without recourse. Bakaya cannot see turnover,
+ * so the hint is shown for company buyers and the owner decides.
+ */
+export function financingHint(inv: { total: number; status: string }, buyerName: string) {
+  if (!isCompany(buyerName) || inv.status === "paid") return null;
+  return {
+    option: "treds",
+    title: "Get paid now through TReDS",
+    detail: "If this buyer has turnover above ₹250 crore or is a central public sector enterprise, it must be registered on a TReDS platform (RXIL, M1xchange, Invoicemart). Upload the invoice there; once the buyer accepts it, financiers bid and you are paid in days, without recourse to you.",
+    checklist: ["Udyam certificate", "PAN and GSTIN", "Bank account and cancelled cheque", `This invoice (₹${inv.total.toLocaleString("en-IN")})`],
+    note: "Referral only. Bakaya does not know the buyer's turnover or registration status.",
+  };
+}

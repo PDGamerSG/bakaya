@@ -120,7 +120,20 @@ export type Eligibility = {
 
 const UDYAM_RE = /^UDYAM-[A-Z]{2}-\d{2}-\d{7}$/;
 const GSTIN_RE = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
-export const isValidGstin = (g?: string | null) => !!g && GSTIN_RE.test(g.toUpperCase());
+/** GSTIN format plus the mod-36 check character (15th) used by GSTN. */
+export function gstinChecksumOk(g: string): boolean {
+  const CH = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const s = g.toUpperCase();
+  let sum = 0;
+  for (let i = 0; i < 14; i++) {
+    const v = CH.indexOf(s[i]);
+    if (v < 0) return false;
+    const p = v * (i % 2 === 0 ? 1 : 2);
+    sum += Math.floor(p / 36) + (p % 36);
+  }
+  return CH[(36 - (sum % 36)) % 36] === s[14];
+}
+export const isValidGstin = (g?: string | null) => !!g && GSTIN_RE.test(g.toUpperCase()) && gstinChecksumOk(g);
 export const isValidUdyam = (u?: string | null) => !!u && UDYAM_RE.test(u.toUpperCase());
 
 /** Pre-check before the owner relies on the statute or files on the ODR portal. */
