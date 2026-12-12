@@ -5,6 +5,7 @@
  * Next.js, so the schemas live here.
  */
 import { z } from "zod";
+import { filters } from "./activity";
 
 export const DEMO_BUSINESSES = ["biz_utkal", "biz_kalinga"] as const;
 
@@ -13,6 +14,14 @@ export const language = z.enum(["hi-IN", "od-IN", "bn-IN", "en-IN"]);
 export const voiceProvider = z.enum(["sarvam", "gnani"]);
 
 export const SessionBody = z.object({ business_id: z.enum(DEMO_BUSINESSES) });
+
+export const ActivityQuery = z.object({
+  kind: z.enum(filters).optional(),
+  since: z.union([z.iso.datetime({ offset: true }), z.iso.date()]).optional(),
+  limit: z.coerce.number().int().min(1).max(250).default(50),
+  offset: z.coerce.number().int().min(0).max(2147483647).default(0),
+  buyer: z.string().min(1).optional(),
+});
 
 export const ClockBody = z.object({
   advance_days: z.number().int().min(-365).max(365).optional(),

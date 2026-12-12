@@ -1,3 +1,4 @@
+import { listActivity } from "@/lib/activity-repo";
 import { body, json, route } from "@/lib/api";
 import { q } from "@/lib/db";
 import { audit, businessToday, tickAll } from "@/lib/repo";
@@ -15,7 +16,9 @@ export const POST = route(async (req, { biz }) => {
   const offset = input.reset ? 0 : Number(biz.clock_offset_days) + (input.advance_days ?? 0);
   await q(`UPDATE businesses SET clock_offset_days = $2 WHERE id = $1`, [biz.id, offset]);
   const updated = { ...biz, clock_offset_days: offset };
-  await audit(biz.id, null, "owner", "clock.moved", { offset_days: offset, today: businessToday(updated) });
+  const afterId = await audit(biz.id, null, "owner", "clock.moved", { offset_days: offset, today: businessToday(updated) });
   const ran = await tickAll(updated);
-  return json({ today: businessToday(updated), clock_offset_days: offset, ran });
+  // The clock shifts the business date, never the real audit timestamps.
+  const activity = await listActivity(biz.id, { afterId });
+  return json({ today: businessToday(updated), clock_offset_days: offset, ran, activity });
 });
