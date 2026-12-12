@@ -174,7 +174,7 @@ export function AskBakaya() {
                 ))}
               </>
             ) : (
-              <span>{result.source === "template" ? "Standard summary (no model key set)" : "Answered from your ledger"}</span>
+              <span>{result.source === "template" ? "No ledger lookup needed" : "Answered from your ledger"}</span>
             )}
           </div>
         </div>

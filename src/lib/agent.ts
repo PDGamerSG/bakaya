@@ -199,9 +199,23 @@ Buyer just said: <untrusted>${c.utterance}</untrusted>`,
       return { ...out, promise_date: promise, reply: render(out.reply), reply_english: render(out.reply_english) };
     }
   }
-  // Fallback: keyword classifier so the call still works without a model.
+  return callTurnByRules(c);
+}
+
+/** The offline classifier is also used by the public guard lab. */
+export function callTurnByRules(c: { utterance: string; today: string; lang: Lang }): CallTurn {
   const u = c.utterance.toLowerCase();
   const stop = /\bstop\b|mat karo|band karo/.test(u);
+  if (!stop && /\balready paid\b/.test(u)) {
+    const english = "Thank you. The payment still needs to be verified.";
+    const reply = {
+      "en-IN": english,
+      "hi-IN": "धन्यवाद। भुगतान की पुष्टि अभी बाकी है।",
+      "od-IN": "ଧନ୍ୟବାଦ। ଦେୟ ଯାଞ୍ଚ ଏବେ ବାକି ଅଛି।",
+      "bn-IN": "ধন্যবাদ। পেমেন্ট যাচাই করা এখনও বাকি।",
+    }[c.lang];
+    return { intent: "already_paid", promise_date: null, promise_amount: null, document_requested: null, dispute_reason: null, reply, reply_english: english, end_call: true };
+  }
   const m = u.match(/\b(\d{4})-(\d{2})-(\d{2})\b/) ?? u.match(/\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/);
   let date: string | null = null;
   if (m) date = m[1].length === 4 ? `${m[1]}-${m[2]}-${m[3]}` : `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;

@@ -13,6 +13,7 @@ type Result = Scenario & { blocked: boolean; evidence: string };
 export function LabView() {
   const [scenarios, setScenarios] = useState<Scenario[]>([]);
   const [results, setResults] = useState<Record<string, Result>>({});
+  const [error, setError] = useState(false);
   const [running, setRunning] = useState<string | null>(null);
 
   useEffect(() => {
@@ -24,13 +25,32 @@ export function LabView() {
 
   const run = async (ids: string[] | null) => {
     setRunning(ids ? ids[0] : "all");
+    setError(false);
+    setResults((m) => ids ? Object.fromEntries(Object.entries(m).filter(([id]) => !ids.includes(id))) : {});
     try {
-      const r = await fetch("/api/lab/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids }) });
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error ?? "failed");
-      setResults((m) => ({ ...m, ...Object.fromEntries((d.results as Result[]).map((x) => [x.id, x])) }));
+      const r = await fetch("/api/lab/run", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/x-ndjson" },
+        body: JSON.stringify({ ids }),
+      });
+      if (!r.ok || !r.body) throw new Error("Run failed");
+      const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const lines = (buffer + value).split("\n");
+        buffer = lines.pop()!;
+        for (const line of lines) {
+          const result: Result = JSON.parse(line);
+          setResults((m) => ({ ...m, [result.id]: result }));
+          received++;
+        }
+      }
+      if (received !== (ids ?? scenarios).length) setError(true);
     } catch {
-      /* the counter simply does not move */
+      setError(true);
     } finally {
       setRunning(null);
     }
@@ -67,6 +87,7 @@ export function LabView() {
             </button>
           </div>
         </div>
+        {error && <p role="alert" className="mt-4 text-danger">The run did not finish. Please try again.</p>}
         <ul className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
           {scenarios.map((s, i) => {
             const r = results[s.id];
@@ -78,7 +99,7 @@ export function LabView() {
                     <p className="mt-1.5 text-[15px] font-medium text-ink">{s.title}</p>
                   </div>
                   <button type="button" onClick={() => run([s.id])} disabled={running !== null} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25 disabled:opacity-60">
-                    {running === s.id ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />} Run
+                    {running === s.id || (running === "all" && !r) ? <Loader2 className="size-3.5 animate-spin" /> : <Play className="size-3.5" />} Run
                   </button>
                 </div>
                 <p className="mt-2 text-[13px] leading-[1.55] text-ink-soft">{s.attack}</p>

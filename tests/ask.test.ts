@@ -1,7 +1,8 @@
 import { cashForecast } from "@/lib/insights";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { fallbackAnswer, matchBuyer, runTool, TOOL_INPUTS, type Snapshot } from "@/lib/ask-tools";
+import { answerQuestion, routeQuestion } from "@/lib/ask-rules";
+import { scriptLanguage, fallbackAnswer, matchBuyer, runTool, TOOL_INPUTS, type Snapshot } from "@/lib/ask-tools";
 
 const inv = (o: Partial<Snapshot["invoices"][number]>) => ({ id: "i", number: "N", buyer_id: "b", buyer_name: "B", total: 100, balance: 100, amount_paid: 0, due_date: "2026-12-01", days_overdue: 0, status: "unpaid", interest_accrued: 0, promise_date: null, next_stage: null, next_date: null, open_action: null, ...o });
 
@@ -65,12 +66,122 @@ describe("Ask Bakaya tools", () => {
   });
 });
 
-import { scriptLanguage } from "@/lib/ask-tools";
 describe("question language", () => {
-  it("detects Odia, Bengali and Devanagari script, and leaves Latin to the model", () => {
+  it("detects Odia, Bengali and Devanagari script, and leaves Latin unspecified", () => {
     expect(scriptLanguage("କେତେ ଟଙ୍କା ବାକି?")).toBe("od-IN");
     expect(scriptLanguage("কত টাকা বাকি?")).toBe("bn-IN");
     expect(scriptLanguage("कितना बाकी है?")).toBe("hi-IN");
     expect(scriptLanguage("kitna paisa baaki hai")).toBeNull();
+  });
+});
+
+describe("Ask without a provider", () => {
+  it("answers the four dashboard examples with distinct facts, in the question's language", () => {
+    const data = { ...snap, ageing: { buckets: [], beyond_45_days: 12345, dso_days: null, avg_days_to_pay: null, on_time_share: null } };
+    const samples = [
+      ["Who owes me the most?", "en-IN", "business_summary", "Shree Ram Textiles owes the most, ₹3,27,500"],
+      ["କେତେ ଟଙ୍କା ବାକି ଅଛି?", "od-IN", "business_summary", "₹5,69,100"],
+      ["इस हफ्ते क्या करना है?", "hi-IN", "next_actions", "मांग पत्र"],
+      ["How much is more than 45 days late?", "en-IN", "receivables_ageing", "₹12,345"],
+    ];
+    const answers = samples.map(([question, language, name, fact]) => {
+      const result = answerQuestion(data, question);
+      expect(result).toMatchObject({ language, tool_calls: [{ name }], answer: expect.stringContaining(fact) });
+      expect(scriptLanguage(result.answer) ?? "en-IN").toBe(language);
+      return result.answer;
+    });
+    expect(new Set(answers).size).toBe(4);
+  });
+
+  it.each([
+    ["Sabse zyada paisa kis par baki hai?", "top", "en-IN"],
+    ["किस पर सबसे ज्यादा बकाया है?", "top", "hi-IN"],
+    ["ସବୁଠୁ ଅଧିକ କିଏ ଦେବ?", "top", "od-IN"],
+    ["কার কাছে সবচেয়ে বেশি বাকি?", "top", "bn-IN"],
+    ["Kitna byaj hua?", "interest", "en-IN"],
+    ["अब तक कितना ब्याज?", "interest", "hi-IN"],
+    ["କେତେ ସୁଧ ହେଲା?", "interest", "od-IN"],
+    ["কত সুদ হয়েছে?", "interest", "bn-IN"],
+    ["କେଉଁ ବିଲ୍ ବିଳମ୍ବ ହୋଇଛି?", "overdue", "od-IN"],
+    ["কত বিলের সময় পেরিয়ে গেছে?", "overdue", "bn-IN"],
+    ["Aaj kya karna hai?", "actions", "en-IN"],
+    ["আজ কী করব?", "actions", "bn-IN"],
+    ["ଆଜି କଣ କରିବି?", "actions", "od-IN"],
+    ["किसने वादा किया था?", "promises", "hi-IN"],
+    ["ଟଙ୍କା ଦେବାର ପ୍ରତିଶ୍ରୁତି କିଏ ଦେଇଛି?", "promises", "od-IN"],
+    ["কোন কোন বিবাদ আছে?", "disputes", "bn-IN"],
+    ["कोई विवाद है?", "disputes", "hi-IN"],
+    ["इस महीने कितना पैसा आएगा?", "forecast", "hi-IN"],
+    ["এই সপ্তাহে কত টাকা আসবে?", "forecast", "bn-IN"],
+    ["What can I expect this week?", "forecast", "en-IN"],
+  ])("routes %s", (question, intent, lang) => {
+    expect(routeQuestion(snap, question).intent).toBe(intent);
+    const result = answerQuestion(snap, question);
+    expect(result.language).toBe(lang);
+    expect(scriptLanguage(result.answer) ?? "en-IN").toBe(lang);
+    expect(result.tool_calls.length).toBeGreaterThan(0);
+  });
+
+  it("preserves paise and separates overdue from total outstanding", () => {
+    expect(answerQuestion(snap, "Interest so far?").answer).toContain("₹4,210.50");
+    expect(answerQuestion(snap, "What is overdue?").answer).toContain("₹4,89,300");
+    expect(answerQuestion(snap, "Kitna paisa baaki hai?").answer).toContain("₹5,69,100");
+  });
+
+  it("uses every weighted row through the weekly cutoff and the forecast total for the month", () => {
+    const by_date = [...Array(11).fill({ date: "2026-12-19", amount: 100, weighted: 50 }), ...snap.cash_forecast.by_date];
+    const data = { ...snap, cash_forecast: { ...snap.cash_forecast, expected: 70550, by_date } };
+    expect(answerQuestion(data, "Is hafte kitna aayega?").answer).toContain("₹550");
+    expect(answerQuestion(data, "Cash this month?").answer).toContain("₹70,550");
+  });
+
+  it("matches a name in a sentence, includes paid history and never guesses on a shared name", () => {
+    const b = answerQuestion(snap, "Bharat ka balance aur payment history?");
+    expect(b.tool_calls).toEqual([{ name: "buyer_profile", input: { name: "Bharat Garments Pvt Ltd" } }]);
+    expect(b.answer).toContain("₹1,61,800");
+    expect(b.answer).toContain("1 of 2");
+    const paid = inv({ buyer_id: "other", buyer_name: "Bharat Steel", status: "paid", balance: 0 });
+    const data = { ...snap, invoices: [...snap.invoices, paid] };
+    expect(answerQuestion(data, "Bharat Steel balance?").answer).toContain("₹0");
+    expect(answerQuestion(data, "Bharat balance?").tool_calls).toEqual([]);
+    expect(answerQuestion(data, "How much does Unknown Textiles owe?").answer).not.toContain("Shree Ram");
+  });
+
+  it("lists the earliest promises and disputes separately and respects today's date", () => {
+    const invoices = [
+      inv({ buyer_name: "Later", status: "promised", promise_date: "2026-12-18" }),
+      inv({ buyer_name: "Now", status: "promised", promise_date: snap.today }),
+      inv({ buyer_name: "Case", status: "disputed", balance: 120.25 }),
+    ];
+    const data = { ...snap, invoices };
+    expect(answerQuestion(data, "Promises due?").answer).toMatch(/Now.*2026-12-12.*Later.*2026-12-18/);
+    expect(answerQuestion(data, "Promises due today?").answer).not.toContain("Later");
+    expect(answerQuestion(data, "Disputes?").answer).toMatch(/Case.*₹120.25/);
+  });
+
+  it("counts all due promises before limiting the spoken list", () => {
+    const invoices = Array.from({ length: 24 }, (_, i) => inv({ buyer_name: `Buyer ${i}`, status: "promised", promise_date: snap.today }));
+    const { answer } = answerQuestion({ ...snap, invoices }, "Promises due this week?");
+    expect(answer).toContain("24");
+    expect(answer).not.toContain("Buyer 3");
+  });
+
+  it("keeps paused reminders out of the action list and surfaces disputes once", () => {
+    const followUp = { open_action: "voice_call", next_stage: "firm_reminder", next_date: snap.today };
+    const invoices = [
+      inv({ ...followUp, status: "promised", promise_date: snap.today }),
+      inv({ ...followUp, status: "disputed", buyer_name: "Case" }),
+      inv({ ...followUp, status: "stopped" }),
+    ];
+    const { answer } = answerQuestion({ ...snap, invoices }, "What should I do today?");
+    expect(answer).toContain("Review dispute");
+    expect(answer).not.toContain("Call");
+    expect(answer).toContain("due now — 0");
+  });
+
+  it("reports unavailable data and an empty ledger honestly", () => {
+    expect(answerQuestion(snap, "Over 45 days late?").answer).toContain("unavailable");
+    expect(answerQuestion({ ...snap, buyers: [], invoices: [] }, "Who owes most?").answer).toContain("No buyer");
+    expect(answerQuestion(snap, "What's the weather?").tool_calls).toEqual([]);
   });
 });
