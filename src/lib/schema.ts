@@ -160,4 +160,5 @@ ALTER TABLE buyers ADD COLUMN IF NOT EXISTS whatsapp_opt_in_source TEXT;
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS delivery JSONB;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gateway_link_url TEXT;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS wa_phone_number_id TEXT;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS dispute JSONB;
 `;

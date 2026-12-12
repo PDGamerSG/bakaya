@@ -182,6 +182,22 @@ export function fmt(n: number) {
 
 export type Payment = { amount: number; date: string; method?: string; reference?: string };
 
+/**
+ * Splits recorded entries into money actually received and credit notes. A
+ * credit note is stored as an entry dated on the due date, so it reduces the
+ * principal from the start and never earns s.16 interest, but it is not cash
+ * recovered.
+ */
+export function splitPayments(payments: Payment[] | null | undefined): { cash: number; credited: number } {
+  let cash = 0;
+  let credited = 0;
+  for (const p of payments ?? []) {
+    if (p.method === "credit_note") credited += Number(p.amount);
+    else cash += Number(p.amount);
+  }
+  return { cash: round2(cash), credited: round2(credited) };
+}
+
 export type InterestWithPayments = InterestResult & {
   invoice_total: number;
   paid: number;

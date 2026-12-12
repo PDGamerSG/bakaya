@@ -273,6 +273,21 @@ The invoice packet (`GET /api/invoices/:id/packet`) now also includes `odr_appli
 - **Inbound WhatsApp** (server to server): `GET /api/webhooks/whatsapp` answers Meta's subscription check; `POST` takes Meta's signed events (`X-Hub-Signature-256`). A buyer's text reply runs through the same pipeline as `POST /api/invoices/:id/reply`, on the open invoice Bakaya wrote to last. `START` or `YES` opts the buyer in; `STOP` (also `बंद`, `ବନ୍ଦ`, `বন্ধ`) opts out. Voice notes and photos land in the timeline as a placeholder for the owner. Inbound messages show in `messages` with `direction: "in"`; the audit log records `reply.received` with `channel: "whatsapp"`.
 - `/api/config` adds `providers.whatsapp` and `whatsapp_policy`: `{ sender, category, templates, requires_opt_in, stop_withdraws_opt_in, note }`.
 
+## Disputes
+
+A dispute pauses the ladder (no reminders, calls or nudges) until the owner decides. s.16 interest keeps running by law.
+
+- Opened by the buyer on the pay page, by a buyer reply or call the agent classifies as a dispute, or by the owner.
+- **POST `/api/pay/:token/dispute`** (public) `{ category, reason }` → `{ ok, category, raised_on }`; 409 if paid or already disputed. `category`: `quality` | `short_supply` | `price_mismatch` | `not_received` | `duplicate_invoice` | `other`. Add a "Raise an issue" form on the pay page.
+- **POST `/api/invoices/:id/dispute`** 🔒 → invoice detail. Body by `action`:
+  - `{ action: "open", reason, category? }`: record a dispute the buyer raised by phone (category guessed from the reason when omitted).
+  - `{ action: "resume", note? }`: the claim does not hold; the ladder continues.
+  - `{ action: "credit_note", amount, note? }`: part of the claim holds. The amount is recorded as a credit note dated on the due date, so it lowers the principal and earns no interest; then the ladder resumes on the rest. Not counted as recovered cash.
+  - `{ action: "escalate", note? }`: no agreement; the ODR packet step becomes `ready`. Status stays `disputed`.
+  - `{ action: "withdrawn", note? }`: the buyer took it back.
+- `invoice.dispute`: `{ status: "open" | "resolved", category, reason, channel, raised_on, resolution?, resolved_on?, credit_amount?, note? }`. Invoices also carry `credited` next to `amount_paid`. Pay page `invoice` adds `credited` and `dispute` (status, category, raised_on, resolution).
+- Dashboard `kpis.disputes_open`. Ask Bakaya's `next_actions` lists open disputes.
+
 ## Ask Bakaya (owner voice questions)
 
 **POST `/api/ask`** 🔒. JSON `{ question, language?, speak?: boolean, provider?: "sarvam" | "gnani" }`, or multipart with `audio` (a spoken question, same limits as intake), optional `question`, `language`, `speak=true`.

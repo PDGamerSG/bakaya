@@ -134,7 +134,10 @@ export function runTool(snap: Snapshot, name: ToolName, rawInput: unknown): unkn
     case "next_actions": {
       const soon = addDaysIso(snap.today, 7);
       return {
-        waiting_for_owner: open.filter((i) => i.open_action).map((i) => ({ invoice: i.number, buyer: i.buyer_name, action: i.open_action })),
+        waiting_for_owner: [
+          ...open.filter((i) => i.open_action).map((i) => ({ invoice: i.number, buyer: i.buyer_name, action: i.open_action })),
+          ...open.filter((i) => i.status === "disputed").map((i) => ({ invoice: i.number, buyer: i.buyer_name, action: "resolve_dispute" })),
+        ],
         due_this_week: open.filter((i) => i.next_date && i.next_date <= soon).map((i) => ({ invoice: i.number, buyer: i.buyer_name, step: i.next_stage, date: i.next_date })),
       };
     }

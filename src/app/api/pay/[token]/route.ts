@@ -17,7 +17,8 @@ type PublicInvoice = {
   due_date: string;
   status: string;
   paid_at: string | null;
-  payments: { amount: number; date: string }[];
+  payments: { amount: number; date: string; method?: string }[];
+  dispute: { status: string; category: string; raised_on: string; resolution?: string } | null;
   gateway_link_url: string | null;
   supplier: string;
   supplier_city: string | null;
@@ -29,7 +30,7 @@ type PublicInvoice = {
 async function load(token: string) {
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) throw new HttpError(404, "Not found");
   const inv = await one<PublicInvoice>(
-    `SELECT i.number, i.total, i.subtotal, i.gst_rate, i.gst_amount, i.items, i.invoice_date, i.due_date, i.status, i.paid_at, i.payments, i.gateway_link_url,
+    `SELECT i.number, i.total, i.subtotal, i.gst_rate, i.gst_amount, i.items, i.invoice_date, i.due_date, i.status, i.paid_at, i.payments, i.dispute, i.gateway_link_url,
             b.name AS supplier, b.city AS supplier_city, b.gstin AS supplier_gstin, b.upi_id, y.name AS buyer
        FROM invoices i JOIN businesses b ON b.id = i.business_id JOIN buyers y ON y.id = i.buyer_id
       WHERE i.pay_token = $1`,
@@ -45,8 +46,17 @@ export const GET = publicRoute<{ token: string }>(async (req, { params }) => {
   const inv = await load(params.token);
   const balance = balanceOf(inv);
   const upi = inv.upi_id ? `upi://pay?pa=${encodeURIComponent(inv.upi_id)}&pn=${encodeURIComponent(inv.supplier)}&am=${balance.toFixed(2)}&cu=INR&tn=${encodeURIComponent(`Invoice ${inv.number}`)}` : null;
-  const { payments, gateway_link_url, ...pub } = inv;
-  return json({ invoice: { ...pub, amount_paid: Math.round((inv.total - balance) * 100) / 100, balance, part_payments: payments.length }, upi_uri: upi, qr_url: `/api/pay/${params.token}/qr`, gateway_url: gateway_link_url, mode: "test" });
+  const { payments, gateway_link_url, dispute, ...pub } = inv;
+  const credited = Math.round(payments.filter((p) => p.method === "credit_note").reduce((s, p) => s + p.amount, 0) * 100) / 100;
+  return json({
+    invoice: {
+      ...pub,
+      amount_paid: Math.round((inv.total - balance - credited) * 100) / 100,
+      credited,
+      balance,
+      part_payments: payments.filter((p) => p.method !== "credit_note").length,
+      dispute: dispute ? { status: dispute.status, category: dispute.category, raised_on: dispute.raised_on, resolution: dispute.resolution ?? null } : null,
+    }, upi_uri: upi, qr_url: `/api/pay/${params.token}/qr`, gateway_url: gateway_link_url, mode: "test" });
 });
 
 /**

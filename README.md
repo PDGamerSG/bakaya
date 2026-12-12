@@ -30,6 +30,7 @@ Using the law takes legal language, paperwork and an English web portal. A weave
    - **Deadline nudges** run on the buyer's clock instead: a week before day 45 (when s.43B(h) and MSME Form I start to bite), two weeks before the Form I filing date and the GST 180-day credit reversal, and three weeks before 31 March. Each is one short factual message, with amounts written by code, sent once.
    - The ladder runs by itself once a day: a scheduled GitHub Actions job calls `/api/cron/tick` with a GitHub OIDC token, which the server verifies against GitHub's keys. No shared secret is stored anywhere.
    - **Ask Bakaya.** The owner asks by voice, in Odia, Hindi, Bengali or English: "Who owes me most?", "What is due this week?". Claude answers from read-only tools over the owner's own records and the answer is spoken back.
+   - **Disputes** pause the ladder. The buyer can raise one on the pay page, in a reply or on a call. The owner resumes, issues a credit note (which lowers the principal from the due date, so no interest on it), or escalates to ODR.
 4. **Interest meter.** The statutory interest runs on the dashboard, with the formula and inputs shown.
 5. **Voice call.** The agent says it is automated, asks for a payment date, records a promise to pay or a dispute, and offers a human callback. STOP ends all contact.
 6. **Demand letter.** Claude Opus drafts a letter in the supplier's own name. It cites s.15, s.16, s.23 and the buyer's lost tax deduction under s.43B(h). Nothing is final until the owner approves it.
