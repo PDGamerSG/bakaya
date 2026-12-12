@@ -136,6 +136,11 @@ The tester plays the buyer.
 
 `intent`: `promise_to_pay` · `already_paid` · `dispute` · `needs_time` · `request_human` · `refuse` · `stop` · `unclear` · `other`.
 
+## Reminder wording experiment
+
+- Every buyer is assigned one wording variant by a stable hash of their id: `control`, `owner_name` (signed by the owner), `social_norm` ("most of our buyers pay within N days", with N from this ledger's real payment history), or `loss_frame` (the buyer's s.43B(h) tax cost). Each reminder after the invoice gets the variant's extra line; numbers are written by code. Messages carry `variant` and `sent_on` (business date).
+- **GET `/api/insights/reminders`** 🔒 → `{ variants: [{ variant, buyers, reminders, paid_within_7d, replied_within_7d, paid_rate }], reminders, note, evidence: [{ variant, source, url }] }`. Shown as "Which reminder works" on the dashboard; demo numbers are simulated and small.
+
 ## Negotiation within the owner's limits
 
 - **GET/POST `/api/settings/negotiation`** 🔒 `{ max_instalments (1–6), latest_days (7–180), min_today_pct (0–100) }` → `{ limits }`. Defaults: 3 parts, 60 days, 25% today.
