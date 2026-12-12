@@ -1,5 +1,18 @@
 import { addDays } from "./legal";
 
+export function callBlockReason(
+  invoice: { status: string; dispute?: { status: string } | null; promise_date: string | null },
+  balance: number,
+  today: string,
+  consentSource: string | null,
+) {
+  if (invoice.status === "paid" || balance <= 0) return "This invoice is already settled.";
+  if (invoice.status === "stopped" || consentSource === "withdrawn: STOP") return "The buyer asked to stop contact.";
+  if (invoice.status === "disputed" || invoice.dispute?.status === "open") return "Resolve the open dispute before calling.";
+  if (invoice.promise_date && invoice.promise_date > today) return `The buyer promised payment by ${invoice.promise_date}. Wait until then to call.`;
+  return null;
+}
+
 /**
  * The reminder ladder. Code decides WHEN each step runs (offsets from the
  * statutory due date). The model only decides wording.

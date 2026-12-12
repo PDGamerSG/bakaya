@@ -8,6 +8,7 @@
  * Pure functions: no database, no model. Amounts and dates are written by code,
  * never by a model, and the wording is fixed so the legal claims stay exact.
  */
+import { settlement } from "./legal";
 import { buyerDeadlines, buyerCost, type DeadlineId } from "./insights";
 import type { Lang } from "./templates";
 
@@ -19,14 +20,9 @@ export const NUDGE_WINDOW: Partial<Record<DeadlineId, number>> = {
   fy_end: 21,
 };
 
-type Inv = Parameters<typeof buyerDeadlines>[0] & { payments?: { amount: number }[] | null };
+type Inv = Parameters<typeof buyerDeadlines>[0] & { payments?: { amount: number; date?: string }[] | null };
 
 export type Nudge = { id: DeadlineId; date: string; in_days: number; label: string; amount: number | null };
-
-function balanceOf(inv: Inv): number {
-  const paid = (inv.payments ?? []).reduce((s, p) => s + Number(p.amount || 0), 0);
-  return Math.max(0, Math.round((inv.total - paid) * 100) / 100);
-}
 
 /**
  * The deadline nudge due today for one invoice, or null. At most one per tick:
@@ -106,9 +102,12 @@ export function nudgeMessage(
   lang: Lang,
   v: { buyer: string; supplier: string; number: string; link: string },
   inv: Inv,
+  today?: string,
 ): { body: string; english: string } {
   if (nudge.id === "due") throw new Error("due-date reminders belong to the ladder");
-  const vars: Vars = { ...v, balance: fmt(balanceOf(inv)), date: nudge.date, amount: nudge.amount === null ? "-" : fmt(Math.round(nudge.amount)) };
+  const payments = inv.payments?.map((p) => ({ ...p, date: p.date ?? inv.due_date }));
+  const balance = settlement({ ...inv, payments }, today).remaining_principal;
+  const vars: Vars = { ...v, balance: fmt(balance), date: nudge.date, amount: nudge.amount === null ? "-" : fmt(Math.round(nudge.amount)) };
   const english = T["en-IN"][nudge.id](vars);
   const body = (T[lang] ?? T["en-IN"])[nudge.id](vars);
   return { body, english };

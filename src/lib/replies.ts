@@ -1,10 +1,10 @@
+import { settlement } from "./legal";
 import "server-only";
 import { callTurn } from "./agent";
 import { q } from "./db";
-import { daysBetween, invoiceInterest } from "./legal";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, type Business } from "./repo";
 import { normLang } from "./templates";
-import { appUrl, id, payLink } from "./util";
+import { appUrl, id, inr, payLink } from "./util";
 export { isStartWord, isStopWord } from "./keywords";
 import { isStopWord } from "./keywords";
 import { openDispute } from "./disputes";
@@ -24,6 +24,7 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
   const messageId = id("msg");
   await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,language,body,sent_on) VALUES ($1,$2,$3,'in','whatsapp',$4,$5,$6)`, [messageId, biz.id, inv.id, buyer.language, text, today]);
 
+  const account = settlement(inv, today);
   const isStop = isStopWord(text);
   // A short "yes" to an open instalment proposal becomes the plan.
   const agreed = isStop ? null : await acceptIfAgreed(biz, inv, text, normLang(buyer.language), channel);
@@ -42,21 +43,21 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
           buyer: buyer.contact_name || buyer.name,
           supplier: biz.name,
           number: inv.number,
-          total: inv.total,
+          balance: account.remaining_principal,
           dueDate: inv.due_date,
-          daysOverdue: Math.max(0, daysBetween(inv.due_date, today)),
-          interest: invoiceInterest(inv, today).interest,
+          daysOverdue: account.interest.daysOverdue,
+          interest: account.interest_so_far,
           history: [],
           utterance: text,
         },
       );
   const intent = isStop ? "stop" : turn!.intent;
   if (intent === "stop") {
-    await q(`UPDATE invoices SET status = 'stopped' WHERE id = $1 AND business_id = $2`, [inv.id, biz.id]);
+    await q(`UPDATE invoices SET status = 'stopped' WHERE id = $1 AND business_id = $2 AND status <> 'paid'`, [inv.id, biz.id]);
     await q(`UPDATE buyers SET whatsapp_opt_in_at = NULL, whatsapp_opt_in_source = 'withdrawn: STOP' WHERE id = $1 AND business_id = $2`, [buyer.id, biz.id]);
     await q(`UPDATE ladder_steps SET status = 'skipped' WHERE invoice_id = $1 AND business_id = $2 AND status = 'pending' AND stage IN ('pre_due_reminder','due_day_reminder','firm_reminder','voice_call')`, [inv.id, biz.id]);
   } else if (intent === "promise_to_pay" && turn?.promise_date) {
-    await q(`UPDATE invoices SET status = 'promised', promise_date = $3 WHERE id = $1 AND business_id = $2`, [inv.id, biz.id, turn.promise_date]);
+    await q(`UPDATE invoices SET status = 'promised', promise_date = $3 WHERE id = $1 AND business_id = $2 AND status <> 'paid'`, [inv.id, biz.id, turn.promise_date]);
   } else if (intent === "dispute") {
     await openDispute(biz, inv.id, { reason: turn?.dispute_reason ?? text, channel });
   } else if (intent === "already_paid") {
@@ -72,7 +73,7 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
   if (turn?.intent === "document_request" || turn?.document_requested) {
     const doc = turn.document_requested ?? "invoice_copy";
     const answers: Record<string, string> = {
-      invoice_copy: `Invoice ${inv.number} (₹${inv.total.toLocaleString("en-IN")}): ${appUrl()}/api/pay/${inv.pay_token}/invoice. Pay: ${payLink(inv.pay_token)}`,
+      invoice_copy: `Invoice ${inv.number} (balance ₹${inr(account.remaining_principal)}): ${appUrl()}/api/pay/${inv.pay_token}/invoice. Pay: ${payLink(inv.pay_token)}`,
       gstin: `${biz.name} GSTIN: ${biz.gstin ?? "not registered (bill of supply)"}; Udyam: ${biz.udyam_no ?? "-"}`,
       bank_details: `UPI: ${biz.upi_id ?? "-"}. Pay link: ${payLink(inv.pay_token)}`,
       statement: `Statement of account will follow from ${biz.name}.`,

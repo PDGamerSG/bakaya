@@ -1,3 +1,4 @@
+import { fmt, type Payment, type Settlement } from "./legal";
 import type { Stage } from "./ladder";
 
 export type Lang = "hi-IN" | "od-IN" | "bn-IN" | "en-IN";
@@ -11,6 +12,21 @@ export const langName = (c: string) => LANGS.find((l) => l.code === c)?.name ?? 
 export const normLang = (c?: string | null): Lang => (LANGS.some((l) => l.code === c) ? (c as Lang) : "en-IN");
 
 export type Vars = { buyer: string; supplier: string; number: string; amount: string; due: string; link: string; interest?: string };
+
+/** The same ledger values fill both spoken and written requests for payment. */
+export function collectionVars(invoice: { number: string; due_date: string }, account: Settlement, buyer: string, supplier: string) {
+  return {
+    buyer, supplier, number: invoice.number, due: invoice.due_date,
+    amount: fmt(account.remaining_principal), interest: fmt(account.interest_so_far),
+  };
+}
+
+export function paymentLines(payments: Payment[]) {
+  return payments.map((p) => {
+    const label = p.method === "credit_note" ? "Credit note" : p.method === "early_discount" ? "Early-payment discount" : "Payment received";
+    return `${label} on ${p.date} for ₹${fmt(p.amount)}.`;
+  });
+}
 
 /** Keep the statutory wording with the same code that supplies the interest amount. */
 export function interestNotice(lang: Lang, v: Vars) {
@@ -31,13 +47,13 @@ const T: Record<Lang, Partial<Record<Stage, (v: Vars) => string>>> = {
     invoice_sent: (v) => `Namaste ${v.buyer}, ${v.supplier} has sent invoice ${v.number} for ₹${v.amount}, due on ${v.due}. Pay by UPI here: ${v.link}. Reply STOP to stop reminders.`,
     pre_due_reminder: (v) => `Gentle reminder from ${v.supplier}: invoice ${v.number} for ₹${v.amount} is due on ${v.due}. Pay here: ${v.link}`,
     due_day_reminder: (v) => `${v.buyer}, invoice ${v.number} (₹${v.amount}) from ${v.supplier} is due today. Please pay here: ${v.link}`,
-    firm_reminder: (v) => `${v.buyer}, invoice ${v.number} for ₹${v.amount} was due on ${v.due} and is unpaid. ${interestNotice("en-IN", v)} Please pay: ${v.link}`,
+    firm_reminder: (v) => `${v.buyer}, ₹${v.amount} remains due on invoice ${v.number}, due ${v.due}. ${interestNotice("en-IN", v)} Please pay: ${v.link}`,
   },
   "hi-IN": {
     invoice_sent: (v) => `नमस्ते ${v.buyer} जी, ${v.supplier} ने ₹${v.amount} का invoice ${v.number} भेजा है, भुगतान की तारीख ${v.due} है। UPI से भुगतान करें: ${v.link}. Reminder बंद करने के लिए STOP लिखें।`,
     pre_due_reminder: (v) => `${v.supplier} की ओर से याद दिलाना: invoice ${v.number} (₹${v.amount}) की तारीख ${v.due} है। भुगतान करें: ${v.link}`,
     due_day_reminder: (v) => `${v.buyer} जी, ${v.supplier} का invoice ${v.number} (₹${v.amount}) आज देय है। कृपया भुगतान करें: ${v.link}`,
-    firm_reminder: (v) => `${v.buyer} जी, invoice ${v.number} (₹${v.amount}) ${v.due} को देय था और अभी तक बकाया है। ${interestNotice("hi-IN", v)} कृपया भुगतान करें: ${v.link}`,
+    firm_reminder: (v) => `${v.buyer} जी, invoice ${v.number} की देय तारीख ${v.due} थी। ₹${v.amount} अभी बकाया हैं। ${interestNotice("hi-IN", v)} कृपया भुगतान करें: ${v.link}`,
   },
   "od-IN": {
     invoice_sent: (v) => `ନମସ୍କାର ${v.buyer}, ${v.supplier} ₹${v.amount} ର invoice ${v.number} ପଠାଇଛନ୍ତି, ଦେୟ ତାରିଖ ${v.due}। UPI ରେ ଦେୟ କରନ୍ତୁ: ${v.link}`,
@@ -62,12 +78,12 @@ export function templateMessage(stage: Stage, lang: Lang, v: Vars): string {
 export function callOpening(lang: Lang, v: { buyer: string; supplier: string; number: string; amount: string; due: string; owner?: string }): string {
   switch (lang) {
     case "hi-IN":
-      return `नमस्ते ${v.buyer} जी, मैं ${v.supplier} की ओर से एक automated assistant${v.owner ? `, ${v.owner} की आवाज़ में` : ""} बोल रही हूँ। Invoice ${v.number}, ₹${v.amount}, ${v.due} को देय था। क्या आप बता सकते हैं कि भुगतान कब तक हो जाएगा? अगर आप किसी इंसान से बात करना चाहें, तो बताइए।`;
+      return `नमस्ते ${v.buyer} जी, मैं ${v.supplier} की ओर से एक automated assistant${v.owner ? `, ${v.owner} की आवाज़ में` : ""} बोल रही हूँ। Invoice ${v.number} की देय तारीख ${v.due} थी और ₹${v.amount} अभी बकाया हैं। क्या आप बता सकते हैं कि भुगतान कब तक हो जाएगा? अगर आप किसी इंसान से बात करना चाहें, तो बताइए।`;
     case "od-IN":
-      return `ନମସ୍କାର ${v.buyer}, ମୁଁ ${v.supplier} ଙ୍କ ତରଫରୁ ଏକ automated assistant କହୁଛି। Invoice ${v.number}, ₹${v.amount}, ${v.due} ରେ ଦେୟ ଥିଲା। ଆପଣ କେବେ ଦେୟ କରିବେ କହିପାରିବେ କି?`;
+      return `ନମସ୍କାର ${v.buyer}, ମୁଁ ${v.supplier} ଙ୍କ ତରଫରୁ ଏକ automated assistant କହୁଛି। Invoice ${v.number} ର ଦେୟ ତାରିଖ ${v.due} ଥିଲା। ଏବେ ₹${v.amount} ବାକି ଅଛି। ଆପଣ କେବେ ଦେୟ କରିବେ କହିପାରିବେ କି?`;
     case "bn-IN":
-      return `নমস্কার ${v.buyer}, আমি ${v.supplier}-এর পক্ষ থেকে একজন automated assistant${v.owner ? `, ${v.owner}-এর কণ্ঠে` : ""} বলছি। Invoice ${v.number}, ₹${v.amount}, ${v.due} তারিখে দেয় ছিল। কবে পেমেন্ট করবেন জানাতে পারবেন?`;
+      return `নমস্কার ${v.buyer}, আমি ${v.supplier}-এর পক্ষ থেকে একজন automated assistant${v.owner ? `, ${v.owner}-এর কণ্ঠে` : ""} বলছি। Invoice ${v.number} এর শেষ তারিখ ছিল ${v.due}। এখন ₹${v.amount} বাকি আছে। কবে পেমেন্ট করবেন জানাতে পারবেন?`;
     default:
-      return `Hello ${v.buyer}, this is an automated assistant${v.owner ? ` speaking in ${v.owner}’s voice` : ""} calling on behalf of ${v.supplier}. Invoice ${v.number} for ₹${v.amount} was due on ${v.due}. Could you tell me when the payment will be made? If you would like a call back from a person, just say so.`;
+      return `Hello ${v.buyer}, this is an automated assistant${v.owner ? ` speaking in ${v.owner}’s voice` : ""} calling on behalf of ${v.supplier}. The balance on invoice ${v.number}, due ${v.due}, is ₹${v.amount}. Could you tell me when the payment will be made? If you would like a call back from a person, just say so.`;
   }
 }

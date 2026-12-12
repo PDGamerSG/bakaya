@@ -3,32 +3,36 @@ import { openDispute } from "./disputes";
 import { acceptIfAgreed, proposeIfNeeded } from "./negotiation";
 import { callTurn } from "./agent";
 import { one, q } from "./db";
-import { daysBetween, statutoryInterest, checkEligibility, invoiceInterest } from "./legal";
+import { callBlockReason } from "./ladder";
+import { checkEligibility, round2, settlement } from "./legal";
 import { buyerCost } from "./insights";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, setStepStatus, type Business } from "./repo";
-import { callOpening, normLang } from "./templates";
+import { callOpening, collectionVars, normLang } from "./templates";
 import { id, inr, payLink } from "./util";
 import { speechToText, textToSpeech, type VoiceProvider } from "./voice";
 
-export type Turn = { cloned?: boolean; role: "agent" | "buyer"; text: string; english?: string | null; intent?: string; at: string };
+export type Turn = { cloned?: boolean; role: "agent" | "buyer"; text: string; english?: string | null; intent?: string; at: string; payment_count?: number };
 type CallRow = { id: string; invoice_id: string; language: string; turns: Turn[]; status: string; outcome: string | null; promise_date: string | null };
 
 /** Start a browser voice call to the buyer. The judge or tester plays the buyer. */
 export async function startCall(biz: Business, invoiceId: string, provider?: VoiceProvider) {
   const inv = await getInvoice(biz.id, invoiceId);
   if (!inv) throw new HttpError(404, "Invoice not found");
-  if (inv.status === "paid") throw new HttpError(409, "Invoice is already paid");
-  if (inv.status === "stopped") throw new HttpError(409, "Buyer asked to stop contact");
-  const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
+  const buyer = await getBuyer(biz.id, inv.buyer_id);
+  if (!buyer) throw new HttpError(404, "Buyer not found");
+  const today = businessToday(biz);
+  const account = settlement(inv, today);
+  const reason = callBlockReason(inv, account.remaining_principal, today, buyer.whatsapp_opt_in_source);
+  if (reason) throw new HttpError(409, reason);
   await assertCallAllowed(biz, inv.id);
   const lang = normLang(buyer.language);
-  const details = { buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, amount: inr(inv.total), due: inv.due_date };
+  const details = collectionVars(inv, account, buyer.contact_name || buyer.name, biz.name);
   const normal = callOpening(lang, details);
   const cloneText = callOpening(lang, { ...details, owner: biz.owner_name });
   const audio = await textToSpeech({ feature: "call.tts", businessId: biz.id, invoiceId: inv.id }, normal, lang, { provider, useClone: true, cloneText });
   const opening = audio?.cloned ? cloneText : normal;
   const callId = id("call");
-  const turns: Turn[] = [{ role: "agent", text: opening, cloned: audio?.cloned ?? false, at: new Date().toISOString() }];
+  const turns: Turn[] = [{ role: "agent", text: opening, cloned: audio?.cloned ?? false, at: new Date().toISOString(), payment_count: inv.payments.length }];
   await q(`INSERT INTO calls (id,business_id,invoice_id,language,turns) VALUES ($1,$2,$3,$4,$5)`, [callId, biz.id, inv.id, lang, JSON.stringify(turns)]);
   await audit(biz.id, inv.id, "agent", "call.started", { call_id: callId, language: lang, simulated: "browser call" });
   return { call_id: callId, language: lang, agent_text: opening, audio };
@@ -43,8 +47,6 @@ export async function getCall(biz: Business, invoiceId: string, callId: string) 
 export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId: string, input: { audio?: Blob | null; text?: string | null; provider?: VoiceProvider }) {
   const call = await getCall(biz, invoiceId, callId);
   if (call.status !== "live") throw new HttpError(409, "Call has ended");
-  const inv = (await getInvoice(biz.id, invoiceId))!;
-  const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
   const lang = normLang(call.language);
   const ctx = { businessId: biz.id, invoiceId };
 
@@ -58,6 +60,12 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
   }
   if (!utterance) throw new HttpError(400, "Nothing was heard. Please speak again.");
 
+  const inv = (await getInvoice(biz.id, invoiceId))!;
+  const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
+  const today = businessToday(biz);
+  const account = settlement(inv, today);
+  if (account.remaining_principal <= 0) throw new HttpError(409, "This invoice is already settled.");
+
   // A short "yes" to an open instalment proposal becomes the plan, without asking the model.
   const agreed = await acceptIfAgreed(biz, inv, utterance, lang, "voice_call");
   if (agreed) {
@@ -69,7 +77,6 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
     return { heard: utterance, heard_language: heardLanguage, intent: "plan_agreed", promise_date: null, promise_amount: null, document_requested: null, dispute_reason: null, reply: agreed.reply, reply_english: agreed.english, end_call: false, call_status: "live", audio };
   }
 
-  const today = businessToday(biz);
   const history = call.turns.map((t) => ({ role: t.role, text: t.text }));
   const turn = await callTurn(ctx, {
     lang,
@@ -77,10 +84,10 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
     buyer: buyer.contact_name || buyer.name,
     supplier: biz.name,
     number: inv.number,
-    total: inv.total,
+    balance: account.remaining_principal,
     dueDate: inv.due_date,
-    daysOverdue: Math.max(0, daysBetween(inv.due_date, today)),
-    interest: invoiceInterest(inv, today).interest,
+    daysOverdue: account.interest.daysOverdue,
+    interest: account.interest_so_far,
     history,
     utterance,
     leverage: buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible)
@@ -116,7 +123,8 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
     await openDispute(biz, invoiceId, { reason: turn.dispute_reason, channel: "voice_call" });
   } else if (turn.intent === "stop") {
     await q(`UPDATE invoices SET status = 'stopped' WHERE id = $1 AND business_id = $2 AND status <> 'paid'`, [invoiceId, biz.id]);
-    await audit(biz.id, invoiceId, "buyer", "contact_stopped", { via: "voice_call" });
+    await q(`UPDATE buyers SET whatsapp_opt_in_at = NULL, whatsapp_opt_in_source = 'withdrawn: STOP' WHERE id = $1 AND business_id = $2`, [buyer.id, biz.id]);
+    await audit(biz.id, invoiceId, "buyer", "contact_stopped", { via: "voice_call", buyer_id: buyer.id });
   } else if (turn.intent === "request_human") {
     await audit(biz.id, invoiceId, "buyer", "human_callback_requested", { via: "voice_call" });
   }
@@ -171,6 +179,13 @@ const PAID_LINE: Record<string, (v: { buyer: string; amount: string; supplier: s
   "bn-IN": (v) => `ধন্যবাদ ${v.buyer}। ${v.supplier} এইমাত্র ${v.amount} পেয়েছেন। Invoice-এর পেমেন্ট সম্পূর্ণ, reminder বন্ধ হয়ে গেছে।`,
 };
 
+const PART_PAID_LINE: typeof PAID_LINE = {
+  "en-IN": (v) => `Thank you, ${v.buyer}. ${v.supplier} has received your part payment of ${v.amount}.`,
+  "hi-IN": (v) => `धन्यवाद ${v.buyer} जी। ${v.supplier} को आपका ${v.amount} का आंशिक भुगतान मिल गया है।`,
+  "od-IN": (v) => `ଧନ୍ୟବାଦ ${v.buyer}। ${v.supplier} ଆପଣଙ୍କର ${v.amount} ଆଂଶିକ ଦେୟ ପାଇଛନ୍ତି।`,
+  "bn-IN": (v) => `ধন্যবাদ ${v.buyer}। ${v.supplier} আপনার ${v.amount} আংশিক পেমেন্ট পেয়েছেন।`,
+};
+
 const EN_PAY_LINK = (amount: string) => PAY_LINK_LINE["en-IN"]({ buyer: "", amount });
 
 /**
@@ -184,7 +199,8 @@ export async function sendPayLinkDuringCall(biz: Business, invoiceId: string, ca
   const inv = (await getInvoice(biz.id, invoiceId))!;
   if (inv.status === "paid") throw new HttpError(409, "Invoice is already paid");
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
-  const balance = Math.round((inv.total - (inv.payments ?? []).reduce((s, p) => s + p.amount, 0)) * 100) / 100;
+  const { remaining_principal: balance } = settlement(inv, businessToday(biz));
+  if (!balance) throw new HttpError(409, "This invoice is already settled.");
   const lang = normLang(call.language);
   const amount = `₹${inr(balance)}`;
   const text = (PAY_LINK_LINE[lang] ?? PAY_LINK_LINE["en-IN"])({ buyer: buyer.contact_name || buyer.name, amount });
@@ -206,26 +222,34 @@ export async function sendPayLinkDuringCall(biz: Business, invoiceId: string, ca
 }
 
 /**
- * Polled by the call screen. When the invoice turns paid while the call is
- * live, the agent thanks the buyer once, in their language, and records the
- * outcome as paid on the call.
+ * The opening and each acknowledgement record how many ledger entries were
+ * already present. Never announce an older receipt or a non-cash credit.
  */
 export async function callStatus(biz: Business, invoiceId: string, callId: string, provider?: VoiceProvider) {
   const call = await getCall(biz, invoiceId, callId);
   const inv = (await getInvoice(biz.id, invoiceId))!;
   const acked = call.turns.some((t) => t.intent === "paid_on_call");
-  if (call.status !== "live" || inv.status !== "paid" || acked) {
-    return { call_status: call.status, invoice_status: inv.status, paid_on_call: acked, ack: null };
-  }
+  const idle = { call_status: call.status, invoice_status: inv.status, paid_on_call: acked, ack: null };
+  const seen = call.turns.findLast((t) => t.payment_count !== undefined)?.payment_count;
+  if (call.status !== "live" || acked || seen === inv.payments.length) return idle;
+  const full = inv.status === "paid";
+  if (seen === undefined && !full) return idle;
+  const { last_payment } = settlement({ ...inv, status: "unpaid", payments: inv.payments.slice(seen) }, businessToday(biz));
+  if (!last_payment) return idle;
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
   const lang = normLang(call.language);
-  const amount = `₹${inr(Number(inv.paid_amount ?? inv.total))}`;
+  const received = round2(last_payment.amount + (inv.interest_settled?.received ?? 0));
+  const amount = `₹${inr(received)}`;
   const v = { buyer: buyer.contact_name || buyer.name, amount, supplier: biz.name };
-  const text = (PAID_LINE[lang] ?? PAID_LINE["en-IN"])(v);
-  const english = lang === "en-IN" ? null : PAID_LINE["en-IN"](v);
-  const turns: Turn[] = [...call.turns, { role: "agent", text, english, intent: "paid_on_call", at: new Date().toISOString() }];
-  await q(`UPDATE calls SET turns = $2, outcome = 'paid_on_call' WHERE id = $1 AND business_id = $3`, [callId, JSON.stringify(turns), biz.id]);
-  await audit(biz.id, inv.id, "agent", "call.paid_during_call", { call_id: callId, amount: inv.paid_amount });
+  const lines = full ? PAID_LINE : PART_PAID_LINE;
+  const text = lines[lang](v);
+  const english = lang === "en-IN" ? null : lines["en-IN"](v);
+  const intent = full ? "paid_on_call" : "part_paid_on_call";
+  const turns: Turn[] = [...call.turns, { role: "agent", text, english, intent, at: new Date().toISOString(), payment_count: inv.payments.length }];
+  const updated = await one(`UPDATE calls SET turns = $2, outcome = $4 WHERE id = $1 AND business_id = $3 AND status = 'live' AND turns = $5::jsonb RETURNING id`,
+    [callId, JSON.stringify(turns), biz.id, intent, JSON.stringify(call.turns)]);
+  if (!updated) return idle;
+  await audit(biz.id, inv.id, "agent", "call.paid_during_call", { call_id: callId, amount: received, full });
   const audio = await textToSpeech({ feature: "call.tts", businessId: biz.id, invoiceId: inv.id }, text, lang, { provider, useClone: call.turns[0]?.cloned });
-  return { call_status: call.status, invoice_status: inv.status, paid_on_call: true, ack: { agent_text: text, agent_english: english, audio } };
+  return { call_status: call.status, invoice_status: inv.status, paid_on_call: full, ack: { agent_text: text, agent_english: english, audio } };
 }

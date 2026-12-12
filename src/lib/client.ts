@@ -1,5 +1,7 @@
 "use client";
 
+import type { CashForecast } from "./insights";
+
 /** Same-origin JSON fetch for the Bakaya API. Throws an Error with the server's message. */
 export async function api<T = unknown>(
   path: string,
@@ -31,7 +33,7 @@ export async function api<T = unknown>(
   return data as T;
 }
 
-export const inr = (n: number | null | undefined, digits = 0) =>
+export const inr = (n: number | null | undefined, digits = (n ?? 0) % 1 ? 2 : 0) =>
   `₹${(n ?? 0).toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 
 export const fmtDate = (d: string | null | undefined) => {
@@ -152,6 +154,6 @@ export type Dashboard = {
   buyers: { buyer_id: string; buyer_name: string; outstanding: number; max_days_overdue: number; invoices: number; score?: BuyerScore }[];
   invoices: InvoiceRow[];
   audit: { id: string; invoice_id: string | null; actor: string; action: string; detail: unknown; created_at: string }[];
-  cash_forecast?: { horizon_days: number; face_value: number; expected: number; by_date: { date: string; amount: number; weighted: number }[] };
+  cash_forecast?: CashForecast;
   ageing?: import("@/components/app/dashboard-extras").Ageing;
 };

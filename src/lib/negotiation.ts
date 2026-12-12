@@ -1,3 +1,4 @@
+import { settlement } from "./legal";
 import "server-only";
 import { q } from "./db";
 import { DEFAULT_LIMITS, isAgreement, planAgreedText, planOfferText, proposePlan, validLimits, type Limits, type Proposal } from "./negotiate";
@@ -13,10 +14,6 @@ export async function saveLimits(biz: Business, input: Partial<Limits>) {
   await q(`UPDATE businesses SET negotiation = $2 WHERE id = $1`, [biz.id, JSON.stringify(limits)]);
   await audit(biz.id, null, "owner", "negotiation.limits_set", limits);
   return limits;
-}
-
-function balanceOf(inv: Invoice) {
-  return Math.round((inv.total - (inv.payments ?? []).reduce((s, p) => s + p.amount, 0)) * 100) / 100;
 }
 
 /**
@@ -48,7 +45,7 @@ export async function proposeIfNeeded(
   if (!["needs_time", "partial_payment"].includes(turn.intent) || inv.plan?.length || inv.status === "paid" || inv.status === "disputed") return null;
   const today = businessToday(biz);
   const limits = limitsOf(biz);
-  const p = proposePlan(balanceOf(inv), today, limits, { first_amount: turn.promise_amount ?? null, by_date: turn.promise_date ?? null });
+  const p = proposePlan(settlement(inv, today).remaining_principal, today, limits, { first_amount: turn.promise_amount ?? null, by_date: turn.promise_date ?? null });
   if (!p) return null;
   await q(`UPDATE invoices SET proposal = $3 WHERE id = $1 AND business_id = $2`, [inv.id, biz.id, JSON.stringify({ ...p, made_on: today, channel })]);
   await audit(biz.id, inv.id, "agent", "negotiation.proposed", { channel, instalments: p.instalments, clamped: p.clamped, limits });

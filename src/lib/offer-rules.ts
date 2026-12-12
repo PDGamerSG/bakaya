@@ -18,8 +18,8 @@ export type Offer = {
   closed_on?: string;
 };
 
-export function offerOpen(offer: Offer | null | undefined, today: string): boolean {
-  return Boolean(offer && offer.status === "open" && today <= offer.pay_by);
+export function offerOpen(offer: Offer | null | undefined, today: string, balance = offer?.principal): boolean {
+  return Boolean(offer && offer.status === "open" && today <= offer.pay_by && offer.principal === balance);
 }
 
 export function offerExpired(offer: Offer | null | undefined, today: string): boolean {
@@ -28,13 +28,13 @@ export function offerExpired(offer: Offer | null | undefined, today: string): bo
 
 /** Splits an offer payment: principal first, the rest is interest received. */
 export function splitOfferPayment(offer: Offer, balance: number, paid: number) {
-  if (paid + 0.5 < offer.amount) return null;
+  if (paid !== offer.amount || balance !== offer.principal) return null;
   const principal = Math.min(balance, paid);
   const interest = Math.max(0, Math.round((paid - principal) * 100) / 100);
   return { principal: Math.round(principal * 100) / 100, interest_received: interest };
 }
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-IN");
+const fmt = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
 export function offerMessage(lang: Lang, v: { buyer: string; supplier: string; number: string; amount: number; waived: number; payBy: string; link: string }): string {
   const a = fmt(v.amount);

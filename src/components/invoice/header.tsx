@@ -71,9 +71,9 @@ export function InvoiceHeader({ d }: { d: InvoiceDetail }) {
         </div>
 
         <div className="lg:text-right">
-          <p className="eyebrow">{inv.status === "paid" ? "Paid in full" : "Balance due"}</p>
+          <p className="eyebrow">{inv.status === "paid" ? "Cash received" : "Balance due"}</p>
           <p className={`mt-1.5 text-[34px] leading-none font-medium tracking-[-0.04em] figures md:text-[40px] ${overdue ? "text-danger" : "text-ink"}`}>
-            <NumberFlow value={inv.status === "paid" ? inv.total : inv.balance} locales="en-IN" format={{ style: "currency", currency: "INR", maximumFractionDigits: 0 }} />
+            <NumberFlow value={inv.status === "paid" ? inv.amount_paid : inv.balance} locales="en-IN" format={{ style: "currency", currency: "INR", maximumFractionDigits: 2 }} />
           </p>
           <p className="mt-2 text-[13px] text-ink-soft figures">
             {inv.amount_paid > 0 && inv.status !== "paid" ? `${inr(inv.amount_paid)} paid of ${inr(inv.total)}` : `Invoice total ${inr(inv.total)}`}

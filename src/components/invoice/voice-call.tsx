@@ -35,6 +35,7 @@ const INTENT: Record<string, string> = {
   dispute: "Dispute",
   pay_link_sent: "Pay link sent",
   paid_on_call: "Paid",
+  part_paid_on_call: "Part paid",
   needs_time: "Needs time",
   request_human: "Wants a person",
   refuse: "Refuses",
@@ -82,9 +83,9 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
       try {
         const r = await api<{ ack: { agent_text: string; agent_english: string | null; audio: AudioOut } | null; paid_on_call: boolean }>(`/api/invoices/${inv.id}/call/${live.id}/status`);
         if (stop || !r.ack) return;
-        setPaidOnCall(true);
-        push({ role: "agent", text: r.ack.agent_text, english: r.ack.agent_english, intent: "paid_on_call" });
-        toast.success("Paid during the call", { description: "The signed payment event arrived while the buyer was still on the line." });
+        setPaidOnCall(r.paid_on_call);
+        push({ role: "agent", text: r.ack.agent_text, english: r.ack.agent_english, intent: r.paid_on_call ? "paid_on_call" : "part_paid_on_call" });
+        toast.success(r.paid_on_call ? "Paid during the call" : "Part payment recorded during the call");
         void onChange();
         await playAudio(r.ack.audio);
       } catch {

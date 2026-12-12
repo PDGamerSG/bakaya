@@ -17,7 +17,8 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
   const open = inv.status !== "paid";
   const [amount, setAmount] = useState("");
   const [planOpen, setPlanOpen] = useState(false);
-  const [link, setLink] = useState<string | null>(inv.gateway_link_url ?? null);
+  const [created, setCreated] = useState<{ balance: number; url: string } | null>(null);
+  const link = inv.gateway_link_url ?? (created?.balance === inv.balance ? created.url : null);
 
   const record = async () => {
     const n = amount.trim() ? Number(amount) : null;
@@ -40,7 +41,7 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
         }),
       (r) => (r.reused ? "Using the existing Razorpay link" : "Razorpay test link created"),
     );
-    if (r) setLink(r.short_url);
+    if (r) setCreated({ balance: inv.balance, url: r.short_url });
   };
 
   return (
@@ -50,6 +51,7 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
         <dl className="mt-3 space-y-2 text-[14px] figures">
           <Row label="Invoice total" value={inr(inv.total)} />
           <Row label="Received" value={inr(inv.amount_paid)} />
+          {!!inv.credited && <Row label="Credited" value={inr(inv.credited)} />}
           <Row label="Balance" value={inr(inv.balance)} strong />
         </dl>
         {inv.payments.length > 0 && (

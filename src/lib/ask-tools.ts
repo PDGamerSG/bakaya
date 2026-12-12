@@ -7,6 +7,7 @@
  * contain text a buyer typed; the model is told to treat tool results as data.
  */
 import { z } from "zod";
+import type { CashForecast } from "./insights";
 import type { Lang } from "./templates";
 
 export type SnapInvoice = {
@@ -17,6 +18,7 @@ export type SnapInvoice = {
   total: number;
   balance: number;
   amount_paid: number;
+  credited?: number;
   due_date: string;
   days_overdue: number;
   status: string;
@@ -32,7 +34,7 @@ export type Snapshot = {
   business: { name: string; owner_name?: string | null };
   kpis: { outstanding: number; overdue: number; overdue_count: number; interest_accrued: number; recovered: number; actions_waiting: number };
   buyers: { buyer_id: string; buyer_name: string; outstanding: number; max_days_overdue: number; invoices: number; score: { grade: string; score: number; summary: string } | null }[];
-  cash_forecast: { horizon_days: number; face_value: number; expected: number; by_date: { date: string; amount: number; weighted: number }[] };
+  cash_forecast: CashForecast;
   invoices: SnapInvoice[];
   ageing?: { buckets: { id: string; label: string; amount: number; share: number }[]; beyond_45_days: number; dso_days: number | null; avg_days_to_pay: number | null; on_time_share: number | null };
 };
@@ -41,7 +43,9 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 const compact = (i: SnapInvoice) => ({
   number: i.number,
   buyer: i.buyer_name,
-  total: i.total,
+  original_invoice_total: i.total,
+  cash_received: i.amount_paid,
+  credited: i.credited ?? 0,
   balance: r2(i.balance),
   due_date: i.due_date,
   days_overdue: i.days_overdue,
@@ -81,7 +85,7 @@ export const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
   business_summary: "Totals for the owner's business today: outstanding, overdue, interest accrued, recovered, actions waiting, and the buyers who owe most.",
   list_invoices: "Invoices filtered by status and optionally by buyer, with balance, due date, days overdue, interest so far, promise date and next ladder step.",
   buyer_profile: "One buyer: amount owed, oldest delay, payment-behaviour grade and their open invoices.",
-  cash_forecast: "Money expected in the next 30 days, weighted by each buyer's payment record.",
+  cash_forecast: "Scheduled balances in the next 30 days, weighted by payment history. Disputed and unscheduled overdue amounts are excluded from expected cash.",
   receivables_ageing: "How old the unpaid money is (not due, 1–15, 16–45, 46–90, 90+ days late), the amount beyond 45 days, days sales outstanding, average days to pay and the on-time share.",
   next_actions: "What needs the owner now (approve a letter, start a call, file on ODR) and the ladder steps due in the next 7 days.",
 };
@@ -133,7 +137,7 @@ export function runTool(snap: Snapshot, name: ToolName, rawInput: unknown): unkn
       };
     }
     case "cash_forecast":
-      return { horizon_days: snap.cash_forecast.horizon_days, face_value: snap.cash_forecast.face_value, expected: snap.cash_forecast.expected, by_date: snap.cash_forecast.by_date.slice(0, 10) };
+      return snap.cash_forecast;
     case "receivables_ageing":
       return snap.ageing ? { buckets: snap.ageing.buckets, beyond_45_days: snap.ageing.beyond_45_days, dso_days: snap.ageing.dso_days, avg_days_to_pay: snap.ageing.avg_days_to_pay, on_time_share: snap.ageing.on_time_share } : { error: "not available" };
     case "next_actions": {
@@ -155,7 +159,7 @@ function addDaysIso(iso: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
+const inr = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 /** Answer without a model: the summary the owner most often wants, in their language. */
 export function fallbackAnswer(snap: Snapshot, lang: Lang): string {
