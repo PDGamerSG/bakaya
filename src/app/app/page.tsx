@@ -68,6 +68,7 @@ export default function LedgerPage() {
   if (!data) return <LedgerSkeleton />;
 
   const { business, kpis, invoices, buyers, eligibility, cash_forecast } = data;
+  const firstInvoice = invoices.reduce((first, inv) => inv.invoice_date < first ? inv.invoice_date : first, data.today);
   const waiting = invoices.filter((i) => i.open_action && i.status !== "paid");
   const open = invoices.filter((i) => i.status !== "paid");
   const paid = invoices.filter((i) => i.status === "paid");
@@ -101,6 +102,13 @@ export default function LedgerPage() {
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25"
           >
             <Download className="size-3.5" /> Ledger CSV
+          </a>
+          <a
+            href={`/api/export/tally?from=${firstInvoice}&to=${data.today}`}
+            title={`Sales and receipts from ${firstInvoice} to ${data.today}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/15 px-3 text-[13px] text-ink transition-colors hover:border-ink/40"
+          >
+            <Download className="size-3.5" /> Tally XML
           </a>
           <button
             type="button"
@@ -398,6 +406,14 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
                   <SmallButton onClick={() => statement(b.buyer_id, b.buyer_name)} busy={busy === `st:${b.buyer_id}`}>
                     Send statement of account
                   </SmallButton>
+                  <a
+                    href={`/api/buyers/${b.buyer_id}/msme1`}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex h-7 items-center gap-1 rounded border border-ink/15 px-2 text-[12px] text-ink transition-colors hover:border-ink/40"
+                  >
+                    <FileText className="size-3" /> MSME-1 statement
+                  </a>
                   {b.max_days_overdue > 0 && (
                     <Link
                       href={`/app/buyers/${b.buyer_id}/odr`}

@@ -1,13 +1,8 @@
 import { rateLimit, route } from "@/lib/api";
+import { cell } from "@/lib/csv-export";
 import { listInvoices } from "@/lib/repo";
 
 export const dynamic = "force-dynamic";
-
-const cell = (v: unknown) => {
-  const s = v === null || v === undefined ? "" : String(v);
-  // Quote every cell and neutralise spreadsheet formulas (CSV injection).
-  return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`;
-};
 
 /** Receivables ledger as CSV for the owner's accountant. */
 export const GET = route(async (req, { biz }) => {

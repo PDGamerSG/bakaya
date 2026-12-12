@@ -153,3 +153,12 @@ export const TryBody = z.object({
   transcript: z.string().trim().min(3).max(400),
   language: z.enum(["hi-IN", "od-IN", "bn-IN", "en-IN"]).nullish(),
 });
+
+export const TallyQuery = z.object({ from: z.iso.date(), to: z.iso.date() })
+  .refine(({ from, to }) => from <= to, { message: "The end date must be on or after the start date.", path: ["to"] });
+
+export const Msme1Query = z.object({
+  period: z.string().regex(/^[1-9]\d{3}-H[12]$/, "Use a half-year such as 2026-H1 or 2026-H2.")
+    .refine((period) => period !== "9999-H2", "The period must end within a four-digit year.").optional(),
+  format: z.enum(["html", "csv"]).optional(),
+});
