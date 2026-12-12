@@ -204,3 +204,9 @@ Extra fields on **GET `/api/dashboard`**:
 - **POST `/api/statement/:token`** (public) `{ action: "confirm" | "dispute", name, note? }` → the updated statement. Only one response per statement (`409` after that).
 
 The ODR packet now includes `annexures.balance_confirmations`, `settlement_offer`, `buyer_cost`, and the optional readiness item `acknowledged`.
+
+## Owner briefing, buyer risk, export
+
+- **GET `/api/digest`** 🔒 `?audio=1&provider=sarvam|gnani` → `{ language, script, english, facts, audio }`. The owner's spoken morning briefing in their language: money owed, actions waiting, cash expected. Put a play button on the dashboard.
+- **POST `/api/buyers/:id/risk`** 🔒 → `{ buyer_id, risk_note }`. Checks public web signals (insolvency, GST, defaults, news) with Claude web search and stores the result on the buyer as `risk_note`. Takes 10–40 s. Label it in the UI as "public web signals, not a credit report".
+- **GET `/api/export`** 🔒 → CSV of the receivables ledger for the owner's accountant (download link).
