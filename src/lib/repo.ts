@@ -1,0 +1,324 @@
+import "server-only";
+import { draftReminder } from "./agent";
+import { one, q } from "./db";
+import { addDays, checkEligibility, daysBetween, statutoryDueDate, statutoryInterest } from "./legal";
+import { ladderFor, LADDER, STAGE_LABEL, type Stage } from "./ladder";
+import { normLang, type Lang } from "./templates";
+import { id, payLink, todayIso, token } from "./util";
+
+export type Business = {
+  id: string;
+  name: string;
+  owner_name: string;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  udyam_no: string | null;
+  category: string | null;
+  nic_code: string | null;
+  gstin: string | null;
+  upi_id: string | null;
+  language: string;
+  clock_offset_days: number;
+};
+export type Buyer = {
+  id: string;
+  business_id: string;
+  name: string;
+  contact_name: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  gstin: string | null;
+  language: string;
+  risk_note: string | null;
+};
+export type Item = { description: string; qty: number; unit: string; rate: number; amount: number };
+export type Invoice = {
+  id: string;
+  business_id: string;
+  buyer_id: string;
+  number: string;
+  items: Item[];
+  subtotal: number;
+  gst_rate: number;
+  gst_amount: number;
+  total: number;
+  doc_type: string;
+  invoice_date: string;
+  acceptance_date: string;
+  agreed_due_date: string | null;
+  due_date: string;
+  status: "unpaid" | "promised" | "paid" | "disputed" | "stopped";
+  pay_token: string;
+  source: string;
+  transcript: string | null;
+  language: string | null;
+  promise_date: string | null;
+  paid_at: string | null;
+  paid_amount: number | null;
+  created_at: string;
+};
+export type Step = { id: string; invoice_id: string; stage: Stage; seq: number; trigger_date: string; status: string; payload: unknown; done_at: string | null };
+
+/** "Today" for a business: real date shifted by its demo clock. */
+export function businessToday(b: Pick<Business, "clock_offset_days">): string {
+  return addDays(todayIso(), Number(b.clock_offset_days || 0));
+}
+
+export async function audit(businessId: string, invoiceId: string | null, actor: string, action: string, detail: unknown = null) {
+  await q(`INSERT INTO audit_log (business_id,invoice_id,actor,action,detail) VALUES ($1,$2,$3,$4,$5)`, [businessId, invoiceId, actor, action, detail ? JSON.stringify(detail) : null]);
+}
+
+export async function listBuyers(businessId: string) {
+  return q<Buyer>(`SELECT * FROM buyers WHERE business_id = $1 ORDER BY name`, [businessId]);
+}
+
+export async function getBuyer(businessId: string, buyerId: string) {
+  return one<Buyer>(`SELECT * FROM buyers WHERE business_id = $1 AND id = $2`, [businessId, buyerId]);
+}
+
+export async function createBuyer(businessId: string, b: { name: string; contact_name?: string | null; phone?: string | null; email?: string | null; address?: string | null; gstin?: string | null; language?: string | null }) {
+  const buyerId = id("buy");
+  await q(`INSERT INTO buyers (id,business_id,name,contact_name,phone,email,address,gstin,language) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, [
+    buyerId,
+    businessId,
+    b.name.trim().slice(0, 200),
+    b.contact_name ?? null,
+    b.phone ?? null,
+    b.email ?? null,
+    b.address ?? null,
+    b.gstin?.toUpperCase() ?? null,
+    normLang(b.language),
+  ]);
+  await audit(businessId, null, "owner", "buyer.created", { buyerId, name: b.name });
+  return (await getBuyer(businessId, buyerId))!;
+}
+
+function summarize(inv: Invoice, today: string) {
+  const open = !["paid"].includes(inv.status);
+  const daysOverdue = open ? Math.max(0, daysBetween(inv.due_date, today)) : 0;
+  const interest = open && daysOverdue > 0 ? statutoryInterest(inv.total, inv.due_date, today) : null;
+  return { days_overdue: daysOverdue, days_to_due: daysBetween(today, inv.due_date), interest_accrued: interest?.interest ?? 0, total_due_now: interest?.totalDue ?? (open ? inv.total : 0) };
+}
+
+export async function listInvoices(biz: Business) {
+  const today = businessToday(biz);
+  const rows = await q<Invoice & { buyer_name: string; buyer_language: string; ai_cost_usd: number; next_stage: string | null; next_date: string | null; open_action: string | null }>(
+    `SELECT i.*, b.name AS buyer_name, b.language AS buyer_language,
+       COALESCE((SELECT SUM(cost_usd) FROM ai_events e WHERE e.invoice_id = i.id), 0) AS ai_cost_usd,
+       (SELECT stage FROM ladder_steps s WHERE s.invoice_id = i.id AND s.status = 'pending' ORDER BY seq LIMIT 1) AS next_stage,
+       (SELECT trigger_date FROM ladder_steps s WHERE s.invoice_id = i.id AND s.status = 'pending' ORDER BY seq LIMIT 1) AS next_date,
+       (SELECT stage FROM ladder_steps s WHERE s.invoice_id = i.id AND s.status IN ('ready','awaiting_approval') ORDER BY seq DESC LIMIT 1) AS open_action
+     FROM invoices i JOIN buyers b ON b.id = i.buyer_id
+     WHERE i.business_id = $1 ORDER BY i.due_date ASC`,
+    [biz.id],
+  );
+  return rows.map((r) => ({ ...r, ai_cost_usd: Number(r.ai_cost_usd), pay_url: payLink(r.pay_token), ...summarize(r, today) }));
+}
+
+export async function getInvoice(businessId: string, invoiceId: string) {
+  return one<Invoice>(`SELECT * FROM invoices WHERE business_id = $1 AND id = $2`, [businessId, invoiceId]);
+}
+
+export async function invoiceDetail(biz: Business, invoiceId: string) {
+  const inv = await getInvoice(biz.id, invoiceId);
+  if (!inv) return null;
+  const today = businessToday(biz);
+  const [buyer, steps, messages, calls, letters, aiEvents, log] = await Promise.all([
+    getBuyer(biz.id, inv.buyer_id),
+    q<Step>(`SELECT * FROM ladder_steps WHERE business_id = $1 AND invoice_id = $2 ORDER BY seq`, [biz.id, inv.id]),
+    q(`SELECT * FROM messages WHERE business_id = $1 AND invoice_id = $2 ORDER BY created_at`, [biz.id, inv.id]),
+    q(`SELECT * FROM calls WHERE business_id = $1 AND invoice_id = $2 ORDER BY created_at`, [biz.id, inv.id]),
+    q(`SELECT * FROM letters WHERE business_id = $1 AND invoice_id = $2 ORDER BY created_at DESC`, [biz.id, inv.id]),
+    q<{ feature: string; provider: string; model: string; input_tokens: number; output_tokens: number; audio_seconds: number; chars: number; cost_usd: number; via_gateway: string; receipt: unknown; created_at: string }>(
+      `SELECT feature,provider,model,input_tokens,output_tokens,audio_seconds,chars,cost_usd,via_gateway,receipt,created_at FROM ai_events WHERE business_id = $1 AND invoice_id = $2 ORDER BY created_at`,
+      [biz.id, inv.id],
+    ),
+    q(`SELECT * FROM audit_log WHERE business_id = $1 AND invoice_id = $2 ORDER BY id`, [biz.id, inv.id]),
+  ]);
+  const interestAsOf = inv.status === "paid" && inv.paid_at ? inv.paid_at : today;
+  const due = statutoryDueDate(inv.acceptance_date, inv.agreed_due_date);
+  const aiCost = aiEvents.reduce((s, e) => s + Number(e.cost_usd), 0);
+  return {
+    invoice: { ...inv, pay_url: payLink(inv.pay_token), ...summarize(inv, today) },
+    buyer,
+    today,
+    due_rule: due.rule,
+    interest: statutoryInterest(inv.total, inv.due_date, interestAsOf),
+    eligibility: checkEligibility(biz),
+    ladder: steps.map((s) => ({ ...s, label: STAGE_LABEL[s.stage], kind: LADDER.find((l) => l.stage === s.stage)?.kind })),
+    messages,
+    calls,
+    letter: letters[0] ?? null,
+    cost: {
+      total_usd: aiCost,
+      total_inr: aiCost * usdInr(),
+      events: aiEvents.map((e) => ({ ...e, cost_usd: Number(e.cost_usd) })),
+      receipts: aiEvents.filter((e) => e.receipt).length,
+    },
+    audit: log,
+  };
+}
+
+export function usdInr() {
+  return Number(process.env.USD_INR ?? 85);
+}
+
+export async function createInvoice(
+  biz: Business,
+  input: {
+    buyer_id: string;
+    items: { description: string; qty: number; unit: string; rate: number }[];
+    gst_rate: number;
+    acceptance_date: string;
+    agreed_due_date: string | null;
+    source: string;
+    transcript?: string | null;
+    language?: string | null;
+  },
+) {
+  const buyer = await getBuyer(biz.id, input.buyer_id);
+  if (!buyer) throw new HttpError(404, "Buyer not found");
+  const items: Item[] = input.items.map((i) => ({ ...i, amount: Math.round(i.qty * i.rate * 100) / 100 }));
+  const subtotal = Math.round(items.reduce((s, i) => s + i.amount, 0) * 100) / 100;
+  const gstRate = biz.gstin ? input.gst_rate : 0;
+  const gstAmount = Math.round(subtotal * gstRate) / 100;
+  const total = Math.round((subtotal + gstAmount) * 100) / 100;
+  const today = businessToday(biz);
+  const { dueDate } = statutoryDueDate(input.acceptance_date, input.agreed_due_date);
+  const count = await one<{ n: number }>(`SELECT count(*)::int AS n FROM invoices WHERE business_id = $1`, [biz.id]);
+  const prefix = biz.name.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 3);
+  const number = `${prefix}/26-27/${String(100 + Number(count?.n ?? 0) + 1).padStart(3, "0")}`;
+  const invId = id("inv");
+  const payTok = token();
+  await q(
+    `INSERT INTO invoices (id,business_id,buyer_id,number,items,subtotal,gst_rate,gst_amount,total,doc_type,invoice_date,acceptance_date,agreed_due_date,due_date,pay_token,source,transcript,language)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
+    [invId, biz.id, buyer.id, number, JSON.stringify(items), subtotal, gstRate, gstAmount, total, biz.gstin ? "tax_invoice" : "bill_of_supply", today, input.acceptance_date, input.agreed_due_date, dueDate, payTok, input.source, input.transcript ?? null, input.language ?? null],
+  );
+  for (const s of ladderFor(today, dueDate)) {
+    await q(`INSERT INTO ladder_steps (id,business_id,invoice_id,stage,seq,trigger_date) VALUES ($1,$2,$3,$4,$5,$6)`, [id("step"), biz.id, invId, s.stage, s.seq, s.trigger_date]);
+  }
+  await audit(biz.id, invId, "owner", "invoice.created", { number, total, due_date: dueDate, source: input.source });
+  await tickInvoice(biz, invId);
+  return invId;
+}
+
+/**
+ * Run every ladder step whose date has arrived. Code decides when; the model
+ * only writes the words. Calls, letters and packets wait for the owner.
+ */
+export async function tickInvoice(biz: Business, invoiceId: string) {
+  const inv = await getInvoice(biz.id, invoiceId);
+  if (!inv) return { ran: [] as string[] };
+  const today = businessToday(biz);
+  const ran: string[] = [];
+  if (inv.status === "paid" || inv.status === "stopped") return { ran };
+  const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
+  const steps = await q<Step>(`SELECT * FROM ladder_steps WHERE invoice_id = $1 AND business_id = $2 AND status = 'pending' AND trigger_date <= $3 ORDER BY seq`, [inv.id, biz.id, today]);
+  for (const step of steps) {
+    // A promise to pay pauses message reminders until the promised date passes.
+    if (inv.status === "promised" && inv.promise_date && today <= inv.promise_date && ["pre_due_reminder", "due_day_reminder", "firm_reminder", "voice_call"].includes(step.stage)) continue;
+    const kind = LADDER.find((l) => l.stage === step.stage)?.kind;
+    if (kind === "message") {
+      const prev = await q<{ body: string }>(`SELECT body FROM messages WHERE invoice_id = $1 AND direction = 'out' ORDER BY created_at`, [inv.id]);
+      const interest = step.stage === "firm_reminder" ? statutoryInterest(inv.total, inv.due_date, today) : null;
+      const draft = await draftReminder(
+        { businessId: biz.id, invoiceId: inv.id },
+        { stage: step.stage, lang: normLang(buyer.language) as Lang, buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, total: inv.total, dueDate: inv.due_date, link: payLink(inv.pay_token), interest, previous: prev.map((p) => p.body) },
+      );
+      await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7)`, [id("msg"), biz.id, inv.id, step.stage, buyer.language, draft.body, draft.english]);
+      await q(`UPDATE ladder_steps SET status = 'done', done_at = now(), payload = $2 WHERE id = $1`, [step.id, JSON.stringify({ source: draft.source, simulated_channel: "whatsapp" })]);
+      await audit(biz.id, inv.id, "agent", `reminder.sent`, { stage: step.stage, language: buyer.language, wording: draft.source });
+    } else {
+      await q(`UPDATE ladder_steps SET status = 'ready' WHERE id = $1`, [step.id]);
+      await audit(biz.id, inv.id, "agent", `step.ready`, { stage: step.stage });
+    }
+    ran.push(step.stage);
+  }
+  return { ran };
+}
+
+export async function tickAll(biz: Business) {
+  const open = await q<{ id: string }>(`SELECT id FROM invoices WHERE business_id = $1 AND status NOT IN ('paid','stopped')`, [biz.id]);
+  const results: Record<string, string[]> = {};
+  for (const inv of open) {
+    const { ran } = await tickInvoice(biz, inv.id);
+    if (ran.length) results[inv.id] = ran;
+  }
+  return results;
+}
+
+export async function setStepStatus(businessId: string, invoiceId: string, stage: Stage, status: string, payload?: unknown) {
+  await q(`UPDATE ladder_steps SET status = $4::text, done_at = CASE WHEN $4::text IN ('done','approved') THEN now() ELSE done_at END, payload = COALESCE($5, payload) WHERE business_id = $1 AND invoice_id = $2 AND stage = $3`, [
+    businessId,
+    invoiceId,
+    stage,
+    status,
+    payload ? JSON.stringify(payload) : null,
+  ]);
+}
+
+export async function markPaid(businessId: string, invoiceId: string, amount: number | null, actor: string, paidOn: string) {
+  const inv = await getInvoice(businessId, invoiceId);
+  if (!inv) throw new HttpError(404, "Invoice not found");
+  if (inv.status === "paid") return inv;
+  await q(`UPDATE invoices SET status = 'paid', paid_at = $3, paid_amount = $4 WHERE business_id = $1 AND id = $2`, [businessId, invoiceId, paidOn, amount ?? inv.total]);
+  await q(`UPDATE ladder_steps SET status = 'skipped' WHERE business_id = $1 AND invoice_id = $2 AND status IN ('pending','ready')`, [businessId, invoiceId]);
+  await audit(businessId, invoiceId, actor, "invoice.paid", { amount: amount ?? inv.total, mode: "test" });
+  return getInvoice(businessId, invoiceId);
+}
+
+export async function dashboard(biz: Business) {
+  const today = businessToday(biz);
+  const invoices = await listInvoices(biz);
+  const open = invoices.filter((i) => i.status !== "paid");
+  const paid = invoices.filter((i) => i.status === "paid");
+  const costRow = await one<{ usd: number; n: number }>(`SELECT COALESCE(SUM(cost_usd),0) AS usd, count(*)::int AS n FROM ai_events WHERE business_id = $1`, [biz.id]);
+  const paidCost = paid.reduce((s, i) => s + i.ai_cost_usd, 0);
+  const byBuyer = new Map<string, { buyer_id: string; buyer_name: string; outstanding: number; max_days_overdue: number; invoices: number }>();
+  for (const i of open) {
+    const cur = byBuyer.get(i.buyer_id) ?? { buyer_id: i.buyer_id, buyer_name: i.buyer_name, outstanding: 0, max_days_overdue: 0, invoices: 0 };
+    cur.outstanding += i.total;
+    cur.max_days_overdue = Math.max(cur.max_days_overdue, i.days_overdue);
+    cur.invoices += 1;
+    byBuyer.set(i.buyer_id, cur);
+  }
+  const recent = await q(`SELECT * FROM audit_log WHERE business_id = $1 ORDER BY id DESC LIMIT 30`, [biz.id]);
+  return {
+    business: biz,
+    today,
+    clock_offset_days: biz.clock_offset_days,
+    eligibility: checkEligibility(biz),
+    kpis: {
+      outstanding: round(open.reduce((s, i) => s + i.total, 0)),
+      overdue: round(open.filter((i) => i.days_overdue > 0).reduce((s, i) => s + i.total, 0)),
+      overdue_count: open.filter((i) => i.days_overdue > 0).length,
+      interest_accrued: round(open.reduce((s, i) => s + i.interest_accrued, 0)),
+      recovered: round(paid.reduce((s, i) => s + Number(i.paid_amount ?? i.total), 0)),
+      recovered_count: paid.length,
+      ai_cost_usd: Number(costRow?.usd ?? 0),
+      ai_cost_inr: Number(costRow?.usd ?? 0) * usdInr(),
+      ai_calls: Number(costRow?.n ?? 0),
+      cost_per_recovery_inr: paid.length ? (paidCost * usdInr()) / paid.length : null,
+      actions_waiting: open.filter((i) => i.open_action).length,
+    },
+    buyers: [...byBuyer.values()].sort((a, b) => b.outstanding - a.outstanding),
+    invoices,
+    audit: recent,
+  };
+}
+
+const round = (n: number) => Math.round(n * 100) / 100;
+
+export class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
