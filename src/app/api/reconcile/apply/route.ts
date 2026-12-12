@@ -1,4 +1,4 @@
-import { body, json, route } from "@/lib/api";
+import { body, json, rateLimit, route } from "@/lib/api";
 import { q } from "@/lib/db";
 import { audit, HttpError, recordPayment } from "@/lib/repo";
 import { ReconcileApplyBody } from "@/lib/schemas";
@@ -6,6 +6,7 @@ import { ReconcileApplyBody } from "@/lib/schemas";
 export const maxDuration = 300;
 
 export const POST = route(async (req, { biz }) => {
+  rateLimit(req, "reconcile-apply", 20);
   const { matches } = await body(req, ReconcileApplyBody);
   // Validate the entire batch's ownership before making the first change.
   const ids = [...new Set(matches.map((m) => m.invoice_id))];
