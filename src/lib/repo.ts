@@ -493,17 +493,26 @@ export async function recordPayment(
 ) {
   const inv = await getInvoice(businessId, invoiceId);
   if (!inv) throw new HttpError(404, "Invoice not found");
+  if (method === "bank") {
+    if (inv.payments.some((p) => p.reference === reference)) throw new HttpError(409, "Reference already recorded");
+    if (inv.status === "paid") throw new HttpError(409, "Invoice already paid");
+    if (paidOn < inv.invoice_date) throw new HttpError(409, "Credit predates the invoice");
+  }
   if (inv.status === "paid") return inv;
   const paidSoFar = (inv.payments ?? []).reduce((s, p) => s + p.amount, 0);
   const balance = Math.round((inv.total - paidSoFar) * 100) / 100;
+  if (method === "bank" && amount !== null && amount > balance) throw new HttpError(409, "Amount exceeds the current balance");
   const amt = Math.round(Math.min(amount ?? balance, balance) * 100) / 100;
   if (!(amt > 0)) throw new HttpError(400, "Nothing left to pay on this invoice");
   const payments: Payment[] = [...(inv.payments ?? []), { amount: amt, date: paidOn, method, reference }];
-  const full = amt >= balance - 0.5;
-  await q(
-    `UPDATE invoices SET payments = $3, status = $4, paid_at = $5, paid_amount = $6 WHERE business_id = $1 AND id = $2`,
-    [businessId, invoiceId, JSON.stringify(payments), full ? "paid" : inv.status, full ? paidOn : null, Math.round((paidSoFar + amt) * 100) / 100],
+  const full = method === "bank" ? amt >= balance : amt >= balance - 0.5;
+  // A concurrent payment must not overwrite another writer's payment history.
+  const updated = await one(
+    `UPDATE invoices SET payments = $3, status = $4, paid_at = $5, paid_amount = $6
+     WHERE business_id = $1 AND id = $2 AND payments = $7::jsonb AND status = $8 RETURNING id`,
+    [businessId, invoiceId, JSON.stringify(payments), full ? "paid" : inv.status, full ? paidOn : null, Math.round((paidSoFar + amt) * 100) / 100, JSON.stringify(inv.payments), inv.status],
   );
+  if (!updated) throw new HttpError(409, "Invoice changed. Check its balance and try again.");
   if (full) await q(`UPDATE ladder_steps SET status = 'skipped' WHERE business_id = $1 AND invoice_id = $2 AND status IN ('pending','ready')`, [businessId, invoiceId]);
   await audit(businessId, invoiceId, actor, method === "credit_note" ? "invoice.credited" : full ? "invoice.paid" : "invoice.part_paid", { amount: amt, balance_after: Math.max(0, balance - amt), method, mode: "test" });
   return getInvoice(businessId, invoiceId);

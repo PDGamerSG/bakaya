@@ -345,6 +345,13 @@ Server-rendered HTML pages, A4 print styles, all database text escaped. Open the
 - **GET `/api/invoices/:id/letter/print`** 🔒: the latest demand letter on the supplier's letterhead; a DRAFT watermark until the owner approves it. 404 if none drafted.
 - **GET `/api/buyers/:id/odr-application/print`** 🔒: the ODR application, items a–h, with the amount-due table, the claim in words, the undertaking and the pre-MSEFC timeline.
 
+## Bank statement reconciliation
+
+- **POST `/api/reconcile/preview`** 🔒 accepts `{ csv }` up to 2,000,000 characters, 10 requests per minute. It returns `{ credits: [{ line, date, narration, reference, amount }], proposals, skipped: [{ line, reason }] }` without recording payments.
+- Each entry in `proposals` corresponds to the credit at the same index. It is either `null` or `{ invoice_id, number, buyer_name, outstanding, amount, confidence, reasons }`. Preselect only `high` confidence. The proposed amount can be lower than the credit by up to ₹1 to respect the remaining balance.
+- Preview ignores debits and skips repeated or previously reconciled references. Missing references get a stable `CSV-` identifier from the date, amount and narration. Identical credits without a reference count once.
+- **POST `/api/reconcile/apply`** 🔒 accepts `{ matches: [{ invoice_id, amount, date, reference }] }` with 1–200 confirmed payments. Use the proposed amount and the credit's date and reference. Returns `{ applied, skipped: [{ invoice_id, reason }] }`. A reference already on that invoice is skipped. Any unknown or out-of-business invoice returns 404 before the first write.
+
 ## Bulk import from a spreadsheet or Tally
 
 - **GET `/api/invoices/import`** 🔒 → a CSV template (download).

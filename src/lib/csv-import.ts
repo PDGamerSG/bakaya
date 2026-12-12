@@ -6,14 +6,26 @@
 import { isValidGstin } from "./legal";
 
 /** RFC 4180 CSV: quoted fields, doubled quotes, CRLF or LF. */
-export function parseCsv(text: string): string[][] {
+export function parseCsv(text: string, sourceLines?: number[]): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
   let quoted = false;
+  let line = 1;
+  let rowStart = 1;
+  const finishRow = () => {
+    row.push(field);
+    if (row.some((f) => f.trim() !== "")) {
+      rows.push(row);
+      sourceLines?.push(rowStart);
+    }
+    row = [];
+    field = "";
+  };
   const src = text.replace(/^﻿/, "");
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
+    if (c === "\r" || (c === "\n" && src[i - 1] !== "\r")) line++;
     if (quoted) {
       if (c === '"' && src[i + 1] === '"') {
         field += '"';
@@ -26,14 +38,11 @@ export function parseCsv(text: string): string[][] {
       field = "";
     } else if (c === "\n" || c === "\r") {
       if (c === "\r" && src[i + 1] === "\n") i++;
-      row.push(field);
-      if (row.some((f) => f.trim() !== "")) rows.push(row);
-      row = [];
-      field = "";
+      finishRow();
+      rowStart = line;
     } else field += c;
   }
-  row.push(field);
-  if (row.some((f) => f.trim() !== "")) rows.push(row);
+  finishRow();
   return rows;
 }
 

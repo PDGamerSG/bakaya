@@ -111,6 +111,17 @@ export const OfferBody = z.union([z.object({ option: z.enum(["fast", "middle"]) 
 
 export const ImportBody = z.object({ csv: z.string().min(10).max(500_000), dry_run: z.boolean().default(true) });
 
+export const ReconcilePreviewBody = z.object({ csv: z.string().min(1).max(2_000_000) });
+
+export const ReconcileApplyBody = z.object({
+  matches: z.array(z.object({
+    invoice_id: z.string().min(1).max(100),
+    amount: z.number().positive().multipleOf(0.01).max(Number.MAX_SAFE_INTEGER / 100),
+    date: z.iso.date(),
+    reference: z.string().trim().min(1).max(200),
+  })).min(1).max(200),
+});
+
 export const PortalPayBody = z.object({ invoices: z.array(z.string().max(40)).min(1).max(50).nullish() });
 export const PortalLinkBody = z.object({ rotate: z.boolean().default(false) });
 
