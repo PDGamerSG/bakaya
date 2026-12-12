@@ -288,6 +288,17 @@ A dispute pauses the ladder (no reminders, calls or nudges) until the owner deci
 - `invoice.dispute`: `{ status: "open" | "resolved", category, reason, channel, raised_on, resolution?, resolved_on?, credit_amount?, note? }`. Invoices also carry `credited` next to `amount_paid`. Pay page `invoice` adds `credited` and `dispute` (status, category, raised_on, resolution).
 - Dashboard `kpis.disputes_open`. Ask Bakaya's `next_actions` lists open disputes.
 
+## Settlement offers
+
+The invoice detail already has `settlement.options` (`fast`: principal within 7 days; `middle`: principal plus half the interest within 15 days; `full`). The owner can now send one as an offer.
+
+- **POST `/api/invoices/:id/offer`** 🔒 `{ option: "fast" | "middle" }` or `{ action: "withdraw" }` → invoice detail. Overdue, undisputed invoices only (409 otherwise). Sends the buyer a fixed message in their language (message `stage: "settlement_offer"`), delivered like other reminders.
+- `invoice.offer`: `{ option, principal, interest_included, interest_waived, amount, pay_by, made_on, status: "open" | "accepted" | "expired" | "withdrawn", closed_on? }`.
+- While the offer is open, the firm reminder, call, demand letter, ODR step and deadline nudges wait. If `pay_by` passes unpaid, the tick marks it `expired` (`ran` includes `offer_expired`) and the full claim with interest stands.
+- Pay page: `invoice.offer` is `{ amount, pay_by, interest_waived }` while open. Show it as the main button. **POST `/api/pay/:token`** `{ accept_offer: true }` pays exactly the offer amount → `{ ok, amount, full: true, settlement: true, interest_waived }`; 409 if the offer lapsed.
+- After acceptance the invoice is `paid` and `invoice.interest_settled` is `{ received, waived, on, option }`. Dashboard `kpis.recovered` includes interest received; `kpis.interest_waived` totals what was given up.
+- Test-mode pay path only; a Razorpay link for an offer amount is a later step.
+
 ## Ask Bakaya (owner voice questions)
 
 **POST `/api/ask`** 🔒. JSON `{ question, language?, speak?: boolean, provider?: "sarvam" | "gnani" }`, or multipart with `audio` (a spoken question, same limits as intake), optional `question`, `language`, `speak=true`.

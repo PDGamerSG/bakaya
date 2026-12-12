@@ -76,7 +76,7 @@ export const TtsBody = z.object({
   invoice_id: z.string().nullish(),
 });
 
-export const PayBody = z.object({ amount: z.number().positive().optional() });
+export const PayBody = z.object({ amount: z.number().positive().optional(), accept_offer: z.boolean().optional() });
 
 export const OptInBody = z.object({ consent: z.boolean() });
 
@@ -104,3 +104,5 @@ export const OwnerDisputeBody = z.discriminatedUnion("action", [
   z.object({ action: z.literal("escalate"), note: z.string().max(1000).nullish() }),
   z.object({ action: z.literal("credit_note"), amount: z.number().positive().max(1e10), note: z.string().max(1000).nullish() }),
 ]);
+
+export const OfferBody = z.union([z.object({ option: z.enum(["fast", "middle"]) }), z.object({ action: z.literal("withdraw") })]);

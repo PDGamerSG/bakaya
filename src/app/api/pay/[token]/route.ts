@@ -3,6 +3,9 @@ import { one } from "@/lib/db";
 import { applyPaymentEvent, signPayload, verifySignature, type PaymentEvent } from "@/lib/payments";
 import { HttpError } from "@/lib/repo";
 import { PayBody } from "@/lib/schemas";
+import { addDays } from "@/lib/legal";
+import { offerOpen, type Offer } from "@/lib/offer-rules";
+import { todayIso } from "@/lib/util";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +22,8 @@ type PublicInvoice = {
   paid_at: string | null;
   payments: { amount: number; date: string; method?: string }[];
   dispute: { status: string; category: string; raised_on: string; resolution?: string } | null;
+  offer: Offer | null;
+  clock_offset_days: number;
   gateway_link_url: string | null;
   supplier: string;
   supplier_city: string | null;
@@ -30,7 +35,7 @@ type PublicInvoice = {
 async function load(token: string) {
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) throw new HttpError(404, "Not found");
   const inv = await one<PublicInvoice>(
-    `SELECT i.number, i.total, i.subtotal, i.gst_rate, i.gst_amount, i.items, i.invoice_date, i.due_date, i.status, i.paid_at, i.payments, i.dispute, i.gateway_link_url,
+    `SELECT i.number, i.total, i.subtotal, i.gst_rate, i.gst_amount, i.items, i.invoice_date, i.due_date, i.status, i.paid_at, i.payments, i.dispute, i.offer, b.clock_offset_days, i.gateway_link_url,
             b.name AS supplier, b.city AS supplier_city, b.gstin AS supplier_gstin, b.upi_id, y.name AS buyer
        FROM invoices i JOIN businesses b ON b.id = i.business_id JOIN buyers y ON y.id = i.buyer_id
       WHERE i.pay_token = $1`,
@@ -46,7 +51,8 @@ export const GET = publicRoute<{ token: string }>(async (req, { params }) => {
   const inv = await load(params.token);
   const balance = balanceOf(inv);
   const upi = inv.upi_id ? `upi://pay?pa=${encodeURIComponent(inv.upi_id)}&pn=${encodeURIComponent(inv.supplier)}&am=${balance.toFixed(2)}&cu=INR&tn=${encodeURIComponent(`Invoice ${inv.number}`)}` : null;
-  const { payments, gateway_link_url, dispute, ...pub } = inv;
+  const { payments, gateway_link_url, dispute, offer, clock_offset_days, ...pub } = inv;
+  const today = addDays(todayIso(), Number(clock_offset_days || 0));
   const credited = Math.round(payments.filter((p) => p.method === "credit_note").reduce((s, p) => s + p.amount, 0) * 100) / 100;
   return json({
     invoice: {
@@ -56,6 +62,7 @@ export const GET = publicRoute<{ token: string }>(async (req, { params }) => {
       balance,
       part_payments: payments.filter((p) => p.method !== "credit_note").length,
       dispute: dispute ? { status: dispute.status, category: dispute.category, raised_on: dispute.raised_on, resolution: dispute.resolution ?? null } : null,
+      offer: offer && offerOpen(offer, today) ? { amount: offer.amount, pay_by: offer.pay_by, interest_waived: offer.interest_waived } : null,
     }, upi_uri: upi, qr_url: `/api/pay/${params.token}/qr`, gateway_url: gateway_link_url, mode: "test" });
 });
 
@@ -71,8 +78,23 @@ export const POST = publicRoute<{ token: string }>(async (req, { params }) => {
   let amount = balance;
   const raw0 = await req.text();
   if (raw0) {
-    const parsed = PayBody.safeParse(JSON.parse(raw0 || "{}"));
+    let data: unknown;
+    try {
+      data = JSON.parse(raw0);
+    } catch {
+      throw new HttpError(400, "Body must be JSON");
+    }
+    const parsed = PayBody.safeParse(data);
     if (!parsed.success) throw new HttpError(400, "amount must be a positive number");
+    if (parsed.data.accept_offer) {
+      const today = addDays(todayIso(), Number(inv.clock_offset_days || 0));
+      if (!inv.offer || !offerOpen(inv.offer, today)) throw new HttpError(409, "This offer is no longer open");
+      const ev: PaymentEvent = { event: "payment_link.paid", pay_token: params.token, amount: inv.offer.amount, mode: "test", reference: `test_${Date.now().toString(36)}`, offer: true };
+      const raw = JSON.stringify(ev);
+      if (!verifySignature(raw, signPayload(raw))) throw new HttpError(500, "Signature check failed");
+      await applyPaymentEvent(ev);
+      return json({ ok: true, reference: ev.reference, amount: ev.amount, full: true, settlement: true, interest_waived: inv.offer.interest_waived, mode: "test" });
+    }
     if (parsed.data.amount) amount = Math.min(Math.round(parsed.data.amount * 100) / 100, balance);
   }
   if (amount < Math.min(100, balance)) throw new HttpError(400, "Minimum part payment is ₹100");

@@ -1,6 +1,7 @@
 import "server-only";
 import { draftReminder } from "./agent";
 import { deliverReminder } from "./whatsapp";
+import { offerExpired, offerOpen, type Offer } from "./offer-rules";
 import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
 import { one, q } from "./db";
 import { addDays, checkEligibility, daysBetween, isValidGstin, splitPayments, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
@@ -65,6 +66,8 @@ export type Invoice = {
   paid_amount: number | null;
   payments: Payment[];
   dispute: Dispute | null;
+  offer: Offer | null;
+  interest_settled: { received: number; waived: number; on: string; option: string } | null;
   plan: PlanItem[] | null;
   gateway_link_id: string | null;
   gateway_link_url: string | null;
@@ -265,11 +268,20 @@ export async function tickInvoice(biz: Business, invoiceId: string) {
     inv.status = "unpaid";
     ran.push("promise_broken");
   }
+  // An open settlement offer holds contact until its date; then it lapses.
+  if (offerExpired(inv.offer, today)) {
+    const { expireOffer } = await import("./settlement");
+    await expireOffer(biz.id, inv.id, inv.offer!, today);
+    inv.offer = { ...inv.offer!, status: "expired" };
+    ran.push("offer_expired");
+  }
+  const offerHold = offerOpen(inv.offer, today);
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
   const steps = await q<Step>(`SELECT * FROM ladder_steps WHERE invoice_id = $1 AND business_id = $2 AND status = 'pending' AND trigger_date <= $3 ORDER BY seq`, [inv.id, biz.id, today]);
   for (const step of steps) {
     // A promise to pay pauses message reminders until the promised date passes.
     if (inv.status === "promised" && inv.promise_date && today <= inv.promise_date && ["pre_due_reminder", "due_day_reminder", "firm_reminder", "voice_call"].includes(step.stage)) continue;
+    if (offerHold && ["firm_reminder", "voice_call", "demand_letter", "odr_packet"].includes(step.stage)) continue;
     const kind = LADDER.find((l) => l.stage === step.stage)?.kind;
     if (kind === "message") {
       const prev = await q<{ body: string }>(`SELECT body FROM messages WHERE invoice_id = $1 AND direction = 'out' ORDER BY created_at`, [inv.id]);
@@ -298,7 +310,7 @@ export async function tickInvoice(biz: Business, invoiceId: string) {
     }
     ran.push(step.stage);
   }
-  const nudged = await deadlineNudge(biz, inv, buyer, today);
+  const nudged = offerHold ? null : await deadlineNudge(biz, inv, buyer, today);
   if (nudged) ran.push(nudged);
   return { ran };
 }
@@ -453,7 +465,8 @@ export async function dashboard(biz: Business) {
       overdue: round(open.filter((i) => i.days_overdue > 0).reduce((s, i) => s + i.balance, 0)),
       overdue_count: open.filter((i) => i.days_overdue > 0).length,
       interest_accrued: round(open.reduce((s, i) => s + i.interest_accrued, 0)),
-      recovered: round(invoices.reduce((s, i) => s + (i.payments?.length ? i.amount_paid : i.status === "paid" ? Number(i.paid_amount ?? i.total) : 0), 0)),
+      recovered: round(invoices.reduce((s, i) => s + (i.payments?.length ? i.amount_paid : i.status === "paid" ? Number(i.paid_amount ?? i.total) : 0) + Number(i.interest_settled?.received ?? 0), 0)),
+      interest_waived: round(invoices.reduce((s, i) => s + Number(i.interest_settled?.waived ?? 0), 0)),
       disputes_open: open.filter((i) => i.status === "disputed").length,
       part_paid_count: open.filter((i) => i.amount_paid > 0).length,
       recovered_count: paid.length,
