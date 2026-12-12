@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "dataset": "tsx scripts/build-intake-dataset.ts",
-    "eval:intake": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/eval-intake.ts"
+    "eval:intake": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/eval-intake.ts",
+    "adaption": "tsx --env-file-if-exists=.env.local scripts/adaption.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",
