@@ -24,10 +24,9 @@ async function insert(run: Run, table: string, rows: Row[]) {
 async function historyLog(run: Run, business_id: string, events: Event[], boot: boolean) {
   events.sort((a, b) => a.at.localeCompare(b.at));
   if (!boot) {
-    const { audit } = await import("./repo");
-    for (const event of events) {
-      await audit(business_id, event.invoice_id, event.actor, event.action, { ...event.detail, occurred_at: event.at });
-    }
+    // Sandboxes and resets: one batched write that continues the existing chain.
+    const { auditBatch } = await import("./repo");
+    await auditBatch(business_id, events);
     return;
   }
   // Initial boot is inside db.ready. Calling audit() here would wait on

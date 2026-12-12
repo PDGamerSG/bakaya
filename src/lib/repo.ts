@@ -121,6 +121,37 @@ export async function audit(businessId: string, invoiceId: string | null, actor:
   await job;
 }
 
+/**
+ * Appends many past events in one write (seeded history for a new sandbox or a
+ * reset). Same chain and lock as audit(), but each entry keeps its real time
+ * and the whole batch costs two round trips instead of two per event.
+ */
+export async function auditBatch(
+  businessId: string,
+  events: { at: string; invoice_id: string | null; actor: string; action: string; detail: unknown }[],
+) {
+  if (!events.length) return;
+  const prevLock = auditLocks.get(businessId) ?? Promise.resolve();
+  const job = prevLock.then(async () => {
+    const last = await one<{ hash: string | null }>(`SELECT hash FROM audit_log WHERE business_id = $1 AND hash IS NOT NULL ORDER BY id DESC LIMIT 1`, [businessId]);
+    let previous = last?.hash ?? null;
+    const rows = events.map((e) => {
+      const detail = e.detail ? JSON.parse(JSON.stringify(e.detail)) : null;
+      const hash = entryHash(previous, { business_id: businessId, invoice_id: e.invoice_id, actor: e.actor, action: e.action, detail, at: e.at });
+      const row = { business_id: businessId, invoice_id: e.invoice_id, actor: e.actor, action: e.action, detail, at: e.at, created_at: e.at, prev_hash: previous, hash };
+      previous = hash;
+      return row;
+    });
+    await q(
+      `INSERT INTO audit_log (business_id,invoice_id,actor,action,detail,at,created_at,prev_hash,hash)
+       SELECT business_id,invoice_id,actor,action,detail,at,created_at,prev_hash,hash FROM jsonb_populate_recordset(NULL::audit_log, $1::jsonb)`,
+      [JSON.stringify(rows)],
+    );
+  });
+  auditLocks.set(businessId, job.catch(() => {}));
+  await job;
+}
+
 export async function listBuyers(businessId: string) {
   return q<Buyer>(`SELECT * FROM buyers WHERE business_id = $1 ORDER BY name`, [businessId]);
 }
