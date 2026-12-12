@@ -90,3 +90,16 @@ describe("second-opinion agreement", () => {
     expect(r.badge).toBe("check");
   });
 });
+
+import { createHmac } from "node:crypto";
+import { verifyHexHmac } from "@/lib/hmac";
+describe("webhook signature", () => {
+  const raw = '{"event":"payment_link.paid"}';
+  const sig = createHmac("sha256", "s3cret").update(raw).digest("hex");
+  it("accepts the right signature and rejects tampering", () => {
+    expect(verifyHexHmac(raw, sig, "s3cret")).toBe(true);
+    expect(verifyHexHmac(raw + " ", sig, "s3cret")).toBe(false);
+    expect(verifyHexHmac(raw, sig, "other")).toBe(false);
+    expect(verifyHexHmac(raw, null, "s3cret")).toBe(false);
+  });
+});

@@ -86,7 +86,7 @@ export async function one<T = Row>(sql: string, params: unknown[] = []): Promise
 export async function resetDemo(): Promise<void> {
   const s = state();
   await s.ready;
-  const tables = ["statements", "audit_log", "ai_events", "letters", "calls", "messages", "ladder_steps", "invoices", "buyers", "businesses"];
+  const tables = ["webhook_events", "statements", "audit_log", "ai_events", "letters", "calls", "messages", "ladder_steps", "invoices", "buyers", "businesses"];
   for (const t of tables) await s.run(`DELETE FROM ${t}`);
   await seed(s.run);
 }

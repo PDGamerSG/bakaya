@@ -254,3 +254,10 @@ The ODR packet now includes `annexures.balance_confirmations`, `settlement_offer
 ```
 
 The invoice packet (`GET /api/invoices/:id/packet`) now also includes `odr_application` for that single invoice. Render it as a form-style page with sections a–h so the owner can copy fields into the portal.
+
+## Razorpay payment links (test mode)
+
+- **POST `/api/invoices/:id/payment-link`** 🔒 → `201 { id, short_url, reused }`. Creates a Razorpay test-mode standard link for the balance, or reuses the existing one. It accepts part payments (minimum ₹100). Returns `503` when Razorpay keys are not set. Test mode allows only 30 links per business, so create links on demand from a button.
+- `GET /api/pay/:token` adds `gateway_url` when a link exists. Show "Pay with Razorpay (test)" next to the UPI QR.
+- **POST `/api/webhooks/razorpay`** (server to server): header `X-Razorpay-Signature` is checked against `RAZORPAY_WEBHOOK_SECRET`. Duplicate deliveries (same `x-razorpay-event-id`) are ignored. Handles `payment_link.paid` and `payment_link.partially_paid`.
+- `/api/config` reports `providers.razorpay`.

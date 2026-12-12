@@ -6,6 +6,7 @@ import { CALL_POLICY } from "@/lib/calls";
 import { LANGS } from "@/lib/templates";
 import { gnaniEnabled, sarvamEnabled } from "@/lib/voice";
 import { featherlessEnabled } from "@/lib/featherless";
+import { razorpayEnabled } from "@/lib/razorpay";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,7 @@ export const GET = publicRoute(async () =>
       sarvam: sarvamEnabled(),
       gnani: gnaniEnabled(),
       featherless: featherlessEnabled(),
+      razorpay: razorpayEnabled(),
     },
     models: MODELS,
     languages: LANGS,
