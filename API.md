@@ -4,7 +4,7 @@ All routes live under `/api`. Responses are JSON with `Cache-Control: no-store`.
 
 ## Public evals
 
-**GET `/api/evals`** (public HTML; `?format=json` for data): hand-computed legal cases run live (`legal.passed / legal.total`), the guard list, dataset sizes and the extraction report when one exists. Link it from the landing page and the footer.
+**GET `/api/evals`** (public HTML; `?format=json` for data): hand-computed legal cases run live (`legal.passed / legal.total`), the guard list, dataset sizes, the latest model-backed extraction run stored by `POST /api/evals/run` (`extraction.production`, with every scored record and a short `extraction.history`), and the offline rules extractor scored live on all 250 held-out records (`extraction.rules_fallback`). Link it from the landing page and the footer.
 
 ## Machine-readable spec
 
@@ -406,3 +406,5 @@ The invoice detail already has `settlement.options` (`fast`: principal within 7 
 ## Daily autonomous tick (server to server)
 
 **POST `/api/cron/tick`**. Not for the frontend. A GitHub Actions workflow (`.github/workflows/daily-tick.yml`) calls it at 09:00 IST with a GitHub OIDC token (`Authorization: Bearer <jwt>`). The server checks the signature against GitHub's published keys, then the issuer, audience `bakaya-cron`, expiry, repository and branch (`main` or `release`). A `CRON_SECRET` bearer also works when set. Returns `{ ok, at, caller, businesses: [{ business_id, today, invoices, steps, ran }] }`; 401 otherwise. Each business ticks at its own `today`, demo clock included. Steps it ran appear in the audit log as `cron.tick`, and the reminders and nudges it sent show up in invoice timelines as usual.
+
+**POST `/api/evals/run`**. Not for the frontend. The "Evals" workflow (`.github/workflows/evals.yml`, manual and weekly) calls it with the same GitHub OIDC token as the tick. Query: `mode` (`production`: model then rules on failure, the path owners get; `model`: model only; `rules`), optional `limit` (1–250) and `concurrency` (1–12, default 8). Runs the held-out set through the real extraction path with the service's own keys, stores the run in `eval_runs` and returns `{ ok, id, caller, mode, model, ran_at, summary }`. `summary` has `n`, `all_exact`, `all_exact_pct`, `ci95`, per-field `fields`, `errors`, `latency_ms.{p50,p95}` and `answered_by.{claude,evon,rules}`. 503 when a model mode is asked for and no model key is configured, so a fallback-only run is never stored under a model's name.

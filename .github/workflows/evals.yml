@@ -1,0 +1,37 @@
+name: Evals
+
+# Runs the voice-note extraction eval on the deployed service, with the keys and
+# gateway it uses for real owners, and stores the report shown at /api/evals.
+# Auth is a GitHub OIDC token for this repository; there is no shared secret.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "production (model, then rules on failure) or model (model only)"
+        default: production
+        type: choice
+        options: [production, model]
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APP_URL: ${{ vars.BAKAYA_URL || 'https://bakaya.pallabdas.me' }}
+      MODE: ${{ inputs.mode || 'production' }}
+    steps:
+      - name: Wake the service
+        run: curl -sS --retry 6 --retry-delay 10 --retry-all-errors --max-time 60 -o /dev/null "$APP_URL/api/health"
+      - name: Run the extraction eval
+        run: |
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=bakaya-cron" | jq -r .value)
+          curl -fsS --max-time 290 -X POST -H "Authorization: Bearer $TOKEN" "$APP_URL/api/evals/run?mode=$MODE&concurrency=8" | tee run.json | jq '{id, mode, model, summary}'
+      - name: Summary
+        run: |
+          jq -r '"### Intake extraction eval\n\n\(.summary.all_exact)/\(.summary.n) fully correct (\(.summary.all_exact_pct)%, 95% CI \(.summary.ci95[0])–\(.summary.ci95[1])%), model `\(.model)`, p50 \(.summary.latency_ms.p50) ms, p95 \(.summary.latency_ms.p95) ms.\n\nFull report: '"$APP_URL"'/api/evals"' run.json >> "$GITHUB_STEP_SUMMARY"
