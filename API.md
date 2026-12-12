@@ -288,6 +288,16 @@ A dispute pauses the ladder (no reminders, calls or nudges) until the owner deci
 - `invoice.dispute`: `{ status: "open" | "resolved", category, reason, channel, raised_on, resolution?, resolved_on?, credit_amount?, note? }`. Invoices also carry `credited` next to `amount_paid`. Pay page `invoice` adds `credited` and `dispute` (status, category, raised_on, resolution).
 - Dashboard `kpis.disputes_open`. Ask Bakaya's `next_actions` lists open disputes.
 
+## Bulk import from a spreadsheet or Tally
+
+- **GET `/api/invoices/import`** 🔒 → a CSV template (download).
+- **POST `/api/invoices/import`** 🔒 `{ csv, dry_run?: true }`.
+  - Dry run (the default) → `{ as_of, columns, summary: { invoices, duplicates, fully_paid_skipped, new_buyers, outstanding, overdue, interest_accrued }, rows: [{ line, number, buyer, buyer_status: "existing" | "new", duplicate, invoice_date, acceptance_date, due_date, total, balance, days_overdue, interest, … }], errors: [{ line, errors: [string] }] }`. Show it as a review table before importing.
+  - `dry_run: false` → `{ imported, as_of, summary, errors, ran }`; 422 with `errors` if any row is invalid (nothing is written).
+- Columns are matched by name, including Tally names: invoice number (Voucher No), buyer (Party Name), phone, GSTIN, language, invoice date (Voucher Date), acceptance/delivery date, due date or credit days, amount (Taxable Value) or total (GST-inclusive), GST %, description (Particulars), amount paid (Received). Dates are DD/MM/YYYY or YYYY-MM-DD; amounts may carry ₹, commas or `/-`. Up to 500 rows.
+- Buyers are matched by GSTIN, then by name; others are created. Invoice numbers already on file and fully paid rows are skipped, so the same file can be run twice.
+- Amounts already received are recorded on the due date (no interest on them) and are not counted in `recovered`. Each imported invoice joins the ladder where it stands today: the invoice-sent step and older reminders are skipped, only the latest reminder due goes out (one per buyer), and calls, letters and ODR steps that are due become `ready` for the owner. Invoices have `source: "import"`.
+
 ## Ageing and collection measures
 
 Dashboard `ageing`: `{ as_of, buckets: [{ id, label, amount, share }], beyond_45_days, by_buyer: [{ buyer_id, buyer_name, total, buckets: { not_due, d1_15, d16_45, d46_90, d90_plus } }], dso_days, dso_window_days, avg_days_to_pay, on_time_share }`.

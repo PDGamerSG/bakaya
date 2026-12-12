@@ -42,6 +42,8 @@ export const OPERATIONS: Op[] = [
   // Invoices
   { method: "get", path: "/api/invoices", tag: "Invoices", summary: "List invoices with balances", auth: "session" },
   { method: "post", path: "/api/invoices", tag: "Invoices", summary: "Create an invoice and its recovery ladder", auth: "session", body: S.InvoiceBody },
+  { method: "get", path: "/api/invoices/import", tag: "Invoices", summary: "CSV template for bulk import", auth: "session" },
+  { method: "post", path: "/api/invoices/import", tag: "Invoices", summary: "Bulk import existing receivables from CSV (dry run by default)", auth: "session", body: S.ImportBody },
   { method: "get", path: "/api/invoices/{id}", tag: "Invoices", summary: "Invoice detail: interest, ladder, messages, calls, buyer cost and deadlines", auth: "session" },
   { method: "post", path: "/api/invoices/{id}/tick", tag: "Invoices", summary: "Run due ladder steps for one invoice", auth: "session" },
   { method: "post", path: "/api/invoices/{id}/reply", tag: "Invoices", summary: "Record a buyer's text reply and act on its intent", auth: "session", body: S.ReplyBody },
