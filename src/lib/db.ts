@@ -15,6 +15,21 @@ type DbState = { run: Runner; ready: Promise<void> };
 const g = globalThis as unknown as { __bakayaDb?: DbState };
 
 async function makeRunner(): Promise<Runner> {
+  // Cross-region Render setup: build the external TLS endpoint from parts the
+  // Blueprint injects, so no connection string is ever copied by hand.
+  if (process.env.PGHOST && process.env.PGHOST_SUFFIX) {
+    const { Pool } = await import("pg");
+    const pool = new Pool({
+      host: `${process.env.PGHOST}${process.env.PGHOST_SUFFIX}`,
+      port: Number(process.env.PGPORT || 5432),
+      user: process.env.PGUSER,
+      password: process.env.PGPASSWORD,
+      database: process.env.PGDATABASE,
+      ssl: true, // verifies the server certificate
+      max: 5,
+    });
+    return async (sql, params = []) => (await pool.query(sql, params as unknown[])).rows as Row[];
+  }
   const url = process.env.DATABASE_URL;
   if (url) {
     const { Pool } = await import("pg");
@@ -43,6 +58,10 @@ function state(): DbState {
       const existing = await run("SELECT count(*)::int AS n FROM businesses");
       if (Number(existing[0]?.n ?? 0) === 0) await seed(run);
     })();
+    // If boot fails (database not reachable yet), forget the attempt so the next request retries.
+    ready.catch(() => {
+      if (g.__bakayaDb?.ready === ready) g.__bakayaDb = undefined;
+    });
     g.__bakayaDb = {
       ready,
       run: async (sql, params) => {
