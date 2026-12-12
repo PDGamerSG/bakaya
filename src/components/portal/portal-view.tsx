@@ -114,7 +114,7 @@ export function PortalView({ token }: { token: string }) {
                   </div>
                   <p className="mt-0.5 text-[13px] text-ink-soft">
                     Due {fmtDate(i.due_date)}
-                    {i.days_late > 0 ? <span className="text-danger"> · {i.days_late} days late, {inr(i.interest_so_far, 2)} interest</span> : ""}
+                    {i.days_late > 0 ? <span className="text-danger"> · {i.days_late} {i.days_late === 1 ? "day" : "days"} late, {inr(i.interest_so_far, 2)} interest</span> : ""}
                     {i.credited ? ` · ${inr(i.credited)} credited` : ""}
                     {held ? " · on hold: you raised an issue" : ""}
                   </p>

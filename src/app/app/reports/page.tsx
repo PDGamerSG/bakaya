@@ -25,7 +25,7 @@ export default function ReportsPage() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="eyebrow">Ledger</p>
+        <p className="eyebrow">Reports</p>
         <h1 className="mt-2 text-[32px] leading-[1.05] tracking-[-0.045em] text-ink md:text-[40px]">Reports</h1>
         <p className="mt-2 text-[14px] text-ink-soft">Nine months of collections from your own ledger. Every figure is computed in code from invoices and recorded payments.</p>
       </header>

@@ -5,7 +5,7 @@ import { cloneEnabled, createEmbedding, voices } from "@/lib/gnani";
 import { consentSeconds, pcmWav } from "@/lib/recording";
 import { AskBody, CallStartBody, TtsBody, VoiceForm } from "@/lib/schemas";
 import { keyterms, synthesize, transcribe } from "@/lib/speech";
-import { callOpening, LANGS } from "@/lib/templates";
+import { callOpening, LANGS, spokenDate } from "@/lib/templates";
 import { consentSentence, isReminder, matchesConsent } from "@/lib/voice-consent";
 import { acceptModelWording, languageInstruction, matchesScript, renderReminder } from "@/lib/wording-guard";
 
@@ -217,7 +217,7 @@ describe("Evon", () => {
     expect(matchesScript(fallback.body, lang)).toBe(true);
     expect(renderReminder({ message: right + fields, english: english + " ₹1" }, "invoice_sent", lang, vars)).toEqual(fallback);
     const accepted = renderReminder({ message: right + fields, english }, "invoice_sent", lang, vars);
-    expect(accepted.body).toBe(right + " ₹1,500 INV-7 2026-12-15 https://example.com/pay");
+    expect(accepted.body).toBe(right + ` ₹1,500 INV-7 ${spokenDate("2026-12-15", lang)} https://example.com/pay`);
     expect(accepted.english).toContain("₹1,500");
   });
 
@@ -272,5 +272,13 @@ describe("owner consent", () => {
     const details = { buyer: "Rani", supplier: "Textiles", amount: "500", number: "A", due: "today" };
     expect(callOpening(lang, details)).not.toContain("Asha");
     expect(callOpening(lang, { ...details, owner: "Asha" })).toMatch(/automated assistant.*Asha/);
+  });
+});
+
+describe("spoken dates", () => {
+  it("formats due dates in the buyer's language and leaves other text alone", () => {
+    expect(spokenDate("2026-12-08", "en-IN")).toBe("8 December 2026");
+    expect(spokenDate("2026-12-08", "hi-IN")).toBe("8 दिसंबर 2026");
+    expect(spokenDate("soon", "hi-IN")).toBe("soon");
   });
 });

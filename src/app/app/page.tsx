@@ -24,6 +24,7 @@ export default function LedgerPage() {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ticking, setTicking] = useState(false);
+  const [view, setView] = useState<"open" | "overdue" | "paid" | "all">("open");
 
   const load = useCallback(async (tick = false) => {
     try {
@@ -76,6 +77,14 @@ export default function LedgerPage() {
   const waiting = invoices.filter((i) => i.open_action && i.status !== "paid");
   const open = invoices.filter((i) => i.status !== "paid");
   const paid = invoices.filter((i) => i.status === "paid");
+  const overdueRows = open.filter((i) => i.days_overdue > 0);
+  const views = [
+    { id: "open", label: "Open", rows: open },
+    { id: "overdue", label: "Overdue", rows: overdueRows },
+    { id: "paid", label: "Paid", rows: paid },
+    { id: "all", label: "All", rows: [...open, ...paid] },
+  ] as const;
+  const shown: InvoiceRow[] = [...(views.find((v) => v.id === view)?.rows ?? open)];
 
   return (
     <div className="space-y-8">
@@ -236,10 +245,31 @@ export default function LedgerPage() {
           </h2>
           <span className="text-[13px] text-ink-soft">Demo date {fmtDate(data.today)}</span>
         </div>
+        {invoices.length > 0 && (
+          <div role="tablist" aria-label="Invoice filter" className="mt-3 flex flex-wrap gap-1.5 px-5 md:px-6">
+            {views.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                role="tab"
+                aria-selected={view === v.id}
+                onClick={() => setView(v.id)}
+                className={cn(
+                  "rounded-full px-3 py-1 text-[13px] transition-colors",
+                  view === v.id ? "bg-ink text-white" : "bg-paper text-ink-soft hover:text-ink",
+                )}
+              >
+                {v.label} <span className="figures opacity-70">{v.rows.length}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {invoices.length === 0 ? (
           <EmptyLedger />
+        ) : shown.length === 0 ? (
+          <p className="px-5 py-8 text-[14px] text-ink-soft md:px-6">Nothing here.</p>
         ) : (
-          <InvoiceTable rows={[...open, ...paid]} />
+          <InvoiceTable rows={shown} />
         )}
       </section>
 
@@ -341,7 +371,7 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
                   {inv.status === "paid"
                     ? "Settled"
                     : inv.days_overdue > 0
-                      ? `${inv.days_overdue} days late`
+                      ? `${inv.days_overdue} ${inv.days_overdue === 1 ? "day" : "days"} late`
                       : inv.days_to_due === 0
                         ? "Due today"
                         : `in ${inv.days_to_due} days`}
@@ -415,8 +445,8 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
                 </div>
                 <p className="mt-0.5 text-[13px] text-ink-soft">
                   {b.invoices} {b.invoices === 1 ? "invoice" : "invoices"}
-                  {b.max_days_overdue > 0 ? `, oldest ${b.max_days_overdue} days late` : ""}
-                  {b.score ? `. Pays on average ${b.score.avg_days_late} days late` : ""}
+                  {b.max_days_overdue > 0 ? `, oldest ${b.max_days_overdue} ${b.max_days_overdue === 1 ? "day" : "days"} late` : ""}
+                  {b.score ? `. Averages ${b.score.avg_days_late} days late, counting open invoices` : ""}
                   {b.score?.broken_promises ? `, ${b.score.broken_promises} broken promises` : ""}.
                 </p>
                 <BuyerActions id={b.buyer_id} name={b.buyer_name} overdue={b.max_days_overdue > 0}>
