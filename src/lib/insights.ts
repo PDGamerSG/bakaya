@@ -254,3 +254,52 @@ export function financingHint(inv: { total: number; status: string }, buyerName:
     note: "Referral only. Bakaya does not know the buyer's turnover or registration status.",
   };
 }
+
+export type AgeRow = { buyer_id: string; buyer_name: string; balance: number; due_date: string; invoice_date: string; status: string; total: number; paid_at: string | null };
+
+export const AGE_BUCKETS = [
+  { id: "not_due", label: "Not yet due", min: -Infinity, max: 0 },
+  { id: "d1_15", label: "1–15 days late", min: 1, max: 15 },
+  { id: "d16_45", label: "16–45 days late", min: 16, max: 45 },
+  { id: "d46_90", label: "46–90 days late", min: 46, max: 90 },
+  { id: "d90_plus", label: "Over 90 days late", min: 91, max: Infinity },
+] as const;
+
+/**
+ * Receivables ageing by days past the s.15 due date, overall and per buyer,
+ * plus the usual collection measures:
+ * - DSO: outstanding today ÷ invoiced in the last `window` days × `window`.
+ * - Average days to pay: invoice date to payment, over paid invoices.
+ * - On-time share: paid invoices settled by their statutory due date.
+ */
+export function ageing(rows: AgeRow[], today: string, window = 90) {
+  const bucketOf = (late: number) => AGE_BUCKETS.find((b) => late >= b.min && late <= b.max)!.id;
+  const empty = () => Object.fromEntries(AGE_BUCKETS.map((b) => [b.id, 0])) as Record<(typeof AGE_BUCKETS)[number]["id"], number>;
+  const overall = empty();
+  const byBuyer = new Map<string, { buyer_id: string; buyer_name: string; total: number; buckets: ReturnType<typeof empty> }>();
+  for (const r of rows) {
+    if (r.status === "paid" || r.balance <= 0) continue;
+    const b = bucketOf(daysBetween(r.due_date, today));
+    overall[b] += r.balance;
+    const cur = byBuyer.get(r.buyer_id) ?? { buyer_id: r.buyer_id, buyer_name: r.buyer_name, total: 0, buckets: empty() };
+    cur.buckets[b] += r.balance;
+    cur.total += r.balance;
+    byBuyer.set(r.buyer_id, cur);
+  }
+  const outstanding = Object.values(overall).reduce((s, v) => s + v, 0);
+  const since = addDays(today, -window);
+  const invoiced = rows.filter((r) => r.invoice_date > since && r.invoice_date <= today).reduce((s, r) => s + r.total, 0);
+  const paid = rows.filter((r) => r.status === "paid" && r.paid_at);
+  const daysToPay = paid.map((r) => Math.max(0, daysBetween(r.invoice_date, r.paid_at!)));
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  return {
+    as_of: today,
+    buckets: AGE_BUCKETS.map((b) => ({ id: b.id, label: b.label, amount: r2(overall[b.id]), share: outstanding ? r2(overall[b.id] / outstanding) : 0 })),
+    beyond_45_days: r2(overall.d46_90 + overall.d90_plus),
+    by_buyer: [...byBuyer.values()].sort((a, b) => b.total - a.total).map((x) => ({ ...x, total: r2(x.total), buckets: Object.fromEntries(Object.entries(x.buckets).map(([k, v]) => [k, r2(v)])) })),
+    dso_days: invoiced > 0 ? Math.round((outstanding / invoiced) * window) : null,
+    dso_window_days: window,
+    avg_days_to_pay: daysToPay.length ? Math.round(daysToPay.reduce((s, d) => s + d, 0) / daysToPay.length) : null,
+    on_time_share: paid.length ? r2(paid.filter((r) => r.paid_at! <= r.due_date).length / paid.length) : null,
+  };
+}

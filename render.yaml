@@ -19,7 +19,7 @@ services:
     runtime: node
     plan: free
     region: singapore
-    branch: release # stack tip until PRs merge into main; then switch to main
+    branch: main
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
     startCommand: pnpm start
     healthCheckPath: /api/health

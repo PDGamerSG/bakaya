@@ -9,8 +9,17 @@ type Run = (sql: string, params?: unknown[]) => Promise<unknown[]>;
  * Demo data. All businesses, buyers, numbers and UPI IDs are fictional.
  * Dates are relative to the real today, so the demo always looks current.
  */
-export async function seed(run: Run): Promise<void> {
+export const SANDBOX_TEMPLATES = ["biz_utkal", "biz_kalinga"] as const;
+export type SandboxTemplate = (typeof SANDBOX_TEMPLATES)[number];
+
+/**
+ * Seeds the demo businesses. With `only`, seeds just that template; with
+ * `suffix`, every business and buyer id gets `_<suffix>` so a visitor gets a
+ * private copy (a sandbox) that nobody else's clicks can change.
+ */
+export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: string } = {}): Promise<void> {
   const T = todayIso();
+  const sfx = opts.suffix ? `_${opts.suffix}` : "";
 
   const businesses = [
     {
@@ -47,10 +56,11 @@ export async function seed(run: Run): Promise<void> {
     },
   ];
   for (const b of businesses) {
+    if (opts.only && b.id !== opts.only) continue;
     await run(
-      `INSERT INTO businesses (id,name,owner_name,phone,email,address,city,state,udyam_no,category,nic_code,gstin,upi_id,language)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
-      [b.id, b.name, b.owner_name, b.phone, b.email, b.address, b.city, b.state, b.udyam_no, b.category, b.nic_code, b.gstin, b.upi_id, b.language],
+      `INSERT INTO businesses (id,name,owner_name,phone,email,address,city,state,udyam_no,category,nic_code,gstin,upi_id,language,sandbox_of)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+      [b.id + sfx, b.name, b.owner_name, b.phone, b.email, b.address, b.city, b.state, b.udyam_no, b.category, b.nic_code, b.gstin, b.upi_id, b.language, sfx ? b.id : null],
     );
   }
 
@@ -61,9 +71,10 @@ export async function seed(run: Run): Promise<void> {
     { id: "buy_steel", biz: "biz_kalinga", name: "Eastern Steel Structures", contact: "Vikram Singh", lang: "hi-IN", phone: "+91 90000 20001", gstin: "20AADCE3456E1Z7", address: "Adityapur, Jamshedpur, Jharkhand" },
   ];
   for (const b of buyers) {
+    if (opts.only && b.biz !== opts.only) continue;
     await run(
       `INSERT INTO buyers (id,business_id,name,contact_name,phone,gstin,address,language) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [b.id, b.biz, b.name, b.contact, b.phone, b.gstin, b.address, b.lang],
+      [b.id + sfx, b.biz + sfx, b.name, b.contact, b.phone, b.gstin, b.address, b.lang],
     );
   }
 
@@ -80,7 +91,10 @@ export async function seed(run: Run): Promise<void> {
   const buyerById = Object.fromEntries(buyers.map((b) => [b.id, b]));
 
   for (const inv of invoices) {
+    if (opts.only && inv.biz !== opts.only) continue;
     const invId = id("inv");
+    const bizId = inv.biz + sfx;
+    const buyerId = inv.buyer + sfx;
     const acceptance = addDays(T, inv.acc);
     const invoiceDate = acceptance;
     const agreed = inv.agreed === null ? null : addDays(acceptance, inv.agreed);
@@ -96,7 +110,7 @@ export async function seed(run: Run): Promise<void> {
     await run(
       `INSERT INTO invoices (id,business_id,buyer_id,number,items,subtotal,gst_rate,gst_amount,total,doc_type,invoice_date,acceptance_date,agreed_due_date,due_date,status,pay_token,source,language,paid_at,paid_amount,payments)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'tax_invoice',$10,$11,$12,$13,$14,$15,'seed',$16,$17,$18,$19)`,
-      [invId, inv.biz, inv.buyer, inv.n, JSON.stringify(items), subtotal, inv.gst, gstAmount, total, invoiceDate, acceptance, agreed, dueDate, inv.paid ? "paid" : "unpaid", payTok, biz.language, paidAt, inv.paid ? total : null, JSON.stringify(inv.paid ? [{ amount: total, date: paidAt, method: "upi_test" }] : [])],
+      [invId, bizId, buyerId, inv.n, JSON.stringify(items), subtotal, inv.gst, gstAmount, total, invoiceDate, acceptance, agreed, dueDate, inv.paid ? "paid" : "unpaid", payTok, biz.language, paidAt, inv.paid ? total : null, JSON.stringify(inv.paid ? [{ amount: total, date: paidAt, method: "upi_test" }] : [])],
     );
 
     const vars = { buyer: buyer.contact, supplier: biz.name, number: inv.n, amount: inr(total), due: dueDate, link: payLink(payTok) };
@@ -112,26 +126,26 @@ export async function seed(run: Run): Promise<void> {
       }
       await run(
         `INSERT INTO ladder_steps (id,business_id,invoice_id,stage,seq,trigger_date,status,done_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [id("step"), inv.biz, invId, step.stage, step.seq, step.trigger_date, status, status === "done" ? new Date(`${step.trigger_date}T10:00:00Z`).toISOString() : null],
+        [id("step"), bizId, invId, step.stage, step.seq, step.trigger_date, status, status === "done" ? new Date(`${step.trigger_date}T10:00:00Z`).toISOString() : null],
       );
       if (status === "done" && step.stage !== "voice_call") {
         const interest = step.stage === "firm_reminder" ? inr(statutoryInterest(total, dueDate, step.trigger_date).interest) : undefined;
         const body = templateMessage(step.stage as Stage, buyer.lang as Lang, { ...vars, interest });
         await run(
           `INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,created_at) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7)`,
-          [id("msg"), inv.biz, invId, step.stage, buyer.lang, body, new Date(`${step.trigger_date}T10:00:00Z`).toISOString()],
+          [id("msg"), bizId, invId, step.stage, buyer.lang, body, new Date(`${step.trigger_date}T10:00:00Z`).toISOString()],
         );
       }
     }
     await run(`INSERT INTO audit_log (business_id,invoice_id,actor,action,detail,created_at) VALUES ($1,$2,'system','invoice.created',$3,$4)`, [
-      inv.biz,
+      bizId,
       invId,
       JSON.stringify({ number: inv.n, total, source: "seed" }),
       new Date(`${invoiceDate}T09:00:00Z`).toISOString(),
     ]);
     if (inv.paid) {
       await run(`INSERT INTO audit_log (business_id,invoice_id,actor,action,detail,created_at) VALUES ($1,$2,'payment_webhook','invoice.paid',$3,$4)`, [
-        inv.biz,
+        bizId,
         invId,
         JSON.stringify({ amount: total, mode: "test" }),
         new Date(`${paidAt}T12:00:00Z`).toISOString(),

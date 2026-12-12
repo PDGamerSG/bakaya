@@ -76,7 +76,7 @@ export const TtsBody = z.object({
   invoice_id: z.string().nullish(),
 });
 
-export const PayBody = z.object({ amount: z.number().positive().optional() });
+export const PayBody = z.object({ amount: z.number().positive().optional(), accept_offer: z.boolean().optional() });
 
 export const OptInBody = z.object({ consent: z.boolean() });
 
@@ -85,3 +85,31 @@ export const StatementResponseBody = z.object({
   name: z.string().min(2).max(120),
   note: z.string().max(1000).nullish(),
 });
+
+export const AskBody = z.object({
+  question: z.string().min(2).max(500),
+  language: language.nullish(),
+  speak: z.boolean().default(false),
+  provider: voiceProvider.default("sarvam"),
+});
+
+export const disputeCategory = z.enum(["quality", "short_supply", "price_mismatch", "not_received", "duplicate_invoice", "other"]);
+
+export const BuyerDisputeBody = z.object({ category: disputeCategory, reason: z.string().min(5).max(1000) });
+
+export const OwnerDisputeBody = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("open"), category: disputeCategory.optional(), reason: z.string().min(2).max(1000) }),
+  z.object({ action: z.literal("resume"), note: z.string().max(1000).nullish() }),
+  z.object({ action: z.literal("withdrawn"), note: z.string().max(1000).nullish() }),
+  z.object({ action: z.literal("escalate"), note: z.string().max(1000).nullish() }),
+  z.object({ action: z.literal("credit_note"), amount: z.number().positive().max(1e10), note: z.string().max(1000).nullish() }),
+]);
+
+export const OfferBody = z.union([z.object({ option: z.enum(["fast", "middle"]) }), z.object({ action: z.literal("withdraw") })]);
+
+export const ImportBody = z.object({ csv: z.string().min(10).max(500_000), dry_run: z.boolean().default(true) });
+
+export const PortalPayBody = z.object({ invoices: z.array(z.string().max(40)).min(1).max(50).nullish() });
+export const PortalLinkBody = z.object({ rotate: z.boolean().default(false) });
+
+export const DemoStartBody = z.object({ template: z.enum(DEMO_BUSINESSES).default("biz_utkal") });

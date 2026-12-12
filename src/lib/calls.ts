@@ -1,4 +1,5 @@
 import "server-only";
+import { openDispute } from "./disputes";
 import { callTurn } from "./agent";
 import { one, q } from "./db";
 import { daysBetween, statutoryInterest, checkEligibility, invoiceInterest } from "./legal";
@@ -87,8 +88,7 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
     await q(`UPDATE invoices SET status = 'promised', promise_date = $3 WHERE id = $1 AND business_id = $2 AND status <> 'paid'`, [invoiceId, biz.id, turn.promise_date]);
     await audit(biz.id, invoiceId, "buyer", "promise_to_pay", { date: turn.promise_date, amount: turn.promise_amount, via: "voice_call" });
   } else if (turn.intent === "dispute") {
-    await q(`UPDATE invoices SET status = 'disputed' WHERE id = $1 AND business_id = $2 AND status <> 'paid'`, [invoiceId, biz.id]);
-    await audit(biz.id, invoiceId, "buyer", "dispute_raised", { reason: turn.dispute_reason, via: "voice_call" });
+    await openDispute(biz, invoiceId, { reason: turn.dispute_reason, channel: "voice_call" });
   } else if (turn.intent === "stop") {
     await q(`UPDATE invoices SET status = 'stopped' WHERE id = $1 AND business_id = $2 AND status <> 'paid'`, [invoiceId, biz.id]);
     await audit(biz.id, invoiceId, "buyer", "contact_stopped", { via: "voice_call" });

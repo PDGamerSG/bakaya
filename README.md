@@ -29,10 +29,16 @@ Using the law takes legal language, paperwork and an English web portal. A weave
    - +30 days: **MSME ODR filing packet**
    - **Deadline nudges** run on the buyer's clock instead: a week before day 45 (when s.43B(h) and MSME Form I start to bite), two weeks before the Form I filing date and the GST 180-day credit reversal, and three weeks before 31 March. Each is one short factual message, with amounts written by code, sent once.
    - The ladder runs by itself once a day: a scheduled GitHub Actions job calls `/api/cron/tick` with a GitHub OIDC token, which the server verifies against GitHub's keys. No shared secret is stored anywhere.
+   - **Ask Bakaya.** The owner asks by voice, in Odia, Hindi, Bengali or English: "Who owes me most?", "What is due this week?". Claude answers from read-only tools over the owner's own records and the answer is spoken back.
+   - **Bring your ledger.** Existing unpaid invoices import from a CSV or a Tally export. The importer previews each row's statutory due date and interest before anything is created, and each buyer gets one up-to-date reminder, not a backlog.
+   - **Buyer portal.** One private link per buyer shows every open invoice from the supplier, with interest so far, offers and disputes, and pays several invoices at once.
+   - **One message per buyer.** A buyer with several invoices due gets one combined message with the total, not a burst. After a gap, only the latest reminder per invoice goes out.
+   - **Disputes** pause the ladder. The buyer can raise one on the pay page, in a reply or on a call. The owner resumes, issues a credit note (which lowers the principal from the due date, so no interest on it), or escalates to ODR.
+   - **Settlement offers.** The owner can offer to waive some or all of the statutory interest if the buyer pays the principal by a date. The buyer accepts with one tap on the pay page. If the date passes, the offer lapses and the full claim stands.
 4. **Interest meter.** The statutory interest runs on the dashboard, with the formula and inputs shown.
 5. **Voice call.** The agent says it is automated, asks for a payment date, records a promise to pay or a dispute, and offers a human callback. STOP ends all contact.
 6. **Demand letter.** Claude Opus drafts a letter in the supplier's own name. It cites s.15, s.16, s.23 and the buyer's lost tax deduction under s.43B(h). Nothing is final until the owner approves it.
-7. **Filing packet.** Statement of claim, invoice table, interest computation, eligibility checks, documents list and the full message and call log, ready for the owner to file on the MSME ODR portal.
+7. **Filing packet.** Statement of claim, invoice table, interest computation, eligibility checks, documents list and the full message and call log, ready for the owner to file on the MSME ODR portal. The ODR application, the demand letter and the tax invoice (with the MSMED Act payment terms printed on it) all print to PDF.
 8. **Payment.** The buyer pays through the link. A signed webhook marks the invoice paid, stops the ladder, and the dashboard shows money recovered against the AI cost of recovering it.
 
 ## Architecture
@@ -105,6 +111,10 @@ Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 o
 - **ArgosX (Most Secure Build).** A product that handles money and legal claims must be secure. See below.
 
 ## Security
+
+- **Public evals** at [`/api/evals`](https://bakaya.pallabdas.me/api/evals): the legal engine's due-date, interest, part-payment, credit-note, eligibility and GSTIN cases, each against a value worked out by hand and shown with its arithmetic, plus the guards that keep model output away from money and law.
+
+- Each visitor who clicks "Try the demo" gets a private sandbox copy of the demo business, so judges never collide. A GitHub Actions job pings the free Render instance every 10 minutes so it does not cold-start during judging.
 
 - OpenAPI 3.1 at `/api/openapi`, generated from the request validators; a test fails if any route is missing from it.
 

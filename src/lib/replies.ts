@@ -4,9 +4,10 @@ import { q } from "./db";
 import { daysBetween, invoiceInterest } from "./legal";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, type Business } from "./repo";
 import { normLang } from "./templates";
-import { id, payLink } from "./util";
+import { appUrl, id, payLink } from "./util";
 export { isStartWord, isStopWord } from "./keywords";
 import { isStopWord } from "./keywords";
+import { openDispute } from "./disputes";
 
 /**
  * A buyer's reply on one invoice, from the simulator or real WhatsApp. The agent
@@ -48,7 +49,7 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
   } else if (intent === "promise_to_pay" && turn?.promise_date) {
     await q(`UPDATE invoices SET status = 'promised', promise_date = $3 WHERE id = $1 AND business_id = $2`, [inv.id, biz.id, turn.promise_date]);
   } else if (intent === "dispute") {
-    await q(`UPDATE invoices SET status = 'disputed' WHERE id = $1 AND business_id = $2`, [inv.id, biz.id]);
+    await openDispute(biz, inv.id, { reason: turn?.dispute_reason ?? text, channel });
   } else if (intent === "already_paid") {
     // Never trust a claim of payment: flag it for the owner to check the bank.
     await audit(biz.id, inv.id, "agent", "payment.claimed_by_buyer", { needs_owner_check: true });
@@ -61,7 +62,7 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
   if (turn?.intent === "document_request" || turn?.document_requested) {
     const doc = turn.document_requested ?? "invoice_copy";
     const answers: Record<string, string> = {
-      invoice_copy: `Invoice ${inv.number} (₹${inv.total.toLocaleString("en-IN")}): ${payLink(inv.pay_token)}`,
+      invoice_copy: `Invoice ${inv.number} (₹${inv.total.toLocaleString("en-IN")}): ${appUrl()}/api/pay/${inv.pay_token}/invoice. Pay: ${payLink(inv.pay_token)}`,
       gstin: `${biz.name} GSTIN: ${biz.gstin ?? "not registered (bill of supply)"}; Udyam: ${biz.udyam_no ?? "-"}`,
       bank_details: `UPI: ${biz.upi_id ?? "-"}. Pay link: ${payLink(inv.pay_token)}`,
       statement: `Statement of account will follow from ${biz.name}.`,

@@ -2,6 +2,10 @@
 
 All routes live under `/api`. Responses are JSON with `Cache-Control: no-store`. Errors look like `{ "error": "message" }`; validation errors add `issues: [{ path, message }]`.
 
+## Public evals
+
+**GET `/api/evals`** (public HTML; `?format=json` for data): hand-computed legal cases run live (`legal.passed / legal.total`), the guard list, dataset sizes and the extraction report when one exists. Link it from the landing page and the footer.
+
 ## Machine-readable spec
 
 **GET `/api/openapi`** returns an OpenAPI 3.1 document for every route. Request bodies are generated from the same zod schemas the server validates with (`src/lib/schemas.ts`), so they cannot drift. Response shapes stay in this file. Import it into Postman, Bruno or an OpenAPI client generator.
@@ -15,6 +19,12 @@ All routes live under `/api`. Responses are JSON with `Cache-Control: no-store`.
 - **Dates** are `YYYY-MM-DD` strings. Money is rupees as numbers. Format with `toLocaleString("en-IN")`.
 - **Demo clock.** Each business has `clock_offset_days`. `today` in responses is the shifted date. Show it on screen as simulated time.
 - **Slow calls.** Drafting a demand letter uses Claude Opus and can take 20–60 s. Calls that run the ladder (`?tick=1`, `/clock`, `/tick`) can take several seconds. Show progress.
+
+## One-click demo (use this for judges)
+
+- **POST `/api/demo/start`** (public) `{ template?: "biz_utkal" | "biz_kalinga" }` → 201 `{ ok, business_id, template, sandbox: true, expires_after_hours: 48 }` and the session cookie. Creates a private copy of the demo business for this visitor. Clock moves, payments and resets in it never affect anyone else. Make this the main "Try the demo" button on the landing page.
+- **POST `/api/demo/reset`** now resets only the signed-in business or sandbox (it used to wipe every demo account).
+- Sandboxes are dropped after 48 hours by the daily run. 503 if 500 sandboxes already exist; fall back to the shared demo accounts.
 
 ## Session and config
 
@@ -273,6 +283,81 @@ The invoice packet (`GET /api/invoices/:id/packet`) now also includes `odr_appli
 - Every outgoing message has a `delivery` field: `{ channel: "whatsapp", status: "sent" | "delivered" | "read" | "simulated" | "skipped" | "failed", reason?, message_id?, template?, at, status_at?, error? }`. Show it as a small status chip. Real sends move from `sent` to `delivered` and `read` as Meta reports them.
 - **Inbound WhatsApp** (server to server): `GET /api/webhooks/whatsapp` answers Meta's subscription check; `POST` takes Meta's signed events (`X-Hub-Signature-256`). A buyer's text reply runs through the same pipeline as `POST /api/invoices/:id/reply`, on the open invoice Bakaya wrote to last. `START` or `YES` opts the buyer in; `STOP` (also `बंद`, `ବନ୍ଦ`, `বন্ধ`) opts out. Voice notes and photos land in the timeline as a placeholder for the owner. Inbound messages show in `messages` with `direction: "in"`; the audit log records `reply.received` with `channel: "whatsapp"`.
 - `/api/config` adds `providers.whatsapp` and `whatsapp_policy`: `{ sender, category, templates, requires_opt_in, stop_withdraws_opt_in, note }`.
+
+## Disputes
+
+A dispute pauses the ladder (no reminders, calls or nudges) until the owner decides. s.16 interest keeps running by law.
+
+- Opened by the buyer on the pay page, by a buyer reply or call the agent classifies as a dispute, or by the owner.
+- **POST `/api/pay/:token/dispute`** (public) `{ category, reason }` → `{ ok, category, raised_on }`; 409 if paid or already disputed. `category`: `quality` | `short_supply` | `price_mismatch` | `not_received` | `duplicate_invoice` | `other`. Add a "Raise an issue" form on the pay page.
+- **POST `/api/invoices/:id/dispute`** 🔒 → invoice detail. Body by `action`:
+  - `{ action: "open", reason, category? }`: record a dispute the buyer raised by phone (category guessed from the reason when omitted).
+  - `{ action: "resume", note? }`: the claim does not hold; the ladder continues.
+  - `{ action: "credit_note", amount, note? }`: part of the claim holds. The amount is recorded as a credit note dated on the due date, so it lowers the principal and earns no interest; then the ladder resumes on the rest. Not counted as recovered cash.
+  - `{ action: "escalate", note? }`: no agreement; the ODR packet step becomes `ready`. Status stays `disputed`.
+  - `{ action: "withdrawn", note? }`: the buyer took it back.
+- `invoice.dispute`: `{ status: "open" | "resolved", category, reason, channel, raised_on, resolution?, resolved_on?, credit_amount?, note? }`. Invoices also carry `credited` next to `amount_paid`. Pay page `invoice` adds `credited` and `dispute` (status, category, raised_on, resolution).
+- Dashboard `kpis.disputes_open`. Ask Bakaya's `next_actions` lists open disputes.
+
+## Buyer portal (all invoices in one link)
+
+- **GET `/api/buyers/:id/portal`** 🔒 → `{ url, api, token }`. Created on first use, then stable. **POST** `{ rotate: true }` issues a new link and the old one stops working (404).
+- **GET `/api/portal/:token`** (public) → `{ supplier: { name, city, gstin, udyam_no, upi_id }, buyer: { name }, as_of, totals: { balance, overdue, interest_so_far, invoices }, invoices: [{ number, invoice_date, due_date, total, paid, credited, balance, days_late, interest_so_far, status, offer, dispute, pay_token, invoice_copy }], whatsapp_opted_in, note, mode }`. Only this buyer's open invoices with this supplier.
+- **POST `/api/portal/:token/pay`** (public) `{ invoices?: [number] }` → `{ ok, paid: [{ number, amount, reference }], total }`. Pays the chosen invoices (or all payable ones) in full through the signed test-payment path. Disputed invoices are skipped. For an offer or a part payment, use that invoice's `/pay/:pay_token` page.
+- Frontend route suggestion: `/portal/:token`. Combined reminders (one message, several invoices) now end with this link.
+
+## Printable documents
+
+Server-rendered HTML pages, A4 print styles, all database text escaped. Open them in a new tab; the browser's Print command saves a PDF.
+- **GET `/api/invoices/:id/print`** 🔒: tax invoice (or bill of supply) with CGST/SGST or IGST by state code, amount in words, and the MSMED Act payment terms (due date, s.15–16, s.23, Udyam number, UPI, pay link).
+- **GET `/api/pay/:token/invoice`** (public): the buyer's copy of the same invoice. The agent now sends this link when a buyer asks for an invoice copy.
+- **GET `/api/invoices/:id/letter/print`** 🔒: the latest demand letter on the supplier's letterhead; a DRAFT watermark until the owner approves it. 404 if none drafted.
+- **GET `/api/buyers/:id/odr-application/print`** 🔒: the ODR application, items a–h, with the amount-due table, the claim in words, the undertaking and the pre-MSEFC timeline.
+
+## Bulk import from a spreadsheet or Tally
+
+- **GET `/api/invoices/import`** 🔒 → a CSV template (download).
+- **POST `/api/invoices/import`** 🔒 `{ csv, dry_run?: true }`.
+  - Dry run (the default) → `{ as_of, columns, summary: { invoices, duplicates, fully_paid_skipped, new_buyers, outstanding, overdue, interest_accrued }, rows: [{ line, number, buyer, buyer_status: "existing" | "new", duplicate, invoice_date, acceptance_date, due_date, total, balance, days_overdue, interest, … }], errors: [{ line, errors: [string] }] }`. Show it as a review table before importing.
+  - `dry_run: false` → `{ imported, as_of, summary, errors, ran }`; 422 with `errors` if any row is invalid (nothing is written).
+- Columns are matched by name, including Tally names: invoice number (Voucher No), buyer (Party Name), phone, GSTIN, language, invoice date (Voucher Date), acceptance/delivery date, due date or credit days, amount (Taxable Value) or total (GST-inclusive), GST %, description (Particulars), amount paid (Received). Dates are DD/MM/YYYY or YYYY-MM-DD; amounts may carry ₹, commas or `/-`. Up to 500 rows.
+- Buyers are matched by GSTIN, then by name; others are created. Invoice numbers already on file and fully paid rows are skipped, so the same file can be run twice.
+- Amounts already received are recorded on the due date (no interest on them) and are not counted in `recovered`. Each imported invoice joins the ladder where it stands today: the invoice-sent step and older reminders are skipped, only the latest reminder due goes out (one per buyer), and calls, letters and ODR steps that are due become `ready` for the owner. Invoices have `source: "import"`.
+
+## Ageing and collection measures
+
+Dashboard `ageing`: `{ as_of, buckets: [{ id, label, amount, share }], beyond_45_days, by_buyer: [{ buyer_id, buyer_name, total, buckets: { not_due, d1_15, d16_45, d46_90, d90_plus } }], dso_days, dso_window_days, avg_days_to_pay, on_time_share }`.
+- Buckets count days past the s.15 due date: `not_due`, `d1_15`, `d16_45`, `d46_90`, `d90_plus`. `beyond_45_days` is the money the buyer's tax deduction and Form I reporting depend on.
+- `dso_days` = outstanding ÷ invoiced in the last 90 days × 90 (null with no recent sales). `avg_days_to_pay` = invoice date to payment over paid invoices. `on_time_share` = share of paid invoices settled by the due date (0–1).
+- Draw the buckets as one stacked bar and the per-buyer rows as a small table. Ask Bakaya has a matching `receivables_ageing` tool.
+
+## One message per buyer
+
+Runs that cover every invoice (`/clock`, `/dashboard?tick=1`, the daily cron) collect due reminders first, then send:
+- If one invoice has several reminder steps due at once (after a gap), only the latest goes out. The earlier steps are marked `done` with `payload.superseded_by`.
+- If a buyer has reminders due on several invoices, they get **one** message listing each invoice, its balance, due date, days late and pay link, plus the total. That message row appears in each invoice's timeline, and every row's `delivery` has the same `combined` group id plus `invoices` (the count). The steps' `payload.combined` holds the same id. Show "sent with N other invoices" when `delivery.combined` is set.
+- Single-invoice runs (`/invoices/:id/tick`) apply the same rule to that invoice.
+
+## Settlement offers
+
+The invoice detail already has `settlement.options` (`fast`: principal within 7 days; `middle`: principal plus half the interest within 15 days; `full`). The owner can now send one as an offer.
+
+- **POST `/api/invoices/:id/offer`** 🔒 `{ option: "fast" | "middle" }` or `{ action: "withdraw" }` → invoice detail. Overdue, undisputed invoices only (409 otherwise). Sends the buyer a fixed message in their language (message `stage: "settlement_offer"`), delivered like other reminders.
+- `invoice.offer`: `{ option, principal, interest_included, interest_waived, amount, pay_by, made_on, status: "open" | "accepted" | "expired" | "withdrawn", closed_on? }`.
+- While the offer is open, the firm reminder, call, demand letter, ODR step and deadline nudges wait. If `pay_by` passes unpaid, the tick marks it `expired` (`ran` includes `offer_expired`) and the full claim with interest stands.
+- Pay page: `invoice.offer` is `{ amount, pay_by, interest_waived }` while open. Show it as the main button. **POST `/api/pay/:token`** `{ accept_offer: true }` pays exactly the offer amount → `{ ok, amount, full: true, settlement: true, interest_waived }`; 409 if the offer lapsed.
+- After acceptance the invoice is `paid` and `invoice.interest_settled` is `{ received, waived, on, option }`. Dashboard `kpis.recovered` includes interest received; `kpis.interest_waived` totals what was given up.
+- Test-mode pay path only; a Razorpay link for an offer amount is a later step.
+
+## Ask Bakaya (owner voice questions)
+
+**POST `/api/ask`** 🔒. JSON `{ question, language?, speak?: boolean, provider?: "sarvam" | "gnani" }`, or multipart with `audio` (a spoken question, same limits as intake), optional `question`, `language`, `speak=true`.
+→ `{ question, heard: { transcript, language } | null, answer, language, source: "claude" | "template", tool_calls: [{ name, input }], today, audio: { audioBase64, mime, provider } | null }`.
+
+- Claude Sonnet answers from five read-only tools over this business's data: `business_summary`, `list_invoices`, `buyer_profile`, `cash_forecast`, `next_actions`. It cannot send, call or change anything; it points the owner to the right screen instead.
+- Answer language: `language` if given, else the script of the question (Odia, Bengali, Devanagari), else the language the owner used, falling back to the business language. At most three short sentences, meant to be spoken.
+- Without a model key, `source` is `template`: the standard summary (outstanding, overdue, top buyer, actions waiting) in the owner's language.
+- Show `tool_calls` as small "looked at…" chips under the answer so the owner sees where the numbers came from. Put a mic button on the dashboard; play `audio` when present.
 
 ## Daily autonomous tick (server to server)
 

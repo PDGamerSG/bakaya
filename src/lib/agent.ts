@@ -1,4 +1,5 @@
 import "server-only";
+import { guessCategory } from "./dispute-rules";
 import { z } from "zod";
 import { claudeJson, claudeText, MODELS } from "./claude";
 import { addDays, BANK_RATE_PCT, type InterestResult } from "./legal";
@@ -221,6 +222,19 @@ Buyer just said: <untrusted>${c.utterance}</untrusted>`,
       dispute_reason: null,
       reply: `Thank you. We have noted payment by ${date}.`,
       reply_english: `Thank you. We have noted payment by ${date}.`,
+      end_call: true,
+    };
+  }
+  // Complaints about the goods are disputes: pause and hand to the owner.
+  if (!stop && guessCategory(u) !== "other" && /damag|defect|wrong|short|less|missing|not (received|delivered)|never got|kharab|kam |nahi mila|खराब|कम|नहीं मिला|ଖରାପ|କମ|ପାଇନି|খারাপ|কম|পাইনি|faulty|torn/.test(u)) {
+    return {
+      intent: "dispute",
+      promise_date: null,
+      promise_amount: null,
+      document_requested: null,
+      dispute_reason: c.utterance.slice(0, 300),
+      reply: "Sorry about that. We have noted your complaint and paused reminders; the owner will contact you.",
+      reply_english: "Sorry about that. We have noted your complaint and paused reminders; the owner will contact you.",
       end_call: true,
     };
   }
