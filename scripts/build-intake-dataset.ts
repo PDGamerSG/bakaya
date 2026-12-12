@@ -11,11 +11,11 @@
  * Output: data/intake/train.jsonl and data/intake/test.jsonl (80/20 split by a
  * seeded shuffle). Deterministic: the same seed gives the same files.
  *
- *   pnpm tsx scripts/build-intake-dataset.ts [count=400] [seed=2026]
+ *   pnpm tsx scripts/build-intake-dataset.ts [count=1250] [seed=2026]
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const COUNT = Number(process.argv[2] ?? 400);
+const COUNT = Number(process.argv[2] ?? 1250);
 let seed = Number(process.argv[3] ?? 2026);
 const rnd = () => {
   seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -176,6 +176,14 @@ writeFileSync(
   records
     .slice(0, cut)
     .map((r) => JSON.stringify({ messages: [{ role: "system", content: SYSTEM }, { role: "user", content: `Today is ${r.today}.\n${r.utterance}` }, { role: "assistant", content: JSON.stringify(r.target) }] }))
+    .join("\n") + "\n",
+);
+// Adaption: one "chat" column per row (column_mapping: { chat: "chat" }).
+writeFileSync(
+  "data/intake/train.adaption.jsonl",
+  records
+    .slice(0, cut)
+    .map((r) => JSON.stringify({ chat: [{ role: "system", content: SYSTEM }, { role: "user", content: `Today is ${r.today}.\n${r.utterance}` }, { role: "assistant", content: JSON.stringify(r.target) }] }))
     .join("\n") + "\n",
 );
 console.log(`wrote ${cut} train, ${records.length - cut} test records to data/intake/`);

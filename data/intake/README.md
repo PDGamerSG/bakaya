@@ -6,11 +6,13 @@ Spoken-style descriptions of a sale by a small Indian supplier, paired with the 
 
 | File | Records | Use |
 |---|---|---|
-| `train.jsonl` | 320 | Training records with targets |
-| `test.jsonl` | 80 | Held-out evaluation set. Never train on it |
-| `train.chat.jsonl` | 320 | Same training records in chat format (`system`, `user`, `assistant` JSON) for fine-tuning platforms |
+| `train.jsonl` | 1,000 | Training records with targets |
+| `test.jsonl` | 250 | Held-out evaluation set. Never train on it |
+| `train.chat.jsonl` | 1,000 | Same training records in chat format (`system`, `user`, `assistant` JSON) for fine-tuning platforms |
 
-Regenerate with `pnpm dataset [count] [seed]`. Output is deterministic for a given seed (default 400 records, seed 2026).
+| `train.adaption.jsonl` | 1,000 | Same training records with a single `chat` column, for Adaption (`column_mapping: { chat: "chat" }`) |
+
+Regenerate with `pnpm dataset [count] [seed]`. Output is deterministic for a given seed (default 1,250 records, seed 2026). AutoScientist instruction runs need at least 1,000 rows, which the training split meets.
 
 ## Coverage
 
@@ -43,6 +45,21 @@ Each record varies the buyer, one or two line items (eight product families acro
   }
 }
 ```
+
+## Adaption pipeline
+
+`scripts/adaption.ts` drives the Adaption API (`https://api.prod.adaptionlabs.ai/api/v1`, Bearer `ADAPTION_API_KEY`):
+
+```bash
+pnpm adaption upload                      # initiate → PUT → complete; prints dataset_id
+pnpm adaption adapt <dataset_id> --estimate
+pnpm adaption adapt <dataset_id>          # dedupe + prompt rephrase
+pnpm adaption models
+pnpm adaption train <dataset_id> [model]  # AutoScientist instruction fine-tune
+pnpm adaption run <run_id>
+```
+
+Run ids are appended to `data/intake/adaption-runs.json`. A trained model downloads as a LoRA checkpoint (`GET /autoscientist/{id}/download`). Adaption's docs show no hosted inference for it, so the comparison with Claude runs offline with the eval harness.
 
 ## Evaluation
 
