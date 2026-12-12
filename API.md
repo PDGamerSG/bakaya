@@ -269,7 +269,8 @@ The invoice packet (`GET /api/invoices/:id/packet`) now also includes `odr_appli
 ## WhatsApp delivery and opt-in
 
 - **POST `/api/pay/:token/opt-in`** (public) `{ consent: boolean }` → `{ ok, consent, supplier }`. Add a checkbox on the buyer pay page: "Send me payment reminders from {supplier} on WhatsApp". STOP replies withdraw consent.
-- Every outgoing message has a `delivery` field: `{ channel: "whatsapp", status: "sent" | "simulated" | "skipped" | "failed", reason?, message_id?, template?, at }`. Show it as a small status chip.
+- Every outgoing message has a `delivery` field: `{ channel: "whatsapp", status: "sent" | "delivered" | "read" | "simulated" | "skipped" | "failed", reason?, message_id?, template?, at, status_at?, error? }`. Show it as a small status chip. Real sends move from `sent` to `delivered` and `read` as Meta reports them.
+- **Inbound WhatsApp** (server to server): `GET /api/webhooks/whatsapp` answers Meta's subscription check; `POST` takes Meta's signed events (`X-Hub-Signature-256`). A buyer's text reply runs through the same pipeline as `POST /api/invoices/:id/reply`, on the open invoice Bakaya wrote to last. `START` or `YES` opts the buyer in; `STOP` (also `बंद`, `ବନ୍ଦ`, `বন্ধ`) opts out. Voice notes and photos land in the timeline as a placeholder for the owner. Inbound messages show in `messages` with `direction: "in"`; the audit log records `reply.received` with `channel: "whatsapp"`.
 - `/api/config` adds `providers.whatsapp` and `whatsapp_policy`: `{ sender, category, templates, requires_opt_in, stop_withdraws_opt_in, note }`.
 
 ## Daily autonomous tick (server to server)

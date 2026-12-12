@@ -68,6 +68,8 @@ export const OPERATIONS: Op[] = [
   // Server to server
   { method: "post", path: "/api/webhooks/payment", tag: "Webhooks", summary: "Signed test payment event (X-Bakaya-Signature)", auth: "webhook" },
   { method: "post", path: "/api/webhooks/razorpay", tag: "Webhooks", summary: "Razorpay payment link events (X-Razorpay-Signature)", auth: "webhook" },
+  { method: "get", path: "/api/webhooks/whatsapp", tag: "Webhooks", summary: "Meta subscription check (hub.verify_token, hub.challenge)", auth: "public", query: { "hub.mode": "subscribe", "hub.verify_token": "WHATSAPP_VERIFY_TOKEN", "hub.challenge": "Echoed back" } },
+  { method: "post", path: "/api/webhooks/whatsapp", tag: "Webhooks", summary: "Inbound WhatsApp replies and delivery statuses (X-Hub-Signature-256)", auth: "webhook" },
   { method: "post", path: "/api/cron/tick", tag: "Webhooks", summary: "Daily ladder run for every business (GitHub OIDC bearer)", auth: "oidc" },
 ];
 
