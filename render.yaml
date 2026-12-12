@@ -85,6 +85,6 @@ services:
       - key: RBI_BANK_RATE_PCT
         value: "6.25"
       - key: RBI_BANK_RATE_AS_OF
-        value: "2026-12-01"
+        value: "2026-12-04"
       - key: USD_INR
         value: "85"

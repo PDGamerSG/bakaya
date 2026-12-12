@@ -1,22 +1,19 @@
 /**
  * Buyer-side leverage and scoring. Pure functions over invoice data.
  *
- * The statutory interest is what the buyer owes the supplier. These are the
- * costs a late buyer also carries with the tax and corporate regulators:
- * - Income-tax Act s.43B(h): an amount owed to a micro or small enterprise is
- *   deductible only in the year it is actually paid, if it stays unpaid beyond
- *   the MSMED Act s.15 time limit.
- * - MSMED Act s.23: the s.16 interest is never deductible.
- * - CGST Rules, rule 37: input tax credit must be reversed (with interest) if the
- *   supplier is not paid within 180 days of the invoice date.
- * - MSME Form I (Companies Act notification): a company buyer files a
- *   half-yearly return naming each MSME supplier owed beyond 45 days, with the
- *   reason for delay (due 30 Apr and 31 Oct).
- * Figures are estimates for negotiation, not tax advice.
+ * Regulatory consequences are conditional. A buyer name is only a hint.
+ * 2019 Order para 3: "Every specified company shall file a return" by
+ * "31st October ... and by 30th April" (ordinary filing calendar).
+ * https://indiacode.gov.in/server/api/core/bitstreams/e3552d97-8223-4835-8456-fc64f3e5b5b0/content
+ * MCA MSME Form I kit §1.1: "exceed 45 days from the date of acceptance
+ * or the date of deemed acceptance". The form also asks for late payments.
+ * https://www.mca.gov.in/content/dam/mca-aem-forms/instructionkits/Instruction%20Kit_MSME%20Form%20I.pdf
+ * https://www.mca.gov.in/content/mca/global/en/mca/e-filing/complianceServices/MSME.html
  */
 import { addDays, daysBetween, round2, settlement, type Payment } from "./legal";
+import { deductionNote, taxReference } from "./legal-wording";
 
-export const CORPORATE_TAX_RATE = Number(process.env.BUYER_TAX_RATE ?? 0.2517); // s.115BAA effective rate
+export const CORPORATE_TAX_RATE = Number(process.env.BUYER_TAX_RATE ?? 0.2517); // illustration only
 
 type Inv = {
   subtotal: number;
@@ -50,13 +47,13 @@ export function formIPeriod(iso: string): { period: string; ends: string; filing
 }
 
 /**
- * The Form I return that will name an invoice whose 45 days run out on `day45`.
+ * First possible Form I period for a delay beyond day 45.
  * A half-year that already ended with the dues past 45 days, and whose return
- * is not yet due, comes first; otherwise the half-year in which day 45 falls
+ * is not yet due, comes first; otherwise the half-year in which day 46 falls
  * (or today, if later).
  */
 export function formIFiling(day45: string, today: string): { period: string; ends: string; filing_due: string } {
-  const cur = formIPeriod(today > day45 ? today : day45);
+  const cur = formIPeriod(today > day45 ? today : addDays(day45, 1));
   const curStart = cur.ends.endsWith("09-30") ? `${cur.ends.slice(0, 4)}-04-01` : `${Number(cur.ends.slice(0, 4)) - 1}-10-01`;
   const prev = formIPeriod(addDays(curStart, -1));
   if (day45 < prev.ends && today <= prev.filing_due) return prev;
@@ -89,18 +86,19 @@ export function buyerCost(inv: Inv, buyerName: string, today: string, supplierEl
     basis: `${interest.annualRatePct}% p.a. compounded monthly from ${addDays(inv.due_date, 1)}`,
   });
 
-  // s.43B(h)
+  // Keep the legacy item ID for saved clients and reminder history.
   const fy = fyEnd(today);
-  const disallow = round2(inv.subtotal * unpaidShare);
+  const unpaidValue = round2(inv.subtotal * unpaidShare);
+  const taxEstimate = supplierEligible && open && unpaidValue > 0;
   items.push({
     id: "s43bh",
-    label: `Expense not deductible for the year ending ${fy} unless paid by then (Income-tax s.43B(h))`,
-    amount: supplierEligible ? Math.round(disallow * CORPORATE_TAX_RATE * 100) / 100 : null,
+    label: deductionNote(today),
+    amount: taxEstimate ? Math.round(unpaidValue * CORPORATE_TAX_RATE * 100) / 100 : null,
     date: fy,
-    status: !supplierEligible ? "not_applicable" : overdue ? "now" : "upcoming",
-    basis: supplierEligible
-      ? `Extra tax ≈ ${Math.round(CORPORATE_TAX_RATE * 10000) / 100}% of ₹${disallow.toLocaleString("en-IN")} (taxable value) if still unpaid on ${fy}`
-      : "Applies only when the supplier is a registered micro or small enterprise",
+    status: !taxEstimate ? "not_applicable" : overdue ? "now" : "upcoming",
+    basis: taxEstimate
+      ? `Illustrative tax timing effect at ${Math.round(CORPORATE_TAX_RATE * 10000) / 100}% of ₹${unpaidValue.toLocaleString("en-IN")} (unpaid share before GST, allocated proportionally). Check the year ending ${fy}.`
+      : "No estimate for a closed invoice or an unconfirmed supplier.",
   });
 
   // GST rule 37
@@ -120,22 +118,21 @@ export function buyerCost(inv: Inv, buyerName: string, today: string, supplierEl
   const f = formIFiling(day45, today);
   items.push({
     id: "msme_form_1",
-    label: `Company must name this delay in MSME Form I for ${f.period} (due ${f.filing_due})`,
+    label: `Check MSME-1 for ${f.period} if the buyer is a specified company (usual filing date ${f.filing_due})`,
     amount: null,
     date: f.filing_due,
     status: !company || !supplierEligible ? "not_applicable" : open && today > day45 ? "now" : "upcoming",
-    basis: company ? "Half-yearly return to MCA listing MSME dues beyond 45 days and the reason for delay" : "Applies to company buyers only",
+    basis: company ? "Check dues beyond 45 days from acceptance or deemed acceptance. Company status inferred from name only." : "No company identified by name. Verify filing duties separately.",
   });
 
   const live = items.filter((i) => i.status === "now");
-  const money = live.reduce((s, i) => s + (i.amount ?? 0), 0);
   return {
     applies: open && live.length > 0,
     items,
-    headline: live.length
-      ? `Staying unpaid already costs the buyer about ₹${Math.round(money).toLocaleString("en-IN")}${live.some((i) => i.id === "msme_form_1") ? " and a disclosure in MSME Form I" : ""}.`
-      : `Paying by ${inv.due_date} avoids every cost below.`,
-    note: "Estimates for negotiation, not tax advice. The 43B(h) figure assumes the buyer pays tax at the new-regime corporate rate.",
+    headline: overdue
+      ? `Estimated s.16 interest is ₹${interest.interest.toLocaleString("en-IN")}. Check tax timing and reporting separately.`
+      : "Check the payment deadline and any separate reporting duties.",
+    note: "Estimates only. Buyer books, turnover and tax regime are unverified. Presumptive income may allow no separate purchase deduction.",
   };
 }
 
@@ -146,13 +143,13 @@ export function buyerDeadlines(inv: Inv, buyerName: string, today: string) {
   const day45 = addDays(inv.acceptance_date, 45);
   const list: { id: DeadlineId; date: string; label: string }[] = [
     { id: "due", date: inv.due_date, label: "Statutory due date (s.15); interest starts the next day" },
-    { id: "day45", date: day45, label: "45 days from acceptance; 43B(h) and MSME Form I exposure starts" },
-    { id: "fy_end", date: fyEnd(today), label: "Financial year end; 43B(h) deduction lost for the year if unpaid" },
+    { id: "day45", date: day45, label: "45 days from acceptance or deemed acceptance. The s.15 deadline may be earlier." },
+    { id: "fy_end", date: fyEnd(today), label: `Year end. Check whether late payment defers the deduction to the year of actual payment (${taxReference(today)}).` },
     { id: "gst_180", date: addDays(inv.invoice_date, 180), label: "180 days from invoice; GST input credit must be reversed" },
   ];
   if (isCompany(buyerName)) {
     const f = formIFiling(day45, today);
-    list.push({ id: "form_i", date: f.filing_due, label: `MSME Form I filing for ${f.period}` });
+    list.push({ id: "form_i", date: f.filing_due, label: `Check MSME-1 filing for ${f.period} if a specified company` });
   }
   return list
     .filter((d) => inv.status !== "paid" && d.date >= today)

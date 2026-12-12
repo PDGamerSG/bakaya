@@ -219,7 +219,7 @@ export async function getInvoice(businessId: string, invoiceId: string) {
   return one<Invoice>(`SELECT * FROM invoices WHERE business_id = $1 AND id = $2`, [businessId, invoiceId]);
 }
 
-export async function invoiceDetail(biz: Business, invoiceId: string) {
+export async function invoiceDetail(biz: Business, invoiceId: string, approvedOnly = false) {
   const inv = await getInvoice(biz.id, invoiceId);
   if (!inv) return null;
   const today = businessToday(biz);
@@ -228,12 +228,12 @@ export async function invoiceDetail(biz: Business, invoiceId: string) {
     q<Step>(`SELECT * FROM ladder_steps WHERE business_id = $1 AND invoice_id = $2 ORDER BY seq`, [biz.id, inv.id]),
     q(`SELECT * FROM messages WHERE business_id = $1 AND invoice_id = $2 ORDER BY created_at`, [biz.id, inv.id]),
     q(`SELECT * FROM calls WHERE business_id = $1 AND invoice_id = $2 ORDER BY created_at`, [biz.id, inv.id]),
-    q(`SELECT * FROM letters WHERE business_id = $1 AND invoice_id = $2 ORDER BY created_at DESC`, [biz.id, inv.id]),
+    q<{ id: string; status: string; approved_at: Date | null }>(`SELECT * FROM letters WHERE business_id = $1 AND invoice_id = $2 AND (NOT $3::boolean OR status = 'approved') ORDER BY CASE WHEN $3 THEN approved_at END DESC NULLS LAST, created_at DESC LIMIT 1`, [biz.id, inv.id, approvedOnly]),
     q<{ feature: string; provider: string; model: string; input_tokens: number; output_tokens: number; audio_seconds: number; chars: number; cost_usd: number; via_gateway: string; receipt: unknown; created_at: string }>(
       `SELECT feature,provider,model,input_tokens,output_tokens,audio_seconds,chars,cost_usd,via_gateway,receipt,created_at FROM ai_events WHERE business_id = $1 AND invoice_id = $2 ORDER BY created_at`,
       [biz.id, inv.id],
     ),
-    q(`SELECT * FROM audit_log WHERE business_id = $1 AND invoice_id = $2 ORDER BY id`, [biz.id, inv.id]),
+    q<{ action: string; detail: unknown; created_at: Date }>(`SELECT * FROM audit_log WHERE business_id = $1 AND invoice_id = $2 ORDER BY id`, [biz.id, inv.id]),
   ]);
   const interestAsOf = inv.status === "paid" && inv.paid_at ? inv.paid_at : today;
   const account = settlement(inv, interestAsOf);
@@ -417,7 +417,9 @@ async function sendLadderMessage(biz: Business, inv: Invoice, buyer: Buyer, step
   const account = settlement(inv, today);
   const vars = { ...collectionVars(inv, account, buyer.contact_name || buyer.name, biz.name), link: payLink(inv.pay_token) };
   const cost = step.stage === "firm_reminder" ? buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible) : null;
-  const leverage = cost?.applies ? `Note: ${cost.headline} (MSMED Act s.16/s.23, Income-tax s.43B(h)${cost.items.some((i) => i.id === "msme_form_1" && i.status !== "not_applicable") ? ", MSME Form I" : ""}).` : null;
+  const leverage = cost?.applies
+    ? [cost.headline, ...cost.items.filter((i) => i.status === "now" && (i.id === "s43bh" || i.id === "msme_form_1")).map((i) => i.label)].join(" ")
+    : null;
   const draft = await draftReminder(
     { businessId: biz.id, invoiceId: inv.id },
     { stage: step.stage, lang: normLang(buyer.language), vars, previous: prev.map((p) => p.body), leverage },
@@ -438,7 +440,7 @@ async function sendLadderMessage(biz: Business, inv: Invoice, buyer: Buyer, step
   if (step.stage !== "invoice_sent") {
     const paidRows = await q<{ due_date: string; paid_at: string | null }>(`SELECT due_date, paid_at FROM invoices WHERE business_id = $1 AND status = 'paid'`, [biz.id]);
     const tax = buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible).items.find((i) => i.id === "s43bh");
-    const extra = variantLine(variant, normLang(buyer.language) as Lang, { owner: biz.owner_name ?? biz.name, supplier: biz.name, normDays: normDays(paidRows), taxCost: tax && tax.status !== "not_applicable" ? tax.amount : null });
+    const extra = variantLine(variant, normLang(buyer.language) as Lang, { owner: biz.owner_name ?? biz.name, supplier: biz.name, normDays: normDays(paidRows), today, taxCost: tax?.status === "now" ? tax.amount : null });
     if (extra) {
       body = `${body}\n${extra.line}`;
       english = english ? `${english}\n${extra.english}` : english;
