@@ -32,7 +32,14 @@ export default function LoginPage() {
   const open = async (id: string) => {
     setOpening(id);
     try {
-      await api("/api/session", { body: { business_id: id } });
+      // Each visitor gets a private copy of the ledger, so nobody else's clicks change it.
+      // If the demo is busy (503), fall back to the shared account.
+      try {
+        await api("/api/demo/start", { body: { template: id } });
+      } catch (e) {
+        if ((e as Error & { status?: number }).status !== 503) throw e;
+        await api("/api/session", { body: { business_id: id } });
+      }
       router.push("/app");
     } catch (e) {
       toast.error((e as Error).message);
@@ -50,8 +57,8 @@ export default function LoginPage() {
           Pick a ledger to open.
         </h1>
         <p className="mt-4 max-w-[32rem] text-[17px] leading-[1.6] text-ink-soft">
-          Two demo businesses from Cuttack district, with buyers who are late. Everything you do here runs on a demo
-          clock and test payments.
+          Two demo businesses from Cuttack district, with buyers who are late. You get your own private copy: move
+          the demo clock, take payments and reset it without affecting anyone else. Payments are in test mode.
         </p>
 
         <div className="mt-12 grid gap-6 md:grid-cols-2">
