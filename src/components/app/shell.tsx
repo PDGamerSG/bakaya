@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Activity, BookOpen, CalendarClock, FlaskConical, Inbox, LogOut, Mic, Plus, RotateCcw, Users } from "lucide-react";
+import { Activity, BarChart3, BookOpen, CalendarClock, FlaskConical, Inbox, LogOut, Mic, Plus, RotateCcw, Users } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { AwaySheet, type ClockMove } from "./away-sheet";
@@ -80,6 +80,7 @@ const NAV = [
   { href: "/app/buyers", label: "Buyers", icon: Users },
   { href: "/app/activity", label: "Activity", icon: Activity },
   { href: "/app/inbox", label: "Inbox", icon: Inbox },
+  { href: "/app/reports", label: "Reports", icon: BarChart3 },
   { href: "/lab", label: "Guard lab", icon: FlaskConical },
 ];
 
