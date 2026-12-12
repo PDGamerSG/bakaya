@@ -228,3 +228,29 @@ The ODR packet now includes `annexures.balance_confirmations`, `settlement_offer
 ## Second opinion (Featherless)
 
 `POST /api/intake/extract` adds `second_opinion`: `{ model, agreement: 0-100, badge: "high" | "check" | "low", mismatches: [field] } | null`. An open model on Featherless re-extracts the same transcript; the result is `null` unless `FEATHERLESS_API_KEY` is set. Show the badge next to the draft and highlight the fields in `mismatches`. It never changes the draft. `/api/config` reports `providers.featherless`.
+
+## ODR application (one per buyer)
+
+**GET `/api/buyers/:id/odr-application`** 🔒 builds one application covering every overdue unpaid invoice to that buyer. The portal allows several invoices in one application. It follows the ODR Scheme Guidelines §12.1.4 indicative list:
+
+```jsonc
+{
+  "portal", "filing_channel", "prepared_on", "eligible", "eligibility", "blockers": [string],
+  "application": {
+    "a_seller": { name, proprietor, udyam_registration_no, enterprise_category, nic_code, gstin, email, mobile, address, legal_representative, note },
+    "b_buyers": [{ name, contact_person, email, mobile, gstin, address }],
+    "c_undertaking_buyer_details": string,
+    "d_brief_facts": [string],
+    "d_supporting_documents": [{ document, status }],
+    "e_payments_received": [{ invoice_no, date, amount, mode }],
+    "f_amount_due": { invoices: [{ invoice_no, invoice_date, acceptance_date, due_date, invoice_amount, amount_received, due_amount, due_interest, total_claim, interest_basis }], totals: { … } },
+    "g_signature_and_id": { signatory, id_proof, place, date },
+    "h_representative": { applicable, needs },
+    "no_other_proceedings_undertaking": string
+  },
+  "timeline": { pre_msefc: { steps: [{ step, by, extendable_to? }], advice }, msefc: { steps } },
+  "disclaimer"
+}
+```
+
+The invoice packet (`GET /api/invoices/:id/packet`) now also includes `odr_application` for that single invoice. Render it as a form-style page with sections a–h so the owner can copy fields into the portal.
