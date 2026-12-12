@@ -133,3 +133,5 @@ export const OdrCaseBody = z.object({
   award_amount: z.number().positive().max(1e11).nullish(),
   challenged_on: optDate,
 });
+
+export const LabRunBody = z.object({ ids: z.array(z.string().max(40)).min(1).max(20).nullish() });

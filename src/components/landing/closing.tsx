@@ -53,6 +53,12 @@ export function Closing() {
       <footer className="border-t border-white/15">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-5 py-8 text-[13px] text-[#fbf6f2]/70 md:flex-row md:items-center md:justify-between md:px-8">
           <Logo tone="paper" />
+          <nav aria-label="Project" className="flex flex-wrap gap-x-5 gap-y-2">
+            <a href="https://github.com/PDGamerSG/bakaya" target="_blank" rel="noopener noreferrer" className="hover:text-[#fbf6f2]">Code on GitHub</a>
+            <a href="/api/evals" className="hover:text-[#fbf6f2]">Evals</a>
+            <a href="/api/openapi" className="hover:text-[#fbf6f2]">API spec</a>
+            <a href="/lab" className="hover:text-[#fbf6f2]">Guard lab</a>
+          </nav>
           <p>Built at HackOdisha 6.0. Bakaya means &ldquo;dues&rdquo; in Hindi and Odia.</p>
         </div>
       </footer>

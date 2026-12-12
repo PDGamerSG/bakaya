@@ -1,5 +1,6 @@
 import { Closing, Simulated } from "@/components/landing/closing";
 import { FeaturesSection, HowBuiltSection } from "@/components/landing/features-section";
+import { CompareSection, JudgeStrip } from "@/components/landing/judge-strip";
 import { Hero } from "@/components/landing/hero";
 import { LadderSection } from "@/components/landing/ladder-section";
 import { LanguagesSection } from "@/components/landing/languages-section";
@@ -13,10 +14,12 @@ export default function Home() {
       <SiteNav />
       <main>
         <Hero />
+        <JudgeStrip />
         <LadderSection />
         <FeaturesSection />
         <LawSection />
         <LanguagesSection />
+        <CompareSection />
         <HowBuiltSection />
         <Simulated />
       </main>
