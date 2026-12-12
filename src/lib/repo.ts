@@ -9,7 +9,7 @@ import { creditCheck } from "./credit";
 import { entryHash } from "./audit-chain";
 import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
 import { one, q } from "./db";
-import { addDays, checkEligibility, daysBetween, isValidGstin, splitPayments, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
+import { addDays, checkEligibility, isValidGstin, invoicePrincipal, summarizeInvoice, type Payment, statutoryDueDate, invoiceInterest } from "./legal";
 import { ageing, buyerCost, buyerDeadlines, cashForecast, financingHint, scoreBuyer, settlementBand, type BuyerScore } from "./insights";
 import { ladderFor, LADDER, STAGE_LABEL, type Stage } from "./ladder";
 import { normLang, type Lang } from "./templates";
@@ -180,12 +180,6 @@ export async function createBuyer(businessId: string, b: { name: string; contact
 
 type CreditInvoice = Pick<Invoice, "total" | "payments" | "status" | "due_date" | "paid_at">;
 
-function principal(inv: CreditInvoice) {
-  const { cash: amountPaid, credited } = splitPayments(inv.payments);
-  const balance = inv.status === "paid" ? 0 : Math.max(0, Math.round((inv.total - amountPaid - credited) * 100) / 100);
-  return { amountPaid, credited, balance };
-}
-
 /** Read before creating a sale, then evaluate against the actual invoice total. */
 export async function buyerCreditSnapshot(biz: Business, buyerId: string) {
   const buyer = await getBuyer(biz.id, buyerId);
@@ -194,21 +188,13 @@ export async function buyerCreditSnapshot(biz: Business, buyerId: string) {
     `SELECT total, payments, status, due_date, paid_at FROM invoices WHERE business_id = $1 AND buyer_id = $2`,
     [biz.id, buyerId],
   );
-  const open = rows.filter((i) => i.status !== "paid").map((i) => ({ due_date: i.due_date, balance: principal(i).balance }));
+  const open = rows.filter((i) => i.status !== "paid").map((i) => ({ due_date: i.due_date, balance: invoicePrincipal(i).balance }));
   const history = rows.filter((i) => i.status === "paid");
   const today = businessToday(biz);
   return {
     credit_days: buyer.credit_days,
     check: (amount: number) => creditCheck(buyer, open, history, amount, today),
   };
-}
-
-function summarize(inv: Invoice, today: string) {
-  const open = inv.status !== "paid";
-  const daysOverdue = open ? Math.max(0, daysBetween(inv.due_date, today)) : 0;
-  const { amountPaid, credited, balance } = principal(inv);
-  const interest = open && daysOverdue > 0 ? invoiceInterest(inv, today) : null;
-  return { amount_paid: amountPaid, credited, balance, days_overdue: daysOverdue, days_to_due: daysBetween(today, inv.due_date), interest_accrued: interest?.interest ?? 0, total_due_now: interest?.totalDue ?? balance };
 }
 
 export async function listInvoices(biz: Business) {
@@ -223,7 +209,7 @@ export async function listInvoices(biz: Business) {
      WHERE i.business_id = $1 ORDER BY i.due_date ASC`,
     [biz.id],
   );
-  return rows.map((r) => ({ ...r, ai_cost_usd: Number(r.ai_cost_usd), pay_url: payLink(r.pay_token), ...summarize(r, today) }));
+  return rows.map((r) => ({ ...r, ai_cost_usd: Number(r.ai_cost_usd), pay_url: payLink(r.pay_token), ...summarizeInvoice(r, today) }));
 }
 
 export async function getInvoice(businessId: string, invoiceId: string) {
@@ -250,7 +236,7 @@ export async function invoiceDetail(biz: Business, invoiceId: string) {
   const due = statutoryDueDate(inv.acceptance_date, inv.agreed_due_date);
   const aiCost = aiEvents.reduce((s, e) => s + Number(e.cost_usd), 0);
   return {
-    invoice: { ...inv, pay_url: payLink(inv.pay_token), ...summarize(inv, today) },
+    invoice: { ...inv, pay_url: payLink(inv.pay_token), ...summarizeInvoice(inv, today) },
     buyer,
     today,
     due_rule: due.rule,
@@ -494,7 +480,7 @@ async function sendPlanned(biz: Business, deferred: Due[]) {
       continue;
     }
     const lines = items.map(({ inv }) => {
-      const s = summarize(inv, today);
+      const s = summarizeInvoice(inv, today);
       return { number: inv.number, balance: s.balance, due: inv.due_date, daysLate: s.days_overdue, link: payLink(inv.pay_token) };
     });
     const lang = normLang(buyer.language) as Lang;

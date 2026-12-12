@@ -51,7 +51,8 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/intake/extract", tag: "Intake", summary: "Invoice fields from a transcript, with a second-model cross-check when configured", auth: "session", body: S.ExtractBody },
   { method: "post", path: "/api/intake/photo", tag: "Intake", summary: "Invoice fields from a photo of a handwritten bill", auth: "session", body: { multipart: { image: { type: "file", description: "JPEG, PNG, WebP or GIF, up to 5 MB", required: true }, note: { type: "string", description: "Optional hint" } } } },
   // Buyers
-  { method: "get", path: "/api/buyers", tag: "Buyers", summary: "List buyers", auth: "session" },
+  { method: "get", path: "/api/buyers", tag: "Buyers", summary: "List buyers with balances, payment history and credit summaries", auth: "session" },
+  { method: "get", path: "/api/buyers/{id}/overview", tag: "Buyers", summary: "Buyer profile, payment timing, invoices and timeline", auth: "session" },
   { method: "post", path: "/api/buyers", tag: "Buyers", summary: "Add a buyer (GSTIN checksum validated)", auth: "session", body: S.BuyerBody },
   { method: "get", path: "/api/buyers/{id}/statement", tag: "Buyers", summary: "Statements of account sent to this buyer", auth: "session" },
   { method: "get", path: "/api/buyers/{id}/msme1", tag: "Buyers", summary: "Supplier statement for Form MSME-1", auth: "session", query: { period: "YYYY-H1 (Apr–Sep) or YYYY-H2 (Oct–Mar), defaults to the last completed half-year", format: "html (default) or csv" } },

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { BookOpen, CalendarClock, FlaskConical, LogOut, Mic, Plus, RotateCcw } from "lucide-react";
+import { Activity, BookOpen, CalendarClock, FlaskConical, Inbox, LogOut, Mic, Plus, RotateCcw, Users } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Logo } from "@/components/brand/logo";
@@ -76,6 +76,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 const NAV = [
   { href: "/app", label: "Ledger", icon: BookOpen },
   { href: "/app/new", label: "New invoice", icon: Plus },
+  { href: "/app/buyers", label: "Buyers", icon: Users },
+  { href: "/app/activity", label: "Activity", icon: Activity },
+  { href: "/app/inbox", label: "Inbox", icon: Inbox },
   { href: "/lab", label: "Guard lab", icon: FlaskConical },
 ];
 
@@ -141,7 +144,7 @@ function SideBar({ business, today, onClock }: { business: Business; today: stri
   return (
     <>
       {/* Desktop: left sidebar */}
-      <aside className="sticky top-0 hidden h-svh flex-col border-r border-border bg-paper px-4 py-5 lg:flex print:hidden">
+      <aside className="sticky top-0 hidden h-svh flex-col overflow-y-auto border-r border-border bg-paper px-4 py-5 lg:flex print:hidden">
         <Logo href="/app" className="px-2" />
         <div className="mt-6 flex items-center gap-2.5 rounded-2xl border border-border bg-surface p-2.5">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-khata text-[14px] font-medium text-white">
@@ -181,20 +184,9 @@ function SideBar({ business, today, onClock }: { business: Business; today: stri
 
       {/* Mobile and tablet: top bar */}
       <header className="sticky top-0 z-40 border-b border-border bg-paper/85 backdrop-blur-xl lg:hidden print:hidden">
-        <div className="flex h-14 items-center gap-3 px-4 md:px-8">
+        <div className="flex h-14 items-center gap-1 px-3 sm:gap-3 md:px-8">
           <Logo href="/app" />
-          <nav className="ml-2 hidden items-center gap-1 sm:flex" aria-label="App">
-            {NAV.slice(0, 2).map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={cn("rounded-full px-3 py-1.5 text-[14px] transition-colors", isActive(n.href) ? "bg-surface text-ink shadow-[0_0_0_1px_var(--border)]" : "text-ink-soft hover:text-ink")}
-              >
-                {n.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5">
             <div className="flex items-center gap-1 rounded-full border border-border bg-surface py-0.5 pr-0.5 pl-3">
               <span className="text-[12px] whitespace-nowrap text-ink figures">{fmtDate(today)}</span>
               <button
@@ -231,6 +223,21 @@ function SideBar({ business, today, onClock }: { business: Business; today: stri
             </button>
           </div>
         </div>
+        <nav className="flex items-center justify-between gap-1 px-3 pb-2 sm:justify-start md:px-8" aria-label="App">
+          {NAV.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              className={cn(
+                "rounded-full px-3 py-1.5 text-[13px] transition-colors",
+                (n.href === "/app/new" || n.href === "/lab") && "hidden sm:block",
+                isActive(n.href) ? "bg-surface text-ink shadow-[0_0_0_1px_var(--border)]" : "text-ink-soft hover:text-ink",
+              )}
+            >
+              {n.label}
+            </Link>
+          ))}
+        </nav>
       </header>
     </>
   );

@@ -248,3 +248,19 @@ export function interestWithPayments(total: number, dueDate: string, asOf: strin
 export function invoiceInterest(inv: { total: number; due_date: string; payments?: Payment[] | null }, asOf: string) {
   return interestWithPayments(inv.total, inv.due_date, asOf, inv.payments ?? []);
 }
+
+type InvoiceBalance = { total: number; payments: Payment[]; status: string; due_date: string };
+
+export function invoicePrincipal(inv: InvoiceBalance) {
+  const { cash: amountPaid, credited } = splitPayments(inv.payments);
+  const balance = inv.status === "paid" ? 0 : Math.max(0, Math.round((inv.total - amountPaid - credited) * 100) / 100);
+  return { amountPaid, credited, balance };
+}
+
+export function summarizeInvoice(inv: InvoiceBalance, today: string) {
+  const open = inv.status !== "paid";
+  const daysOverdue = open ? Math.max(0, daysBetween(inv.due_date, today)) : 0;
+  const { amountPaid, credited, balance } = invoicePrincipal(inv);
+  const interest = open && daysOverdue > 0 ? invoiceInterest(inv, today) : null;
+  return { amount_paid: amountPaid, credited, balance, days_overdue: daysOverdue, days_to_due: daysBetween(today, inv.due_date), interest_accrued: interest?.interest ?? 0, total_due_now: interest?.totalDue ?? balance };
+}
