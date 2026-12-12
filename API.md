@@ -16,6 +16,12 @@ All routes live under `/api`. Responses are JSON with `Cache-Control: no-store`.
 - **Demo clock.** Each business has `clock_offset_days`. `today` in responses is the shifted date. Show it on screen as simulated time.
 - **Slow calls.** Drafting a demand letter uses Claude Opus and can take 20–60 s. Calls that run the ladder (`?tick=1`, `/clock`, `/tick`) can take several seconds. Show progress.
 
+## One-click demo (use this for judges)
+
+- **POST `/api/demo/start`** (public) `{ template?: "biz_utkal" | "biz_kalinga" }` → 201 `{ ok, business_id, template, sandbox: true, expires_after_hours: 48 }` and the session cookie. Creates a private copy of the demo business for this visitor. Clock moves, payments and resets in it never affect anyone else. Make this the main "Try the demo" button on the landing page.
+- **POST `/api/demo/reset`** now resets only the signed-in business or sandbox (it used to wipe every demo account).
+- Sandboxes are dropped after 48 hours by the daily run. 503 if 500 sandboxes already exist; fall back to the shared demo accounts.
+
 ## Session and config
 
 | Method | Path | Auth | Body | Returns |

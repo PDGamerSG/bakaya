@@ -21,7 +21,8 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/session", tag: "Session", summary: "Current business and the demo accounts", auth: "public" },
   { method: "post", path: "/api/session", tag: "Session", summary: "Enter as a demo business (sets the signed cookie)", auth: "public", body: S.SessionBody },
   { method: "delete", path: "/api/session", tag: "Session", summary: "Sign out", auth: "public" },
-  { method: "post", path: "/api/demo/reset", tag: "Session", summary: "Reseed the demo data", auth: "session" },
+  { method: "post", path: "/api/demo/start", tag: "Session", summary: "One-click private demo sandbox (signs the visitor in)", auth: "public", body: S.DemoStartBody },
+  { method: "post", path: "/api/demo/reset", tag: "Session", summary: "Reseed this business or sandbox only", auth: "session" },
   // Dashboard
   { method: "get", path: "/api/dashboard", tag: "Dashboard", summary: "KPIs, invoices, buyer scores, cash forecast", auth: "session", query: { tick: "1 to run due ladder steps first" } },
   { method: "post", path: "/api/clock", tag: "Dashboard", summary: "Move the demo clock and run what came due", auth: "session", body: S.ClockBody },

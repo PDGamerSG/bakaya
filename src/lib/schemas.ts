@@ -111,3 +111,5 @@ export const ImportBody = z.object({ csv: z.string().min(10).max(500_000), dry_r
 
 export const PortalPayBody = z.object({ invoices: z.array(z.string().max(40)).min(1).max(50).nullish() });
 export const PortalLinkBody = z.object({ rotate: z.boolean().default(false) });
+
+export const DemoStartBody = z.object({ template: z.enum(DEMO_BUSINESSES).default("biz_utkal") });
