@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { renderDemandLetter } from "@/lib/demand-letter";
 import { variantLine } from "@/lib/experiments";
 import { letterStatus, supplyStatus } from "@/lib/filing-evidence";
 import { buyerCost, buyerDeadlines, formIFiling } from "@/lib/insights";
 import { paymentLines } from "@/lib/templates";
-import { statutoryInterest } from "@/lib/legal";
+import { settlement, statutoryInterest } from "@/lib/legal";
 import { deductionNote, taxReference } from "@/lib/legal-wording";
 import { nudgeMessage, pickNudge } from "@/lib/nudges";
 
@@ -108,5 +109,34 @@ describe("ODR evidence", () => {
 
   it("discloses the rate limitation on each computation", () => {
     expect(statutoryInterest(5000, "2026-01-01", "2026-12-10").note).toContain("Historical rate changes are not applied");
+  });
+});
+
+describe("demand letter", () => {
+  const today = "2026-04-01";
+  const invoice = { ...inv, number: "INV-9", payments: [{ date: "2026-03-01", amount: 2500 }] };
+  const { interest, payments } = settlement(invoice, today);
+  const data = {
+    today, invoice, interest, payments,
+    business: { name: "Seller", owner_name: "Owner", address: null, city: null, state: null, udyam_no: null, gstin: null, phone: null, email: null },
+    buyer: { name: "Buyer", contact_name: null, address: null, gstin: null },
+  };
+
+  it("keeps the recorded payment, balance and dispute together", () => {
+    const dispute = { raised_on: "2026-02-02", category: "quality" };
+    const { body } = renderDemandLetter({ ...data, invoice: { ...invoice, dispute } });
+    expect(body).toContain("Dispute recorded on 2026-02-02: quality");
+    expect(body).not.toMatch(/accepted on|without objection/i);
+    expect(body).toContain("Payment received on 2026-03-01 for ₹2,500. The remaining principal is ₹8,000.");
+    expect(body).toContain(taxReference(today));
+    expect(body).toContain("Historical rate changes are not applied");
+  });
+
+  it("keeps the acceptance qualifier and rejects invented dispatch in the closing", () => {
+    const { body, source } = renderDemandLetter(data, "We sent you a demand letter last week.");
+    expect(source).toBe("template");
+    expect(body).toContain("Accepted on 2026-02-01 (no dispute recorded)");
+    expect(body).not.toContain("last week");
+    expect(renderDemandLetter(data, "Kindly let us know if your records differ.").body).toContain("Kindly let us know");
   });
 });
