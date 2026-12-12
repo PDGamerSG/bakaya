@@ -106,8 +106,8 @@ export function AskBakaya() {
   };
 
   return (
-    <section aria-labelledby="ask-h" className="rounded-[6px] border border-ink/15 bg-paper-2/60 p-5 md:p-6">
-      <h2 id="ask-h" className="font-display text-[22px] text-ink">
+    <section aria-labelledby="ask-h" className="rounded-[20px] border border-border bg-surface p-5 md:p-6">
+      <h2 id="ask-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
         Ask Bakaya
       </h2>
       <p className="mt-1 text-[14px] text-ink-soft">Speak or type in Odia, Hindi, Bengali or English. Answers come from your own ledger, read aloud.</p>
@@ -125,7 +125,7 @@ export function AskBakaya() {
           aria-label={recording ? "Stop recording" : "Ask by voice"}
           className={cn(
             "inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] active:scale-[0.95] disabled:opacity-60",
-            recording ? "animate-pulse bg-khata text-[#fbf6f2]" : "bg-ink text-paper hover:bg-ink/85",
+            recording ? "animate-pulse bg-danger text-white" : "bg-ink text-white hover:bg-khata-deep",
           )}
         >
           {recording ? <Square className="size-4" /> : <Mic className="size-4" />}
@@ -135,12 +135,12 @@ export function AskBakaya() {
           onChange={(e) => setText(e.target.value)}
           placeholder={recording ? "Listening… tap the square to stop" : "Who owes me the most?"}
           aria-label="Your question"
-          className="h-10 min-w-0 flex-1 rounded-md border border-ink/15 bg-paper px-3 text-[15px] text-ink outline-none focus:border-carbon"
+          className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 text-[15px] text-ink outline-none focus:border-carbon"
         />
         <button
           type="submit"
           disabled={busy || text.trim().length < 2}
-          className="inline-flex h-10 items-center gap-1.5 rounded-md bg-khata px-3.5 text-[14px] font-medium text-[#fbf6f2] disabled:opacity-50"
+          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-[14px] font-medium text-white hover:bg-khata-deep disabled:opacity-50"
         >
           {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
           Ask
@@ -149,14 +149,14 @@ export function AskBakaya() {
       {!result && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {EXAMPLES.map((q) => (
-            <button key={q} type="button" onClick={() => { setText(q); void ask(q); }} className="rounded-full border border-ink/15 px-2.5 py-1 text-[12px] text-ink-soft hover:border-ink/40 hover:text-ink">
+            <button key={q} type="button" onClick={() => { setText(q); void ask(q); }} className="rounded-full border border-border bg-paper px-2.5 py-1 text-[12px] text-ink-soft hover:border-ink/25 hover:text-ink">
               {q}
             </button>
           ))}
         </div>
       )}
       {result && (
-        <div className="mt-4 border-t border-ink/10 pt-4">
+        <div className="mt-4 border-t border-border pt-4">
           {result.heard && <p className="text-[13px] text-ink-soft">You asked: “{result.heard.transcript}”</p>}
           <p className="mt-1 text-[16px] leading-[1.6] text-ink">{result.answer}</p>
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-soft">
@@ -190,11 +190,11 @@ export type Ageing = {
 };
 
 const BUCKET_COLOR: Record<string, string> = {
-  not_due: "bg-stamp/70",
-  d1_15: "bg-haldi/70",
-  d16_45: "bg-[#c8691a]",
-  d46_90: "bg-khata/80",
-  d90_plus: "bg-khata-deep",
+  not_due: "bg-stamp",
+  d1_15: "bg-marigold",
+  d16_45: "bg-[#e2742a]",
+  d46_90: "bg-danger",
+  d90_plus: "bg-[#7f1d1d]",
 };
 
 /** How old the unpaid money is, as one stacked bar, with the usual collection measures. */
@@ -202,12 +202,12 @@ export function AgeingBar({ a }: { a: Ageing }) {
   const total = a.buckets.reduce((s, b) => s + b.amount, 0);
   if (!total) return null;
   return (
-    <section aria-labelledby="ageing-h">
-      <h2 id="ageing-h" className="font-display text-[24px] text-ink">
+    <section aria-labelledby="ageing-h" className="rounded-[20px] border border-border bg-surface p-5 md:p-6">
+      <h2 id="ageing-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
         How late the money is
       </h2>
       <p className="mt-1 text-[14px] text-ink-soft">Days past the s.15 due date. Past 45 days, the buyer loses the tax deduction and must report you in MSME Form I.</p>
-      <div className="mt-5 flex h-4 w-full overflow-hidden rounded-full bg-ink/[0.06]" role="img" aria-label="Unpaid money by days late">
+      <div className="mt-5 flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-paper-2" role="img" aria-label="Unpaid money by days late">
         {a.buckets.filter((b) => b.amount > 0).map((b) => (
           <div key={b.id} className={cn("h-full", BUCKET_COLOR[b.id])} style={{ width: `${(b.amount / total) * 100}%` }} title={`${b.label}: ${inr(b.amount)}`} />
         ))}
@@ -235,7 +235,7 @@ function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-ink-soft">{label}</dt>
-      <dd className="mt-0.5 font-display text-[20px] text-ink figures">{value}</dd>
+      <dd className="mt-1 text-[20px] font-medium tracking-[-0.03em] text-ink figures">{value}</dd>
     </div>
   );
 }
@@ -285,7 +285,7 @@ export function ImportLedger({ onDone }: { onDone: () => void }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/15 px-3 text-[13px] text-ink transition-colors hover:border-ink/40"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25"
       >
         <FileUp className="size-3.5" /> Import ledger
       </button>
@@ -310,7 +310,7 @@ export function ImportLedger({ onDone }: { onDone: () => void }) {
             }}
             rows={5}
             placeholder="…or paste the CSV here"
-            className="w-full rounded-md border border-ink/15 bg-paper p-2 font-mono text-[12px] text-ink outline-none focus:border-carbon"
+            className="w-full rounded-xl border border-border bg-paper p-2.5 font-mono text-[12px] text-ink outline-none focus:border-carbon"
           />
           {preview && (
             <div className="space-y-3 text-[13px]">
@@ -320,7 +320,7 @@ export function ImportLedger({ onDone }: { onDone: () => void }) {
                 {preview.summary.fully_paid_skipped ? ` ${preview.summary.fully_paid_skipped} fully paid, skipped.` : ""}
               </p>
               {preview.errors.length > 0 && (
-                <ul className="rounded-[3px] bg-khata/[0.08] px-3 py-2 text-khata">
+                <ul className="rounded-xl bg-danger/[0.07] px-3 py-2 text-danger">
                   {preview.errors.map((e) => (
                     <li key={e.line}>
                       Line {e.line}: {e.errors.join("; ")}
@@ -341,17 +341,17 @@ export function ImportLedger({ onDone }: { onDone: () => void }) {
                   </thead>
                   <tbody>
                     {preview.rows.map((r) => (
-                      <tr key={r.line} className={cn("border-t border-ink/10", r.duplicate && "opacity-50")}>
+                      <tr key={r.line} className={cn("border-t border-border", r.duplicate && "opacity-50")}>
                         <td className="py-1 pr-3 font-mono text-[12px]">{r.number ?? "new"}</td>
                         <td className="py-1 pr-3">
                           {r.buyer} {r.buyer_status === "new" && <span className="text-ink-soft">(new)</span>}
                         </td>
                         <td className="py-1 pr-3">
                           {fmtDate(r.due_date)}
-                          {r.days_overdue > 0 && <span className="text-khata"> · {r.days_overdue}d late</span>}
+                          {r.days_overdue > 0 && <span className="text-danger"> · {r.days_overdue}d late</span>}
                         </td>
                         <td className="py-1 pr-3 text-right figures">{inr(r.balance)}</td>
-                        <td className="py-1 text-right figures text-khata">{inr(r.interest, 2)}</td>
+                        <td className="py-1 text-right figures text-danger">{inr(r.interest, 2)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -360,14 +360,14 @@ export function ImportLedger({ onDone }: { onDone: () => void }) {
             </div>
           )}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => run(true)} disabled={busy || csv.length < 10} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/15 px-3 text-[13px] text-ink disabled:opacity-50">
+            <button type="button" onClick={() => run(true)} disabled={busy || csv.length < 10} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink disabled:opacity-50">
               {busy && !preview ? <Loader2 className="size-3.5 animate-spin" /> : null} Preview
             </button>
             <button
               type="button"
               onClick={() => run(false)}
               disabled={busy || !preview || preview.errors.length > 0 || preview.summary.invoices === 0}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-khata px-3.5 text-[13px] font-medium text-[#fbf6f2] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-khata-deep disabled:opacity-50"
             >
               {busy && preview ? <Loader2 className="size-3.5 animate-spin" /> : null} Import {preview?.summary.invoices ?? ""} invoices
             </button>
@@ -405,14 +405,14 @@ export function NegotiationLimits() {
     <label className="flex flex-col gap-1 text-[13px] text-ink-soft">
       {label}
       <span className="flex items-center gap-1.5">
-        <input type="number" min={min} max={max} step={k === "early_discount_pct" ? 0.5 : 1} value={l[k]} onChange={(e) => setL({ ...l, [k]: Number(e.target.value) })} className="h-9 w-20 rounded-md border border-ink/15 bg-paper px-2 text-[14px] text-ink" />
+        <input type="number" min={min} max={max} step={k === "early_discount_pct" ? 0.5 : 1} value={l[k]} onChange={(e) => setL({ ...l, [k]: Number(e.target.value) })} className="h-9 w-20 rounded-xl border border-border bg-paper px-2 text-[14px] text-ink" />
         <span>{suffix}</span>
       </span>
     </label>
   );
   return (
-    <section aria-labelledby="neg-h">
-      <h2 id="neg-h" className="font-display text-[24px] text-ink">
+    <section aria-labelledby="neg-h" className="rounded-[20px] border border-border bg-surface p-5 md:p-6">
+      <h2 id="neg-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
         What the agent may offer
       </h2>
       <p className="mt-1 text-[14px] text-ink-soft">When a buyer needs time, the agent proposes a plan inside these limits and the buyer&apos;s yes makes it binding. Anything beyond them waits for you.</p>
@@ -428,7 +428,7 @@ export function NegotiationLimits() {
         {field("min_today_pct", "At least today", 0, 100, "%")}
         {field("early_discount_pct", "Early-pay discount", 0, 3, "%")}
         {field("early_days", "if paid this early", 1, 30, "days before due")}
-        <button type="button" onClick={save} disabled={saving} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-ink px-3.5 text-[13px] font-medium text-paper disabled:opacity-60">
+        <button type="button" onClick={save} disabled={saving} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-khata-deep disabled:opacity-60">
           {saving && <Loader2 className="size-3.5 animate-spin" />} Save limits
         </button>
       </div>
@@ -454,15 +454,15 @@ export function ReminderExperiment({ version }: { version: number }) {
   }, [version]);
   if (!d) return null;
   return (
-    <section aria-labelledby="exp-h">
-      <h2 id="exp-h" className="font-display text-[24px] text-ink">
+    <section aria-labelledby="exp-h" className="rounded-[20px] border border-border bg-surface p-5 md:p-6">
+      <h2 id="exp-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
         Which reminder works
       </h2>
       <p className="mt-1 text-[14px] text-ink-soft">Each buyer always gets one wording. Bakaya counts who paid or replied within 7 days of a reminder.</p>
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[520px] text-left text-[14px]">
           <thead className="text-[12px] text-ink-soft">
-            <tr className="border-b border-ink/15">
+            <tr className="border-b border-border">
               <th className="py-2 pr-3 font-normal">Wording</th>
               <th className="py-2 pr-3 text-right font-normal">Buyers</th>
               <th className="py-2 pr-3 text-right font-normal">Reminders</th>
@@ -472,7 +472,7 @@ export function ReminderExperiment({ version }: { version: number }) {
           </thead>
           <tbody>
             {d.variants.map((v) => (
-              <tr key={v.variant} className="border-b border-ink/10">
+              <tr key={v.variant} className="border-b border-border">
                 <td className="py-2 pr-3 text-ink">{VARIANT_LABEL[v.variant] ?? v.variant}</td>
                 <td className="py-2 pr-3 text-right figures">{v.buyers}</td>
                 <td className="py-2 pr-3 text-right figures">{v.reminders}</td>

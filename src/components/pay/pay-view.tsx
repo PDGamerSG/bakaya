@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { ExternalLink, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "cn";
 import { Stamp } from "@/components/brand/stamp";
 import { api, fmtDate, inr } from "@/lib/client";
 import { DisputeBox, EarlyBanner, InvoiceCopy, OfferBanner, type PayDispute, type PayEarly, type PayOffer } from "./pay-extras";
@@ -57,7 +58,7 @@ export function PayView({ token }: { token: string }) {
     return (
       <Frame>
         <div className="py-20 text-center">
-          <h1 className="font-display text-[28px] text-ink">Link not found</h1>
+          <h1 className="text-[28px] font-medium tracking-[-0.04em] text-ink">Link not found</h1>
           <p className="mx-auto mt-3 max-w-[22rem] text-[15px] leading-[1.6] text-ink-soft">{error}</p>
         </div>
       </Frame>
@@ -68,9 +69,9 @@ export function PayView({ token }: { token: string }) {
     return (
       <Frame>
         <div className="space-y-4 py-10" aria-busy="true" aria-label="Loading invoice">
-          <div className="h-6 w-1/2 animate-pulse rounded bg-paper-2" />
-          <div className="h-14 w-2/3 animate-pulse rounded bg-paper-2" />
-          <div className="h-48 animate-pulse rounded bg-paper-2" />
+          <div className="h-6 w-1/2 animate-pulse rounded-full bg-paper-2" />
+          <div className="h-36 animate-pulse rounded-2xl bg-paper-2" />
+          <div className="h-48 animate-pulse rounded-2xl bg-paper-2" />
         </div>
       </Frame>
     );
@@ -78,36 +79,45 @@ export function PayView({ token }: { token: string }) {
 
   const inv = data.invoice;
   const settled = inv.status === "paid" || inv.balance <= 0;
+  const paidView = settled || (result && !result.already_paid);
 
   return (
     <Frame>
-      <p className="text-[14px] text-ink-soft">
-        Invoice from <span className="text-ink">{inv.supplier}</span>
-        {inv.supplier_city ? `, ${inv.supplier_city}` : ""}
-      </p>
+      <div
+        className={cn(
+          "rounded-2xl p-5 md:p-6",
+          paidView ? "border border-border bg-surface" : "panel text-white",
+        )}
+      >
+        <p className={cn("text-[14px]", paidView ? "text-ink-soft" : "text-white/70")}>
+          Invoice from <span className={paidView ? "text-ink" : "text-white"}>{inv.supplier}</span>
+          {inv.supplier_city ? `, ${inv.supplier_city}` : ""}
+        </p>
 
-      {result && !result.already_paid ? (
-        <PaidNow result={result} supplier={inv.supplier} onAgain={() => { setResult(null); load(); }} />
-      ) : settled ? (
-        <div className="mt-6 flex flex-col items-start gap-5">
-          <Stamp tone="paid" slam className="px-4 py-2 text-[22px]">
-            Paid
-          </Stamp>
-          <p className="text-[16px] leading-[1.6] text-ink">
-            Invoice {inv.number} is paid{inv.paid_at ? ` as of ${fmtDate(inv.paid_at)}` : ""}. Nothing more is due.
-          </p>
-        </div>
-      ) : (
-        <div className="mt-3">
-          <h1 className="font-display text-[46px] leading-none tracking-[-0.01em] text-ink figures sm:text-[54px]">
-            {inr(inv.balance, inv.balance % 1 ? 2 : 0)}
-          </h1>
-          <p className="mt-3 text-[15px] text-ink-soft">
-            {inv.amount_paid > 0 ? `Balance after ${inr(inv.amount_paid)} already paid. ` : ""}
-            Due on <span className="text-ink">{fmtDate(inv.due_date)}</span>
-          </p>
-        </div>
-      )}
+        {result && !result.already_paid ? (
+          <PaidNow result={result} supplier={inv.supplier} onAgain={() => { setResult(null); load(); }} />
+        ) : settled ? (
+          <div className="mt-6 flex flex-col items-start gap-5">
+            <Stamp tone="paid" slam className="px-3 py-1 text-[15px]">
+              Paid
+            </Stamp>
+            <p className="text-[15px] leading-[1.6] text-ink">
+              Invoice {inv.number} is paid{inv.paid_at ? ` as of ${fmtDate(inv.paid_at)}` : ""}. Nothing more is due.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-6">
+            <p className="font-mono text-[11px] tracking-[0.08em] text-white/60 uppercase">Amount due</p>
+            <h1 className="mt-1.5 text-[40px] leading-none font-medium tracking-[-0.04em] text-white figures sm:text-[44px]">
+              {inr(inv.balance, inv.balance % 1 ? 2 : 0)}
+            </h1>
+            <p className="mt-3 text-[14px] text-white/70">
+              {inv.amount_paid > 0 ? `Balance after ${inr(inv.amount_paid)} already paid. ` : ""}
+              Due on <span className="text-white">{fmtDate(inv.due_date)}</span>
+            </p>
+          </div>
+        )}
+      </div>
 
       {!settled && !(result && !result.already_paid) && inv.dispute?.status !== "open" && (
         <OfferBanner token={token} offer={inv.offer ?? null} onPaid={setResult} />
@@ -128,8 +138,8 @@ export function PayView({ token }: { token: string }) {
 
       <OptIn token={token} supplier={inv.supplier} />
 
-      <p className="mt-8 flex items-start gap-2 rounded-[4px] border border-haldi/40 bg-haldi/10 px-4 py-3 text-[13px] leading-[1.55] text-ink">
-        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-[#a8730c]" aria-hidden />
+      <p className="mt-8 flex items-start gap-2 rounded-xl border border-haldi/30 bg-haldi/[0.06] px-4 py-3 text-[13px] leading-[1.55] text-ink">
+        <ShieldCheck className="mt-0.5 size-4 shrink-0 text-haldi" aria-hidden />
         <span>
           Test mode: no money moves. The demo uses a test payment that goes through the same signed webhook a real
           payment would.
@@ -142,9 +152,9 @@ export function PayView({ token }: { token: string }) {
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col">
-      <main className="mx-auto w-full max-w-[30rem] flex-1 px-5 pt-8 pb-16 sm:pt-14">{children}</main>
+      <main className="mx-auto w-full max-w-[30rem] flex-1 px-4 pt-6 pb-16 sm:px-5 sm:pt-14">{children}</main>
       <footer className="pb-8 text-center text-[12px] text-ink-soft/80">
-        Payment page by <span className="font-display text-[14px] text-ink-soft">bakaya</span>, for the supplier named
+        Payment page by <span className="font-semibold tracking-[-0.03em] text-ink-soft">bakaya</span>, for the supplier named
         above.
       </footer>
     </div>
@@ -155,11 +165,12 @@ function BillCard({ inv }: { inv: PayInvoice }) {
   return (
     <section
       aria-label="Invoice details"
-      className="mt-8 rounded-[4px] bg-[#fbfcf7] px-5 pt-5 pb-4 shadow-[0_1px_0_rgb(28_35_64/0.06),0_24px_48px_-32px_rgb(28_35_64/0.4)]"
+      className="mt-4 rounded-2xl border border-border bg-surface p-5 md:p-6"
     >
-      <div className="flex items-start justify-between gap-3 border-b border-ink/15 pb-3">
-        <div>
-          <p className="text-[14px] font-semibold text-ink">{inv.supplier}</p>
+      <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
+        <div className="min-w-0">
+          <p className="eyebrow">Invoice</p>
+          <p className="mt-1.5 text-[15px] font-medium text-ink">{inv.supplier}</p>
           {inv.supplier_gstin && <p className="text-[12px] text-ink-soft">GSTIN {inv.supplier_gstin}</p>}
         </div>
         <div className="text-right">
@@ -167,12 +178,12 @@ function BillCard({ inv }: { inv: PayInvoice }) {
           <p className="text-[12px] text-ink-soft">{fmtDate(inv.invoice_date)}</p>
         </div>
       </div>
-      <p className="mt-3 text-[12px] text-ink-soft">
+      <p className="mt-4 text-[13px] text-ink-soft">
         Billed to <span className="text-ink">{inv.buyer}</span>
       </p>
       <ul className="mt-2">
         {inv.items.map((it, i) => (
-          <li key={i} className="flex items-baseline justify-between gap-4 border-b border-dashed border-ink/12 py-2 text-[14px]">
+          <li key={i} className="flex items-baseline justify-between gap-4 border-b border-border py-3 text-[14px]">
             <span className="min-w-0 text-ink">
               {it.description}
               <span className="block text-[12px] text-ink-soft figures">
@@ -183,7 +194,7 @@ function BillCard({ inv }: { inv: PayInvoice }) {
           </li>
         ))}
       </ul>
-      <dl className="mt-2 space-y-1 text-[13px] figures">
+      <dl className="mt-3 space-y-1.5 text-[13px] figures">
         <div className="flex justify-between text-ink-soft">
           <dt>Subtotal</dt>
           <dd>{inr(inv.subtotal)}</dd>
@@ -192,7 +203,7 @@ function BillCard({ inv }: { inv: PayInvoice }) {
           <dt>GST {inv.gst_rate}%</dt>
           <dd>{inr(inv.gst_amount)}</dd>
         </div>
-        <div className="flex justify-between pt-1 text-[15px] font-semibold text-ink">
+        <div className="flex justify-between pt-1 text-[15px] font-medium text-ink">
           <dt>Total</dt>
           <dd>{inr(inv.total)}</dd>
         </div>
@@ -210,14 +221,14 @@ function BillCard({ inv }: { inv: PayInvoice }) {
 function UpiBlock({ data }: { data: PayData }) {
   const inv = data.invoice;
   return (
-    <section aria-label="Pay by UPI" className="mt-8 grid grid-cols-[auto_1fr] items-center gap-5">
+    <section aria-label="Pay by UPI" className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-5 rounded-2xl border border-border bg-surface p-5 md:p-6">
       {/* eslint-disable-next-line @next/next/no-img-element -- same-origin PNG from the API */}
       <img
         src={data.qr_url}
         alt={`UPI QR code to pay ${inr(inv.balance)} to ${inv.supplier}`}
         width={132}
         height={132}
-        className="size-[132px] rounded-[4px] border border-ink/10 bg-white p-1.5"
+        className="size-[112px] rounded-xl border border-border bg-white p-1.5 sm:size-[132px]"
       />
       <div className="min-w-0">
         <p className="text-[15px] font-medium text-ink">Scan with any UPI app</p>
@@ -225,7 +236,7 @@ function UpiBlock({ data }: { data: PayData }) {
         {data.upi_uri && (
           <a
             href={data.upi_uri}
-            className="mt-3 inline-flex h-9 items-center gap-2 rounded-md border border-ink/20 px-3 text-[14px] text-ink transition-colors hover:border-ink/45"
+            className="mt-3 inline-flex h-9 items-center gap-2 rounded-full border border-border bg-surface px-4 text-[14px] text-ink transition-colors hover:border-ink/25"
           >
             <Smartphone className="size-4" aria-hidden /> Open in UPI app
           </a>
@@ -270,7 +281,7 @@ function PayNow({
   };
 
   return (
-    <section aria-label="Pay now" className="mt-8 border-t border-ink/10 pt-6">
+    <section aria-label="Pay now" className="mt-6">
       <label className="flex cursor-pointer items-center gap-2.5 text-[14px] text-ink">
         <input
           type="checkbox"
@@ -296,10 +307,10 @@ function PayNow({
             onChange={(e) => setAmount(e.target.value)}
             placeholder={String(Math.round(balance / 2))}
             aria-invalid={!partValid}
-            className="hand mt-1 w-full border-b border-ink/25 bg-transparent pb-1 text-[26px] text-carbon outline-none focus:border-carbon aria-invalid:border-khata figures"
+            className="mt-1 h-12 w-full rounded-xl border border-border bg-surface px-3 text-[20px] font-medium tracking-[-0.02em] text-ink outline-none focus:border-carbon aria-invalid:border-danger figures"
           />
           {!partValid && amount && (
-            <p className="mt-1 text-[13px] text-khata">
+            <p className="mt-1 text-[13px] text-danger">
               Enter between ₹{min.toLocaleString("en-IN")} and {inr(balance)}.
             </p>
           )}
@@ -309,7 +320,7 @@ function PayNow({
         type="button"
         onClick={pay}
         disabled={busy || !partValid || (part && !amount)}
-        className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-md bg-khata px-6 text-[16px] font-medium text-[#fbf6f2] shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.98] disabled:opacity-50"
+        className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-full bg-khata px-6 text-[16px] font-medium text-white figures transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.98] disabled:opacity-50"
       >
         {busy ? "Paying…" : `Pay ${inr(payAmount, payAmount % 1 ? 2 : 0)} now (test mode)`}
       </button>
@@ -318,7 +329,7 @@ function PayNow({
           href={gatewayUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md border border-ink/20 text-[15px] text-ink transition-colors hover:border-ink/45"
+          className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-border bg-surface text-[15px] text-ink transition-colors hover:border-ink/25"
         >
           Pay with Razorpay (test) <ExternalLink className="size-4" aria-hidden />
         </a>
@@ -330,11 +341,11 @@ function PayNow({
 function PaidNow({ result, supplier, onAgain }: { result: PayResult; supplier: string; onAgain: () => void }) {
   return (
     <div className="mt-6 flex flex-col items-start gap-5" role="status">
-      <Stamp tone="paid" slam className="px-4 py-2 text-[22px]">
+      <Stamp tone="paid" slam className="px-3 py-1 text-[15px]">
         {result.full ? "Paid" : "Part paid"}
       </Stamp>
       <div>
-        <p className="font-display text-[34px] leading-none text-ink figures">{inr(result.amount ?? 0, (result.amount ?? 0) % 1 ? 2 : 0)}</p>
+        <p className="text-[36px] leading-none font-medium tracking-[-0.04em] text-ink figures">{inr(result.amount ?? 0, (result.amount ?? 0) % 1 ? 2 : 0)}</p>
         <p className="mt-3 text-[15px] leading-[1.6] text-ink-soft">
           {result.full
             ? `Received. ${supplier} has been told, and the reminders have stopped.`
@@ -374,8 +385,8 @@ function OptIn({ token, supplier }: { token: string; supplier: string }) {
   };
 
   return (
-    <section aria-label="WhatsApp reminders" className="mt-8 border-t border-ink/10 pt-6">
-      <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-[1.5] text-ink">
+    <section aria-label="WhatsApp reminders" className="mt-8 border-t border-border pt-6">
+      <label className="flex cursor-pointer items-start gap-3 text-[14px] leading-[1.5] text-ink">
         <input
           type="checkbox"
           checked={on}

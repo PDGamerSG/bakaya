@@ -52,27 +52,27 @@ export function InvoiceHeader({ d }: { d: InvoiceDetail }) {
         <ChevronLeft className="size-4" aria-hidden /> Ledger
       </Link>
 
-      <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono text-[13px] text-ink-soft">{inv.number}</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="font-mono text-[12px] tracking-[0.04em] text-ink-soft">{inv.number}</span>
             <StatusStamp status={inv.status} daysOverdue={inv.days_overdue} />
             {inv.promise_date && inv.status === "promised" && (
               <span className="text-[13px] text-carbon">Promised for {fmtDate(inv.promise_date)}</span>
             )}
           </div>
-          <h1 className="mt-3 font-display text-[36px] leading-[1.05] tracking-[-0.015em] text-ink md:text-[44px]">
+          <h1 className="mt-3 text-[30px] leading-[1.1] font-medium tracking-[-0.035em] break-words text-ink md:text-[40px]">
             {buyer?.name ?? inv.buyer_name}
           </h1>
-          <p className="mt-2 text-[15px] text-ink-soft">
+          <p className="mt-2 text-[14px] leading-relaxed text-ink-soft">
             {[buyer?.contact_name, buyer?.address, buyer?.phone].filter(Boolean).join(" · ")}
             {buyer && <> · reads {LANG_NAME[buyer.language] ?? buyer.language}</>}
           </p>
         </div>
 
         <div className="lg:text-right">
-          <p className="text-[13px] text-ink-soft">{inv.status === "paid" ? "Paid in full" : "Balance due"}</p>
-          <p className={`font-display text-[44px] leading-none figures ${overdue ? "text-khata" : "text-ink"}`}>
+          <p className="eyebrow">{inv.status === "paid" ? "Paid in full" : "Balance due"}</p>
+          <p className={`mt-1.5 text-[34px] leading-none font-medium tracking-[-0.04em] figures md:text-[40px] ${overdue ? "text-danger" : "text-ink"}`}>
             <NumberFlow value={inv.status === "paid" ? inv.total : inv.balance} locales="en-IN" format={{ style: "currency", currency: "INR", maximumFractionDigits: 0 }} />
           </p>
           <p className="mt-2 text-[13px] text-ink-soft figures">
@@ -81,7 +81,7 @@ export function InvoiceHeader({ d }: { d: InvoiceDetail }) {
         </div>
       </div>
 
-      <dl className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-ink/12 py-4 sm:grid-cols-4">
+      <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl border border-border bg-surface p-5 sm:grid-cols-4 md:px-6">
         <Fact label="Invoice date" value={fmtDate(inv.invoice_date)} />
         <Fact label="Goods accepted" value={fmtDate(inv.acceptance_date)} />
         <Fact label="Due date" value={fmtDate(inv.due_date)} hint={d.due_rule} />
@@ -98,7 +98,7 @@ export function InvoiceHeader({ d }: { d: InvoiceDetail }) {
         />
       </dl>
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         {openAction && target && inv.status !== "paid" && (
           target.startsWith("#") ? (
             <a href={target} className={actionClass("khata")}>
@@ -132,9 +132,9 @@ export function InvoiceHeader({ d }: { d: InvoiceDetail }) {
 
 function Fact({ label, value, hint, tone }: { label: string; value: string; hint?: string; tone?: "khata" }) {
   return (
-    <div>
+    <div className="min-w-0">
       <dt className="text-[12px] text-ink-soft">{label}</dt>
-      <dd className={`mt-0.5 text-[16px] font-medium figures ${tone === "khata" ? "text-khata" : "text-ink"}`}>{value}</dd>
+      <dd className={`mt-1 text-[15px] font-medium tracking-[-0.01em] figures ${tone === "khata" ? "text-danger" : "text-ink"}`}>{value}</dd>
       {hint && <dd className="mt-0.5 text-[12px] leading-snug text-ink-soft">{hint}</dd>}
     </div>
   );

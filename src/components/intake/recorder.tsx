@@ -141,14 +141,14 @@ export function Recorder({
         disabled={busy || state === "requesting"}
         aria-label={recording ? "Stop recording" : "Start recording"}
         className={cn(
-          "relative flex size-24 items-center justify-center rounded-full text-[#fbf6f2] shadow-[inset_0_-3px_0_rgb(0_0_0/0.2),0_18px_36px_-18px_rgb(155_28_31/0.8)] transition-[background-color,transform] active:scale-[0.96] disabled:opacity-60",
-          recording ? "bg-ink" : "bg-khata hover:bg-khata-deep",
+          "relative flex size-16 items-center justify-center rounded-full text-white transition-[background-color,transform] active:scale-[0.96] disabled:opacity-60",
+          recording ? "bg-danger" : "bg-ink hover:bg-khata-deep",
         )}
       >
         {recording && (
-          <span aria-hidden className="absolute inset-0 rounded-full border-2 border-khata motion-safe:animate-ping" />
+          <span aria-hidden className="absolute inset-0 rounded-full border-2 border-danger motion-safe:animate-ping" />
         )}
-        {recording ? <Square className="size-7 fill-current" /> : <Mic className="size-9" />}
+        {recording ? <Square className="size-5 fill-current" /> : <Mic className="size-6" />}
       </button>
 
       <div ref={bars} aria-hidden className="flex h-10 items-center gap-[3px]">
@@ -156,7 +156,7 @@ export function Recorder({
           <span
             key={i}
             data-bar
-            className={cn("h-full w-[3px] origin-center rounded-full transition-transform duration-75", recording ? "bg-khata" : "bg-ink/15")}
+            className={cn("h-full w-[3px] origin-center rounded-full transition-transform duration-75", recording ? "bg-carbon" : "bg-ink/15")}
             style={{ transform: "scaleY(0.08)" }}
           />
         ))}
@@ -182,9 +182,9 @@ export function Recorder({
       </p>
 
       {error && (
-        <div role="alert" className="w-full max-w-[30rem] rounded-md border-l-2 border-khata bg-khata/[0.06] px-4 py-3 text-left text-[14px] leading-[1.55] text-ink">
+        <div role="alert" className="w-full max-w-[30rem] rounded-xl border border-danger/25 bg-danger/[0.05] px-4 py-3 text-left text-[14px] leading-[1.55] text-ink">
           <p>{MIC_MESSAGE[error]}</p>
-          <button type="button" onClick={onUseTyping} className="mt-2 font-medium text-khata underline underline-offset-4">
+          <button type="button" onClick={onUseTyping} className="mt-2 font-medium text-carbon underline underline-offset-4">
             Type the sale instead
           </button>
         </div>

@@ -5,21 +5,24 @@ import { fmtDate } from "@/lib/client";
 import { Chip } from "./section";
 import type { InvoiceDetail } from "./types";
 
-const GRADE_TONE: Record<string, string> = { A: "text-stamp", B: "text-carbon", C: "text-[#a8730c]", D: "text-khata" };
+const GRADE_TONE: Record<string, string> = { A: "text-stamp", B: "text-carbon", C: "text-haldi", D: "text-danger" };
 
 export function BuyerPanel({ d }: { d: InvoiceDetail }) {
   const s = d.buyer_score;
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       {s && (
-        <div>
-          <h3 className="font-display text-[20px] text-ink">How this buyer pays</h3>
-          <div className="mt-3 flex items-center gap-4">
-            <span className={cn("font-display text-[52px] leading-none", GRADE_TONE[s.grade])} aria-label={`Grade ${s.grade}`}>
+        <div className="rounded-2xl border border-border bg-surface p-5 md:p-6">
+          <h3 className="text-[15px] font-medium text-ink">How this buyer pays</h3>
+          <div className="mt-4 flex items-center gap-4">
+            <span
+              className={cn("flex size-14 shrink-0 items-center justify-center rounded-xl bg-current/[0.08] text-[32px] leading-none font-medium tracking-[-0.04em]", GRADE_TONE[s.grade])}
+              aria-label={`Grade ${s.grade}`}
+            >
               {s.grade}
             </span>
-            <div className="text-[13px] leading-[1.55] text-ink-soft figures">
-              <p className="text-ink">
+            <div className="min-w-0 text-[13px] leading-[1.55] text-ink-soft figures">
+              <p className="font-medium text-ink">
                 Score {s.score} of 100
               </p>
               <p>
@@ -28,19 +31,19 @@ export function BuyerPanel({ d }: { d: InvoiceDetail }) {
               <p>
                 {s.avg_days_late} days late on average · {s.open_overdue} overdue now
               </p>
-              {s.broken_promises > 0 && <p className="text-khata">{s.broken_promises} broken {s.broken_promises === 1 ? "promise" : "promises"}</p>}
+              {s.broken_promises > 0 && <p className="text-danger">{s.broken_promises} broken {s.broken_promises === 1 ? "promise" : "promises"}</p>}
             </div>
           </div>
-          <p className="mt-2 text-[12px] text-ink-soft">From your own history with this buyer only.</p>
+          <p className="mt-3 text-[12px] text-ink-soft">From your own history with this buyer only.</p>
         </div>
       )}
 
       {d.buyer_deadlines.length > 0 && (
-        <div>
-          <h3 className="font-display text-[20px] text-ink">Dates that hurt the buyer</h3>
-          <ul className="mt-3 divide-y divide-ink/8">
+        <div className="rounded-2xl border border-border bg-surface p-5 md:p-6">
+          <h3 className="text-[15px] font-medium text-ink">Dates that hurt the buyer</h3>
+          <ul className="mt-3 divide-y divide-border">
             {d.buyer_deadlines.map((x) => (
-              <li key={x.id} className="grid grid-cols-[84px_1fr] gap-3 py-2">
+              <li key={x.id} className="grid grid-cols-[84px_minmax(0,1fr)] gap-3 py-2.5">
                 <div className="figures">
                   <p className="text-[13px] font-medium text-ink">{fmtDate(x.date)}</p>
                   <p className="text-[12px] text-ink-soft">{x.in_days === 0 ? "today" : `in ${x.in_days}d`}</p>
@@ -56,10 +59,10 @@ export function BuyerPanel({ d }: { d: InvoiceDetail }) {
       )}
 
       {d.financing && (
-        <div className="rounded-[4px] border border-carbon/25 bg-carbon/[0.04] p-4">
-          <h3 className="text-[15px] font-semibold text-ink">{d.financing.title}</h3>
+        <div className="rounded-2xl border border-carbon/20 bg-carbon/[0.04] p-5 md:p-6">
+          <h3 className="text-[15px] font-medium text-ink">{d.financing.title}</h3>
           <p className="mt-1.5 text-[13px] leading-[1.6] text-ink-soft">{d.financing.detail}</p>
-          <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[13px] text-ink">
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-ink marker:text-carbon">
             {d.financing.checklist.map((c) => (
               <li key={c}>{c}</li>
             ))}

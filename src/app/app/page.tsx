@@ -73,11 +73,12 @@ export default function LedgerPage() {
   const paid = invoices.filter((i) => i.status === "paid");
 
   return (
-    <div className="space-y-14">
+    <div className="space-y-8">
       {/* Title */}
       <section className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-display text-[34px] leading-[1.08] tracking-[-0.015em] text-ink md:text-[42px]">
+          <p className="eyebrow">Ledger</p>
+          <h1 className="mt-2 text-[32px] leading-[1.05] tracking-[-0.045em] text-ink md:text-[40px]">
             {business.name}
           </h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-ink-soft">
@@ -85,9 +86,9 @@ export default function LedgerPage() {
             <span className="font-mono text-[12px]">{business.udyam_no}</span>
             <span className="capitalize">{business.category} enterprise</span>
             {eligibility.eligible ? (
-              <Stamp tone="paid" className="rotate-0">Can claim under s.16</Stamp>
+              <Stamp tone="paid">Can claim under s.16</Stamp>
             ) : (
-              <Stamp tone="waiting" className="rotate-0">Check eligibility</Stamp>
+              <Stamp tone="waiting">Check eligibility</Stamp>
             )}
           </p>
         </div>
@@ -96,7 +97,7 @@ export default function LedgerPage() {
           <ImportLedger onDone={refresh} />
           <a
             href="/api/export"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/15 px-3 text-[13px] text-ink transition-colors hover:border-ink/40"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25"
           >
             <Download className="size-3.5" /> Ledger CSV
           </a>
@@ -104,13 +105,13 @@ export default function LedgerPage() {
             type="button"
             onClick={runDue}
             disabled={ticking}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/15 px-3 text-[13px] text-ink transition-colors hover:border-ink/40 disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25 disabled:opacity-60"
           >
             {ticking ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />} Run due steps
           </button>
           <Link
             href="/app/new"
-            className="hidden h-9 items-center gap-1.5 rounded-md bg-khata px-3.5 text-[13px] font-medium text-[#fbf6f2] shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97] sm:inline-flex"
+            className="hidden h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97] sm:inline-flex"
           >
             <Mic className="size-3.5" /> Speak a new sale
           </Link>
@@ -119,9 +120,9 @@ export default function LedgerPage() {
 
       <DemoTour businessId={business.id} onChange={refresh} onClock={setToday} />
 
-      {/* Totals line, like the foot of an account page */}
-      <section aria-label="Totals" className="border-y border-ink/15">
-        <dl className="grid grid-cols-2 divide-ink/10 md:grid-cols-5 md:divide-x">
+      {/* Totals */}
+      <section aria-label="Totals">
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
           <Total label="Owed to you" value={kpis.outstanding} note={`${open.length} open invoices`} />
           <Total label="Overdue" value={kpis.overdue} note={`${kpis.overdue_count} past the s.15 date`} />
           <Total
@@ -145,16 +146,16 @@ export default function LedgerPage() {
       {/* Waiting on the owner */}
       {waiting.length > 0 && (
         <section aria-labelledby="waiting-h">
-          <h2 id="waiting-h" className="font-display text-[24px] text-ink">
+          <h2 id="waiting-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
             Waiting on you
           </h2>
           <p className="mt-1 text-[14px] text-ink-soft">These steps carry legal weight or need your voice, so Bakaya waits for you.</p>
-          <ul className="mt-5 grid gap-3 md:grid-cols-2">
+          <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
             {waiting.map((inv) => (
               <li key={inv.id}>
                 <Link
                   href={`/app/invoices/${inv.id}`}
-                  className="group flex items-center gap-4 rounded-[4px] border border-haldi/40 bg-haldi/[0.08] py-3.5 pr-4 pl-4 transition-colors hover:bg-haldi/[0.14]"
+                  className="group flex items-center gap-4 rounded-2xl border border-border bg-surface py-3.5 pr-4 pl-3.5 transition-[border-color,box-shadow] hover:border-ink/20 hover:shadow-[0_12px_32px_-22px_rgb(13_16_23/0.4)]"
                 >
                   <ActionIcon action={inv.open_action!} />
                   <span className="min-w-0 flex-1">
@@ -164,7 +165,7 @@ export default function LedgerPage() {
                       {inv.days_overdue} days late
                     </span>
                   </span>
-                  <span className="text-[13px] font-medium text-ink transition-transform group-hover:translate-x-0.5">Open</span>
+                  <span className="rounded-full bg-paper px-3 py-1 text-[12px] font-medium text-ink transition-colors group-hover:bg-ink group-hover:text-white">Open</span>
                 </Link>
               </li>
             ))}
@@ -173,9 +174,9 @@ export default function LedgerPage() {
       )}
 
       {/* The ledger */}
-      <section aria-labelledby="ledger-h">
-        <div className="flex items-baseline justify-between">
-          <h2 id="ledger-h" className="font-display text-[24px] text-ink">
+      <section aria-labelledby="ledger-h" className="rounded-[20px] border border-border bg-surface">
+        <div className="flex items-baseline justify-between px-5 pt-5 md:px-6">
+          <h2 id="ledger-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
             Invoices
           </h2>
           <span className="text-[13px] text-ink-soft">Demo date {fmtDate(data.today)}</span>
@@ -189,17 +190,17 @@ export default function LedgerPage() {
 
       {data.ageing && <AgeingBar a={data.ageing} />}
 
-      <div className="grid gap-14 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
         <NegotiationLimits />
         <ReminderExperiment version={version} />
       </div>
 
-      <div className="grid gap-14 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1.4fr_1fr]">
         <BuyersSection buyers={buyers} />
         {cash_forecast && <Forecast f={cash_forecast} />}
       </div>
 
-      <section className="flex flex-wrap items-center justify-between gap-4 border-t border-ink/10 pt-6 text-[13px] text-ink-soft">
+      <section className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-[13px] text-ink-soft">
         <p>
           Everything here runs on a demo clock with test payments. Messages are stored, not delivered.{" "}
           <a href="/api/evals" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-ink">
@@ -229,15 +230,12 @@ function Total({
   digits?: number;
 }) {
   return (
-    <div className="px-1 py-5 md:px-5 md:first:pl-0">
-      <dt className="text-[13px] text-ink-soft">{label}</dt>
-      <dd className={cn("mt-1.5 font-display text-[28px] leading-none figures", accent ? "text-khata" : "text-ink")}>
-        {/* double rule under totals, as in an account book */}
-        <span className="inline-block border-b-[3px] border-double border-current/40 pb-1">
-          <NumberFlow value={value} locales="en-IN" format={{ ...money, maximumFractionDigits: digits, minimumFractionDigits: digits }} />
-        </span>
+    <div className={cn("rounded-2xl border p-4 md:p-5", accent ? "border-transparent bg-khata-deep text-white" : "border-border bg-surface")}>
+      <dt className={cn("text-[13px]", accent ? "text-white/70" : "text-ink-soft")}>{label}</dt>
+      <dd className={cn("mt-3 text-[26px] leading-none font-medium tracking-[-0.04em] figures", accent ? "text-white" : "text-ink")}>
+        <NumberFlow value={value} locales="en-IN" format={{ ...money, maximumFractionDigits: digits, minimumFractionDigits: digits }} />
       </dd>
-      <dd className="mt-2 text-[12px] text-ink-soft">{note}</dd>
+      <dd className={cn("mt-2 text-[12px]", accent ? "text-white/60" : "text-ink-soft")}>{note}</dd>
     </div>
   );
 }
@@ -245,10 +243,10 @@ function Total({
 function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
   const router = useRouter();
   return (
-    <div className="mt-4 overflow-x-auto">
-      <table className="w-full min-w-[860px] border-collapse text-left text-[14px]">
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full min-w-[860px] border-collapse text-left text-[14px] [&_td:first-child]:pl-5 [&_th:first-child]:pl-5 md:[&_td:first-child]:pl-6 md:[&_th:first-child]:pl-6 [&_td:last-child]:pr-5 [&_th:last-child]:pr-5">
         <thead>
-          <tr className="border-b border-ink/20 text-[12px] text-ink-soft">
+          <tr className="border-y border-border bg-paper/60 text-[12px] text-ink-soft">
             <th className="py-2.5 pr-4 font-normal">Invoice</th>
             <th className="py-2.5 pr-4 font-normal">Buyer</th>
             <th className="py-2.5 pr-4 font-normal">Due (s.15)</th>
@@ -264,12 +262,12 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
               key={inv.id}
               onClick={() => router.push(`/app/invoices/${inv.id}`)}
               className={cn(
-                "cursor-pointer border-b border-rule transition-colors hover:bg-[#fbfcf7]",
+                "cursor-pointer border-b border-border transition-colors last:border-b-0 hover:bg-paper/70",
                 inv.status === "paid" && "text-ink-soft",
               )}
             >
               <td className="py-3.5 pr-4">
-                <Link href={`/app/invoices/${inv.id}`} className="font-mono text-[12.5px] text-ink hover:text-carbon" onClick={(e) => e.stopPropagation()}>
+                <Link href={`/app/invoices/${inv.id}`} className="font-mono text-[12.5px] whitespace-nowrap text-ink hover:text-carbon" onClick={(e) => e.stopPropagation()}>
                   {inv.number}
                 </Link>
                 <span className="block text-[12px] text-ink-soft">{fmtDate(inv.invoice_date)}</span>
@@ -280,7 +278,7 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
               </td>
               <td className="py-3.5 pr-4 figures">
                 {fmtDate(inv.due_date)}
-                <span className={cn("block text-[12px]", inv.days_overdue > 0 && inv.status !== "paid" ? "text-khata" : "text-ink-soft")}>
+                <span className={cn("block text-[12px]", inv.days_overdue > 0 && inv.status !== "paid" ? "text-danger" : "text-ink-soft")}>
                   {inv.status === "paid"
                     ? "Settled"
                     : inv.days_overdue > 0
@@ -291,12 +289,12 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
                 </span>
               </td>
               <td className="py-3.5 pr-4 text-right figures">
-                <span className="hand text-[18px] text-carbon">{inr(inv.status === "paid" ? inv.total : inv.balance)}</span>
+                <span className="font-medium text-ink">{inr(inv.status === "paid" ? inv.total : inv.balance)}</span>
                 {inv.amount_paid > 0 && inv.status !== "paid" && (
                   <span className="block text-[12px] text-ink-soft">{inr(inv.amount_paid)} paid</span>
                 )}
               </td>
-              <td className="py-3.5 pr-4 text-right figures text-khata">
+              <td className="py-3.5 pr-4 text-right figures text-danger">
                 {inv.interest_accrued > 0 ? inr(inv.interest_accrued, 2) : <span className="text-ink-soft">–</span>}
               </td>
               <td className="py-3.5 pr-4">
@@ -304,7 +302,7 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
               </td>
               <td className="py-3.5 text-[13px]">
                 {inv.open_action ? (
-                  <span className="font-medium text-[#8a5d06]">{ACTION_LABEL[inv.open_action]}</span>
+                  <span className="font-medium text-haldi">{ACTION_LABEL[inv.open_action]}</span>
                 ) : inv.next_stage ? (
                   <span className="text-ink-soft">
                     {STAGE_LABEL[inv.next_stage] ?? inv.next_stage}
@@ -374,20 +372,20 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
   };
 
   return (
-    <section aria-labelledby="buyers-h">
-      <h2 id="buyers-h" className="font-display text-[24px] text-ink">
+    <section aria-labelledby="buyers-h" className="rounded-[20px] border border-border bg-surface p-5 md:p-6">
+      <h2 id="buyers-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
         Buyers
       </h2>
       <p className="mt-1 text-[14px] text-ink-soft">Graded on how they have paid you: on time, late, broken promises.</p>
-      <ul className="mt-5 divide-y divide-ink/10 border-y border-ink/10">
+      <ul className="mt-4 divide-y divide-border">
         {buyers.map((b) => (
-          <li key={b.buyer_id} className="py-4">
+          <li key={b.buyer_id} className="py-4 last:pb-0">
             <div className="flex items-start gap-4">
               <Grade grade={b.score?.grade} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                   <p className="text-[15px] font-medium text-ink">{b.buyer_name}</p>
-                  <p className="hand text-[18px] text-carbon figures">{inr(b.outstanding)}</p>
+                  <p className="text-[16px] font-medium text-ink figures">{inr(b.outstanding)}</p>
                 </div>
                 <p className="mt-0.5 text-[13px] text-ink-soft">
                   {b.invoices} {b.invoices === 1 ? "invoice" : "invoices"}
@@ -402,7 +400,7 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
                   {b.max_days_overdue > 0 && (
                     <Link
                       href={`/app/buyers/${b.buyer_id}/odr`}
-                      className="inline-flex h-7 items-center gap-1 rounded border border-ink/15 px-2 text-[12px] text-ink transition-colors hover:border-ink/40"
+                      className="inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-[12px] text-ink transition-colors hover:border-ink/25"
                     >
                       <Scale className="size-3" /> ODR application
                     </Link>
@@ -415,7 +413,7 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
                   </SmallButton>
                 </div>
                 {risk[b.buyer_id] && (
-                  <p className="mt-3 rounded-[3px] bg-paper-2 px-3 py-2.5 text-[13px] leading-[1.6] text-ink">
+                  <p className="mt-3 rounded-xl bg-paper px-3 py-2.5 text-[13px] leading-[1.6] text-ink">
                     {risk[b.buyer_id]}
                     <span className="mt-1 block text-[12px] text-ink-soft">Public web signals, not a credit report.</span>
                   </p>
@@ -432,20 +430,20 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
 function Forecast({ f }: { f: NonNullable<Dashboard["cash_forecast"]> }) {
   const pct = f.face_value > 0 ? Math.round((f.expected / f.face_value) * 100) : 0;
   return (
-    <section aria-labelledby="forecast-h">
-      <h2 id="forecast-h" className="font-display text-[24px] text-ink">
+    <section aria-labelledby="forecast-h" className="rounded-[20px] border border-border bg-surface p-5 md:p-6">
+      <h2 id="forecast-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
         Cash in the next {f.horizon_days} days
       </h2>
       <p className="mt-1 text-[14px] text-ink-soft">Each open invoice weighted by how that buyer has paid before.</p>
       <div className="mt-6">
-        <p className="font-display text-[40px] leading-none text-stamp figures">
+        <p className="text-[40px] leading-none font-medium tracking-[-0.045em] text-ink figures">
           <NumberFlow value={f.expected} locales="en-IN" format={money} />
         </p>
         <p className="mt-2 text-[13px] text-ink-soft figures">
           likely, out of {inr(f.face_value)} owed ({pct}%)
         </p>
         <div
-          className="mt-5 h-3 w-full overflow-hidden rounded-full bg-ink/[0.08]"
+          className="mt-5 h-2 w-full overflow-hidden rounded-full bg-paper-2"
           role="meter"
           aria-valuemin={0}
           aria-valuemax={f.face_value}
@@ -504,7 +502,7 @@ function Briefing() {
       <button
         type="button"
         onClick={play}
-        className="inline-flex h-9 items-center gap-1.5 rounded-md bg-ink px-3 text-[13px] font-medium text-paper transition-[background-color,transform] hover:bg-ink/85 active:scale-[0.97]"
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] font-medium text-ink transition-[border-color,transform] hover:border-ink/25 active:scale-[0.97]"
       >
         {state === "loading" ? (
           <Loader2 className="size-3.5 animate-spin" />
@@ -516,7 +514,7 @@ function Briefing() {
         Today&apos;s briefing
       </button>
       {script && (
-        <div className="absolute top-11 right-0 z-30 w-[min(92vw,380px)] rounded-[4px] border border-border bg-popover p-4 text-[14px] leading-[1.6] shadow-[0_20px_40px_-24px_rgb(28_35_64/0.5)] md:left-0 md:right-auto">
+        <div className="absolute top-11 right-0 z-30 w-[min(92vw,380px)] rounded-2xl border border-border bg-surface p-4 text-[14px] leading-[1.6] shadow-[0_24px_48px_-24px_rgb(13_16_23/0.35)] md:left-0 md:right-auto">
           <p className="text-ink">{script.text}</p>
           {script.english && script.english !== script.text && (
             <p className="mt-2 text-[13px] text-ink-soft">{script.english}</p>
@@ -532,10 +530,10 @@ function Briefing() {
 
 function Grade({ grade }: { grade?: string }) {
   const tone =
-    grade === "A" ? "text-stamp border-stamp" : grade === "B" ? "text-carbon border-carbon" : grade === "C" ? "text-[#a8730c] border-haldi" : "text-khata border-khata";
+    grade === "A" ? "text-stamp bg-stamp/10" : grade === "B" ? "text-carbon bg-carbon/10" : grade === "C" ? "text-haldi bg-haldi/10" : "text-danger bg-danger/10";
   return (
     <span
-      className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border-2 font-display text-[18px]", grade ? tone : "border-ink/20 text-ink-soft")}
+      className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl text-[16px] font-semibold", grade ? tone : "bg-paper-2 text-ink-soft")}
       aria-label={grade ? `Payment grade ${grade}` : "Not graded yet"}
     >
       {grade ?? "–"}
@@ -546,7 +544,7 @@ function Grade({ grade }: { grade?: string }) {
 function ActionIcon({ action }: { action: string }) {
   const Icon = action === "voice_call" ? Mic : action === "demand_letter" ? FileText : Scale;
   return (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-haldi/25 text-[#7a5205]">
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-haldi/10 text-haldi">
       <Icon className="size-4" />
     </span>
   );
@@ -558,7 +556,7 @@ function SmallButton({ children, onClick, busy }: { children: React.ReactNode; o
       type="button"
       onClick={onClick}
       disabled={busy}
-      className="inline-flex h-7 items-center gap-1 rounded border border-ink/15 px-2 text-[12px] text-ink transition-colors hover:border-ink/40 disabled:opacity-60"
+      className="inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-[12px] text-ink transition-colors hover:border-ink/25 disabled:opacity-60"
     >
       {busy && <Loader2 className="size-3 animate-spin" />}
       {children}
@@ -568,10 +566,10 @@ function SmallButton({ children, onClick, busy }: { children: React.ReactNode; o
 
 function EmptyLedger() {
   return (
-    <div className="ruled margin-rule mt-4 rounded-[4px] bg-[#fbfcf7] py-14 pl-10 text-center">
-      <p className="font-display text-[22px] text-ink">No invoices yet.</p>
+    <div className="mx-5 my-5 rounded-2xl border border-dashed border-border py-14 text-center md:mx-6">
+      <p className="text-[20px] font-medium tracking-[-0.03em] text-ink">No invoices yet.</p>
       <p className="mt-2 text-[14px] text-ink-soft">Say your first sale out loud and Bakaya will write it up.</p>
-      <Link href="/app/new" className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-md bg-khata px-4 text-[14px] font-medium text-[#fbf6f2]">
+      <Link href="/app/new" className="mt-5 inline-flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-[14px] font-medium text-white hover:bg-khata-deep">
         <Mic className="size-4" /> Speak a new sale
       </Link>
     </div>
@@ -581,9 +579,9 @@ function EmptyLedger() {
 function LedgerSkeleton() {
   return (
     <div className="space-y-10" aria-busy>
-      <div className="h-12 w-80 animate-pulse rounded bg-paper-2" />
-      <div className="h-24 animate-pulse rounded bg-paper-2" />
-      <div className="h-72 animate-pulse rounded bg-paper-2" />
+      <div className="h-12 w-80 animate-pulse rounded-xl bg-paper-2" />
+      <div className="h-28 animate-pulse rounded-2xl bg-paper-2" />
+      <div className="h-72 animate-pulse rounded-[20px] bg-paper-2" />
     </div>
   );
 }

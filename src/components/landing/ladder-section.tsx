@@ -49,10 +49,10 @@ export function LadderSection() {
   );
 
   return (
-    <section id="ladder" ref={root} className="border-t border-ink/10 py-24 md:py-32">
-      <div className="mx-auto grid max-w-[1200px] grid-cols-[minmax(0,1fr)] gap-12 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr]">
+    <section id="ladder" ref={root} className="border-t border-border py-24 md:py-32">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-[minmax(0,1fr)] gap-12 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr]">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <h2 className="font-display text-[36px] leading-[1.08] tracking-[-0.015em] text-ink md:text-[44px]">
+          <h2 className="text-[36px] leading-[1.04] tracking-[-0.04em] text-ink md:text-[50px]">
             After the invoice, Bakaya does the chasing.
           </h2>
           <p className="mt-5 max-w-[26rem] text-[17px] leading-[1.65] text-ink-soft">
@@ -63,7 +63,7 @@ export function LadderSection() {
 
         <ol data-steps className="relative">
           <span aria-hidden className="absolute top-2 bottom-2 left-[7px] w-px bg-ink/12" />
-          <span aria-hidden data-fill className="absolute top-2 bottom-2 left-[7px] w-px origin-top bg-khata" />
+          <span aria-hidden data-fill className="absolute top-2 bottom-2 left-[7px] w-px origin-top bg-carbon" />
           {STEPS.map((s) => (
             <li
               key={s.title}
@@ -72,9 +72,9 @@ export function LadderSection() {
             >
               <span
                 aria-hidden
-                className="absolute top-[7px] left-0 size-[15px] rounded-full border border-ink/25 bg-paper transition-colors duration-300 group-[.is-reached]:border-khata group-[.is-reached]:bg-khata"
+                className="absolute top-[7px] left-0 size-[15px] rounded-full border border-ink/20 bg-surface transition-colors duration-300 group-[.is-reached]:border-carbon group-[.is-reached]:bg-carbon"
               />
-              <span className="font-display text-[18px] leading-tight text-ink-soft transition-colors duration-300 group-[.is-reached]:text-khata">
+              <span className="font-mono text-[13px] leading-[1.9] text-ink-soft transition-colors duration-300 group-[.is-reached]:text-carbon">
                 {s.day}
               </span>
               <div>

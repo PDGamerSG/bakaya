@@ -5,13 +5,13 @@ import { cn } from "cn";
 
 const TONE = {
   paid: "text-stamp",
-  overdue: "text-khata",
+  overdue: "text-danger",
   promised: "text-carbon",
-  waiting: "text-[#a8730c]",
+  waiting: "text-haldi",
   neutral: "text-ink-soft",
 } as const;
 
-/** A rubber stamp. With `slam`, it lands with a short press when it mounts. */
+/** A status pill with a coloured dot. With `slam`, it pops in when it mounts. */
 export function Stamp({
   children,
   tone = "neutral",
@@ -24,13 +24,13 @@ export function Stamp({
   className?: string;
 }) {
   const reduce = useReducedMotion();
-  if (!slam || reduce) return <span className={cn("stamp text-[11px]", TONE[tone], className)}>{children}</span>;
+  if (!slam || reduce) return <span className={cn("stamp text-[12px]", TONE[tone], className)}>{children}</span>;
   return (
     <motion.span
-      initial={{ scale: 1.8, opacity: 0 }}
+      initial={{ scale: 0.6, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 520, damping: 22, mass: 0.6 }}
-      className={cn("stamp text-[11px]", TONE[tone], className)}
+      transition={{ type: "spring", stiffness: 520, damping: 26, mass: 0.6 }}
+      className={cn("stamp text-[12px]", TONE[tone], className)}
     >
       {children}
     </motion.span>

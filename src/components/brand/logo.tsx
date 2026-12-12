@@ -1,28 +1,25 @@
 import Link from "next/link";
 import { cn } from "cn";
 
-/** Wordmark: "bakaya" in the display serif with the Odia word beside it. */
+/** Wordmark: a small indigo tile with "ब" and "bakaya" set in Geist. */
 export function Logo({ className, href = "/", tone = "ink" }: { className?: string; href?: string; tone?: "ink" | "paper" }) {
+  const onDark = tone === "paper";
   return (
     <Link
       href={href}
-      className={cn(
-        "group inline-flex items-baseline gap-2 rounded-sm",
-        tone === "paper" ? "text-[#fbf6f2]" : "text-ink",
-        className,
-      )}
+      className={cn("inline-flex items-center gap-2 rounded-md", onDark ? "text-white" : "text-ink", className)}
       aria-label="Bakaya home"
     >
-      <span className={cn(
-          "relative inline-flex size-6 translate-y-1 items-center justify-center rounded-[3px] text-[13px] font-display shadow-[inset_0_-2px_0_rgb(0_0_0/0.2)]",
-          tone === "paper" ? "bg-[#fbf6f2] text-khata" : "bg-khata text-[#fbf6f2]",
-        )}>
+      <span
+        aria-hidden
+        className={cn(
+          "inline-flex size-[26px] items-center justify-center rounded-[8px] text-[14px] font-semibold",
+          onDark ? "bg-white text-khata-deep" : "bg-khata text-white",
+        )}
+      >
         ब
       </span>
-      <span className="font-display text-[22px] leading-none tracking-[-0.01em]">bakaya</span>
-      <span lang="or" className={cn("text-[13px] leading-none", tone === "paper" ? "text-[#fbf6f2]/60" : "text-ink-soft/70")}>
-        ବକାୟା
-      </span>
+      <span className="text-[19px] leading-none font-semibold tracking-[-0.035em]">bakaya</span>
     </Link>
   );
 }

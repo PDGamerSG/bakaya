@@ -9,16 +9,16 @@ export function Steps({ current }: { current: 0 | 1 | 2 }) {
         <li key={s} className="flex items-center gap-2" aria-current={i === current ? "step" : undefined}>
           <span
             className={cn(
-              "flex size-5 items-center justify-center rounded-full border text-[11px] figures transition-colors",
-              i < current && "border-stamp bg-stamp text-[#fbf6f2]",
-              i === current && "border-khata bg-khata text-[#fbf6f2]",
-              i > current && "border-ink/25 text-ink-soft",
+              "flex size-5 items-center justify-center rounded-full border font-mono text-[10px] figures transition-colors",
+              i < current && "border-carbon bg-carbon text-white",
+              i === current && "border-carbon bg-carbon/10 text-carbon",
+              i > current && "border-border bg-surface text-ink-soft",
             )}
           >
             {i + 1}
           </span>
           <span className={cn(i === current ? "font-medium text-ink" : "text-ink-soft")}>{s}</span>
-          {i < STEPS.length - 1 && <span aria-hidden className="mx-0.5 h-px w-4 bg-ink/20" />}
+          {i < STEPS.length - 1 && <span aria-hidden className="mx-0.5 h-px w-4 bg-border" />}
         </li>
       ))}
     </ol>

@@ -94,12 +94,12 @@ export function OdrView({ buyerId }: { buyerId: string }) {
         <Link href="/app" className="inline-flex items-center gap-1.5 text-[14px] text-ink-soft transition-colors hover:text-ink">
           <ArrowLeft className="size-4" aria-hidden /> Back to the ledger
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <a
             href={d.portal}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/20 px-3 text-[14px] text-ink transition-colors hover:border-ink/45"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-4 text-[14px] text-ink transition-colors hover:border-ink/25"
           >
             Open the ODR portal <ExternalLink className="size-3.5" aria-hidden />
           </a>
@@ -107,12 +107,12 @@ export function OdrView({ buyerId }: { buyerId: string }) {
         </div>
       </div>
 
-      <article className="mx-auto max-w-[860px] rounded-[4px] bg-[#fbfcf7] px-6 py-10 shadow-[0_30px_60px_-40px_rgb(28_35_64/0.45)] sm:px-12 print:max-w-none print:rounded-none print:bg-white print:p-0 print:shadow-none">
+      <article className="mx-auto max-w-[860px] rounded-2xl border border-border bg-surface px-5 py-8 sm:px-10 sm:py-10 print:max-w-none print:rounded-none print:border-0 print:bg-white print:p-0">
         <header className="pb-8 print:pb-4">
-          <p className="text-[13px] text-ink-soft print:text-[10px]">
+          <p className="eyebrow print:text-[9px]">
             Prepared on {fmtDate(d.prepared_on)} · {d.filing_channel}
           </p>
-          <h1 className="mt-3 font-display text-[30px] leading-[1.15] tracking-[-0.01em] text-ink sm:text-[34px] print:text-[20px]">
+          <h1 className="mt-3 text-[28px] leading-[1.15] font-medium tracking-[-0.04em] text-ink md:text-[34px] print:text-[20px]">
             ODR application against {a.b_buyers.map((b) => b.name).join(", ")}
           </h1>
           <p className="mt-4 max-w-[42rem] text-[15px] leading-[1.65] text-ink-soft print:text-[11px]">
@@ -122,7 +122,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
         </header>
 
         <DocSection title={d.eligible ? "Eligible to file" : "Not ready to file"}>
-          <ul className="divide-y divide-ink/8">
+          <ul className="divide-y divide-border">
             {d.eligibility.checks.map((c) => (
               <CheckRow key={c.id} ok={c.pass} label={c.label} detail={c.detail} />
             ))}
@@ -130,7 +130,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
           {d.blockers.length > 0 && (
             <ul className="mt-4 space-y-2">
               {d.blockers.map((b) => (
-                <li key={b} className="border-l-2 border-haldi pl-3 text-[14px] leading-[1.6] text-ink print:text-[10.5px]">
+                <li key={b} className="rounded-xl border border-haldi/30 bg-haldi/[0.06] px-3 py-2 text-[14px] leading-[1.6] text-ink print:border-black/20 print:bg-transparent print:text-[10.5px]">
                   {b}
                 </li>
               ))}
@@ -187,24 +187,24 @@ export function OdrView({ buyerId }: { buyerId: string }) {
 
         <DocSection marker="(d)" title="Brief facts and supporting documents">
           <div className="flex items-start justify-between gap-3">
-            <ol className="space-y-3">
+            <ol className="min-w-0 space-y-3">
               {a.d_brief_facts.map((f, i) => (
-                <li key={i} className="grid grid-cols-[26px_1fr] text-[16px] leading-[1.7] text-ink print:text-[11.5px]">
-                  <span className="font-display text-ink-soft">{i + 1}.</span>
+                <li key={i} className="grid grid-cols-[26px_minmax(0,1fr)] text-[15px] leading-[1.7] text-ink print:text-[11.5px]">
+                  <span className="text-ink-soft figures">{i + 1}.</span>
                   <span>{f}</span>
                 </li>
               ))}
             </ol>
             <CopyButton value={facts} label="brief facts" />
           </div>
-          <h3 className="mt-6 mb-2 text-[14px] font-semibold text-ink print:text-[11px]">Supporting documents</h3>
-          <ul className="divide-y divide-ink/10 border-y border-ink/10">
+          <h3 className="mt-6 mb-2 text-[14px] font-medium text-ink print:text-[11px]">Supporting documents</h3>
+          <ul className="divide-y divide-border border-y border-border">
             {a.d_supporting_documents.map((doc) => (
-              <li key={doc.document} className="grid grid-cols-[1fr_auto] gap-4 py-2.5 text-[15px] print:text-[11px]">
+              <li key={doc.document} className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 py-2.5 text-[14px] print:text-[11px]">
                 <span className="text-ink">{doc.document}</span>
                 <span
                   className={`text-[13px] print:text-[10px] ${
-                    doc.status.startsWith("owner") ? "text-[#a8730c]" : doc.status.startsWith("generated") ? "text-stamp" : "text-ink-soft"
+                    doc.status.startsWith("owner") ? "text-haldi" : doc.status.startsWith("generated") ? "text-stamp" : "text-ink-soft"
                   }`}
                 >
                   {doc.status}
@@ -218,7 +218,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
           {a.e_payments_received.length ? (
             <table className="w-full text-left text-[14px] figures print:text-[10.5px]">
               <thead>
-                <tr className="border-b border-ink/15 text-[12px] text-ink-soft">
+                <tr className="border-b border-border text-[12px] text-ink-soft">
                   <th className="py-2 font-normal">Invoice</th>
                   <th className="py-2 font-normal">Date</th>
                   <th className="py-2 font-normal">Mode</th>
@@ -227,7 +227,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
               </thead>
               <tbody>
                 {a.e_payments_received.map((p, i) => (
-                  <tr key={i} className="border-b border-ink/8">
+                  <tr key={i} className="border-b border-border">
                     <td className="py-2 font-mono text-[13px]">{p.invoice_no}</td>
                     <td className="py-2">{fmtDate(p.date)}</td>
                     <td className="py-2">{p.mode ?? "–"}</td>
@@ -237,7 +237,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
               </tbody>
             </table>
           ) : (
-            <p className="text-[15px] text-ink print:text-[11px]">No payment has been received against these invoices.</p>
+            <p className="text-[14px] text-ink print:text-[11px]">No payment has been received against these invoices.</p>
           )}
         </DocSection>
 
@@ -245,7 +245,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-[14px] figures print:min-w-0 print:text-[10px]">
               <thead>
-                <tr className="border-b border-ink/20 text-[12px] text-ink-soft print:text-[9px]">
+                <tr className="border-b border-border text-[12px] text-ink-soft print:text-[9px]">
                   <th className="py-2 pr-3 font-normal">Invoice</th>
                   <th className="py-2 pr-3 font-normal">Accepted</th>
                   <th className="py-2 pr-3 font-normal">Due</th>
@@ -258,7 +258,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
               </thead>
               <tbody>
                 {a.f_amount_due.invoices.map((r) => (
-                  <tr key={r.invoice_no} className="border-b border-ink/10 align-top" title={r.interest_basis}>
+                  <tr key={r.invoice_no} className="border-b border-border align-top" title={r.interest_basis}>
                     <td className="py-2.5 pr-3 font-mono text-[13px] print:text-[10px]">
                       {r.invoice_no}
                       <span className="block font-sans text-[12px] text-ink-soft print:text-[9px]">{fmtDate(r.invoice_date)}</span>
@@ -268,20 +268,20 @@ export function OdrView({ buyerId }: { buyerId: string }) {
                     <td className="py-2.5 pr-3 text-right">{inr(r.invoice_amount)}</td>
                     <td className="py-2.5 pr-3 text-right">{inr(r.amount_received)}</td>
                     <td className="py-2.5 pr-3 text-right">{inr(r.due_amount)}</td>
-                    <td className="py-2.5 pr-3 text-right text-khata">{inr(r.due_interest, 2)}</td>
-                    <td className="py-2.5 text-right font-semibold">{inr(r.total_claim, 2)}</td>
+                    <td className="py-2.5 pr-3 text-right text-danger print:text-black">{inr(r.due_interest, 2)}</td>
+                    <td className="py-2.5 text-right font-medium">{inr(r.total_claim, 2)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
-                <tr className="border-t border-ink/25 font-semibold">
+                <tr className="border-t border-border font-medium">
                   <td colSpan={3} className="py-2.5 pr-3 font-normal text-ink-soft">
                     Total
                   </td>
                   <td className="py-2.5 pr-3 text-right">{inr(a.f_amount_due.totals.invoice_amount)}</td>
                   <td className="py-2.5 pr-3 text-right">{inr(a.f_amount_due.totals.amount_received)}</td>
                   <td className="py-2.5 pr-3 text-right">{inr(a.f_amount_due.totals.due_amount)}</td>
-                  <td className="py-2.5 pr-3 text-right text-khata">{inr(a.f_amount_due.totals.due_interest, 2)}</td>
+                  <td className="py-2.5 pr-3 text-right text-danger print:text-black">{inr(a.f_amount_due.totals.due_interest, 2)}</td>
                   <td className="py-2.5 text-right">{inr(a.f_amount_due.totals.total_claim, 2)}</td>
                 </tr>
               </tfoot>
@@ -294,8 +294,8 @@ export function OdrView({ buyerId }: { buyerId: string }) {
               </li>
             ))}
           </ul>
-          <div className="mt-4 flex items-center gap-2 text-[15px] text-ink print:text-[11px]">
-            Total claim: <span className="font-display text-[22px] text-khata figures print:text-[14px]">{inr(a.f_amount_due.totals.total_claim, 2)}</span>
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-[14px] text-ink print:text-[11px]">
+            Total claim: <span className="text-[22px] font-medium tracking-[-0.03em] text-ink figures print:text-[14px]">{inr(a.f_amount_due.totals.total_claim, 2)}</span>
             <CopyButton value={a.f_amount_due.totals.total_claim.toFixed(2)} label="total claim" />
           </div>
         </DocSection>
@@ -313,7 +313,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
         </DocSection>
 
         <DocSection marker="(h)" title="Authorised representative">
-          <p className="text-[15px] leading-[1.6] text-ink print:text-[11px]">
+          <p className="text-[14px] leading-[1.6] text-ink print:text-[11px]">
             {a.h_representative.applicable
               ? `A representative files for the seller. The portal needs their ${a.h_representative.needs.join(", ")}.`
               : `Not applicable: the proprietor files in person. If you later appoint a representative, the portal needs their ${a.h_representative.needs.join(", ")}.`}
@@ -325,7 +325,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
         </DocSection>
 
         <DocSection title="What happens after filing">
-          <div className="grid gap-8 md:grid-cols-2 print:grid-cols-2 print:gap-4">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-2 print:grid-cols-2 print:gap-4">
             <Timeline
               title={`Pre-MSEFC negotiation${d.timeline.pre_msefc.voluntary ? " (optional)" : ""}`}
               steps={d.timeline.pre_msefc.steps}
@@ -341,7 +341,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
 
         <CaseClockView buyerId={buyerId} today={today} />
 
-        <footer className="mt-4 border-t border-ink/15 pt-5 text-[13px] leading-[1.6] text-ink-soft print:text-[9.5px]">
+        <footer className="mt-4 border-t border-border pt-5 text-[13px] leading-[1.6] text-ink-soft print:text-[9.5px]">
           {d.disclaimer}
         </footer>
       </article>
@@ -351,8 +351,8 @@ export function OdrView({ buyerId }: { buyerId: string }) {
 
 function CopyBlock({ text, label }: { text: string; label: string }) {
   return (
-    <div className="flex items-start justify-between gap-3 rounded-[3px] bg-paper-2/70 px-4 py-3 print:bg-transparent print:p-0">
-      <p className="text-[15px] leading-[1.65] text-ink print:text-[11px]">{text}</p>
+    <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-paper px-4 py-3 print:border-0 print:bg-transparent print:p-0">
+      <p className="min-w-0 text-[14px] leading-[1.65] text-ink print:text-[11px]">{text}</p>
       <CopyButton value={text} label={label} />
     </div>
   );
@@ -365,12 +365,12 @@ function Note({ children }: { children: React.ReactNode }) {
 function Timeline({ title, steps }: { title: string; steps: { step: string; by?: string; extendable_to?: string }[] }) {
   return (
     <div>
-      <h3 className="mb-3 text-[14px] font-semibold text-ink print:text-[11px]">{title}</h3>
+      <h3 className="mb-3 text-[14px] font-medium text-ink print:text-[11px]">{title}</h3>
       <ol className="relative space-y-4 pl-6">
-        <span aria-hidden className="absolute top-1.5 bottom-1.5 left-[5px] w-px bg-ink/15" />
+        <span aria-hidden className="absolute top-1.5 bottom-1.5 left-[5px] w-px bg-border" />
         {steps.map((s) => (
           <li key={s.step} className="relative text-[14px] leading-[1.5] text-ink print:text-[10.5px]">
-            <span aria-hidden className="absolute top-[5px] -left-6 size-[11px] rounded-full border border-khata bg-[#fbfcf7]" />
+            <span aria-hidden className="absolute top-[5px] -left-6 size-[11px] rounded-full border-2 border-carbon bg-surface print:border-black" />
             {s.step}
             {s.by && (
               <span className="block text-[13px] text-ink-soft figures print:text-[9.5px]">

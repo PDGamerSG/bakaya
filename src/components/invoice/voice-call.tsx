@@ -220,23 +220,23 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
       }
     >
       {live && (
-        <div className="overflow-hidden rounded-[6px] bg-ink text-paper shadow-[0_26px_50px_-30px_rgb(28_35_64/0.8)]">
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
-            <div className="flex items-center gap-3">
-              <span className="relative flex size-2.5">
-                {!ended && <span className="absolute inline-flex size-full rounded-full bg-[#5fd39a] opacity-60 motion-safe:animate-ping" />}
-                <span className={cn("relative inline-flex size-2.5 rounded-full", ended ? "bg-paper/40" : "bg-[#5fd39a]")} />
+        <div className="overflow-hidden rounded-xl border border-border bg-surface text-ink">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="relative flex size-2.5 shrink-0">
+                {!ended && <span className="absolute inline-flex size-full rounded-full bg-stamp opacity-50 motion-safe:animate-ping" />}
+                <span className={cn("relative inline-flex size-2.5 rounded-full", ended ? "bg-ink/25" : "bg-stamp")} />
               </span>
-              <p className="text-[14px]">
+              <p className="min-w-0 text-[14px] font-medium">
                 {ended ? "Call ended with" : "Live call with"} {d.buyer?.contact_name || inv.buyer_name}
-                <span className="text-paper/55"> · {LANG_NAME[live.language] ?? live.language}</span>
+                <span className="font-normal text-ink-soft"> · {LANG_NAME[live.language] ?? live.language}</span>
               </p>
             </div>
             {ended ? (
               <button
                 type="button"
                 onClick={close}
-                className="inline-flex h-8 items-center rounded-md bg-white/10 px-3 text-[13px] font-medium text-paper transition-colors hover:bg-white/15"
+                className="inline-flex h-8 items-center rounded-full border border-border bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-ink/25"
               >
                 Close
               </button>
@@ -245,7 +245,7 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
               type="button"
               onClick={() => end()}
               disabled={busy === "end"}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#c8372d] px-3 text-[13px] font-medium text-white transition-[background-color,transform] hover:bg-[#a82c24] active:scale-[0.97] disabled:opacity-60"
+              className="inline-flex h-8 items-center gap-1.5 rounded-full bg-danger px-3.5 text-[13px] font-medium text-white transition-[background-color,transform] hover:bg-danger/90 active:scale-[0.97] disabled:opacity-60"
             >
               <PhoneOff className="size-4" aria-hidden /> {busy === "end" ? "Hanging up…" : "Hang up"}
             </button>
@@ -253,51 +253,58 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
           </div>
 
           {promise && (
-            <div className="flex items-center gap-4 border-b border-white/10 bg-white/[0.04] px-5 py-3">
-              <Stamp tone="promised" slam className="bg-paper text-[12px]">
+            <div className="flex flex-wrap items-center gap-3 border-b border-border bg-carbon/[0.05] px-4 py-3 sm:px-5">
+              <Stamp tone="promised" slam className="text-[12px]">
                 Promised
               </Stamp>
-              <p className="text-[15px]">
-                Payment promised for <span className="font-semibold">{fmtDate(promise)}</span>
+              <p className="text-[14px]">
+                Payment promised for <span className="font-medium figures">{fmtDate(promise)}</span>
               </p>
             </div>
           )}
 
           {paidOnCall && (
-            <div className="flex items-center gap-4 border-b border-white/10 bg-[#1e6b47]/30 px-5 py-3">
-              <Stamp tone="paid" slam className="bg-paper text-[12px]">
+            <div className="flex flex-wrap items-center gap-3 border-b border-border bg-stamp/[0.06] px-4 py-3 sm:px-5">
+              <Stamp tone="paid" slam className="text-[12px]">
                 Paid
               </Stamp>
-              <p className="text-[15px]">Paid while the buyer was on the call.</p>
+              <p className="text-[14px]">Paid while the buyer was on the call.</p>
             </div>
           )}
           {payUrl && !paidOnCall && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-white/[0.04] px-5 py-3 text-[14px]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-paper px-4 py-3 text-[14px] sm:px-5">
               <span>Pay link sent. Play the buyer: open it, pay, and listen to the agent confirm.</span>
-              <a href={new URL(payUrl).pathname} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-md bg-paper px-3 text-[13px] font-medium text-ink">
+              <a href={new URL(payUrl).pathname} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-full border border-border bg-surface px-3.5 text-[13px] font-medium text-ink transition-colors hover:border-ink/25">
                 Open the buyer&apos;s pay page
               </a>
             </div>
           )}
 
-          <ol className="max-h-[420px] space-y-3 overflow-y-auto px-5 py-4" aria-live="polite">
+          <ol className="max-h-[420px] space-y-3 overflow-y-auto px-4 py-4 sm:px-5" aria-live="polite">
             {turns.map((t) => (
-              <li key={t.key} className={cn("flex", t.role === "agent" ? "justify-start" : "justify-end")}>
-                <div className={cn("max-w-[85%] rounded-[10px] px-3.5 py-2.5", t.role === "agent" ? "rounded-tl-[3px] bg-white/[0.08]" : "rounded-tr-[3px] bg-carbon")}>
-                  <p className="mb-1 text-[11px] text-paper/55">
+              <li key={t.key} className={cn("flex", t.role === "agent" ? "justify-end" : "justify-start")}>
+                <div
+                  className={cn(
+                    "max-w-[85%] min-w-0 rounded-2xl px-3.5 py-2.5",
+                    t.role === "agent" ? "rounded-tr-md bg-khata text-white" : "rounded-tl-md bg-paper text-ink",
+                  )}
+                >
+                  <p className={cn("mb-1 text-[11px]", t.role === "agent" ? "text-white/70" : "text-ink-soft")}>
                     {t.role === "agent" ? "Assistant" : "Buyer (you)"}
                     {t.intent && <> · {INTENT[t.intent] ?? t.intent}</>}
                   </p>
-                  <p lang={LANG_ATTR[live.language]} className="text-[15px] leading-[1.6]">
+                  <p lang={LANG_ATTR[live.language]} className="text-[14.5px] leading-[1.6] break-words">
                     {t.text}
                   </p>
-                  {t.english && live.language !== "en-IN" && <p className="mt-1.5 text-[12px] leading-[1.5] text-paper/60">{t.english}</p>}
+                  {t.english && live.language !== "en-IN" && (
+                    <p className={cn("mt-1.5 text-[12px] leading-[1.5]", t.role === "agent" ? "text-white/75" : "text-ink-soft")}>{t.english}</p>
+                  )}
                 </div>
               </li>
             ))}
-            {busy === "turn" && <li className="text-[13px] text-paper/60">Listening and thinking…</li>}
+            {busy === "turn" && <li className="text-[13px] text-ink-soft">Listening and thinking…</li>}
             {speaking && (
-              <li className="flex items-center gap-1.5 text-[13px] text-paper/60">
+              <li className="flex items-center justify-end gap-1.5 text-[13px] text-ink-soft">
                 <Volume2 className="size-3.5" aria-hidden /> Assistant is speaking
               </li>
             )}
@@ -305,7 +312,7 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
           </ol>
 
           {!ended && (
-          <div className="flex flex-wrap items-center gap-3 border-t border-white/10 px-5 py-4">
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-border bg-paper/60 px-4 py-4 sm:px-5">
             <button
               type="button"
               onClick={toggleMic}
@@ -313,7 +320,7 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
               aria-pressed={rec.recording}
               className={cn(
                 "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-medium transition-[background-color,transform] active:scale-[0.97] disabled:opacity-50",
-                rec.recording ? "bg-[#c8372d] text-white" : "bg-paper text-ink hover:bg-white",
+                rec.recording ? "bg-danger text-white" : "bg-ink text-white hover:bg-khata-deep",
               )}
             >
               {rec.recording ? <Square className="size-4" aria-hidden /> : <Mic className="size-4" aria-hidden />}
@@ -323,13 +330,13 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
               <button
                 type="button"
                 onClick={sendPayLink}
-                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#1e6b47] px-4 text-[14px] font-medium text-white transition-[background-color,transform] hover:bg-[#1e6b47]/90 active:scale-[0.97]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-stamp px-4 text-[14px] font-medium text-white transition-[background-color,transform] hover:bg-stamp/90 active:scale-[0.97]"
               >
                 <IndianRupee className="size-4" aria-hidden /> Send pay link now
               </button>
             )}
             <form
-              className="flex min-w-[240px] flex-1 gap-2"
+              className="flex min-w-[min(240px,100%)] flex-1 gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (typed.trim()) sendTurn({ text: typed.trim() });
@@ -343,12 +350,12 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
                 value={typed}
                 onChange={(e) => setTyped(e.target.value)}
                 placeholder="Or type the buyer's reply"
-                className="h-10 w-full rounded-md border border-white/15 bg-white/[0.06] px-3 text-[14px] text-paper outline-none placeholder:text-paper/40 focus-visible:border-white/40"
+                className="h-10 w-full min-w-0 rounded-xl border border-border bg-surface px-3 text-[14px] text-ink outline-none transition-colors placeholder:text-ink-soft/60 focus:border-carbon"
               />
               <button
                 type="submit"
                 disabled={!typed.trim() || busy === "turn"}
-                className="h-10 rounded-md bg-white/10 px-3.5 text-[14px] font-medium text-paper transition-colors hover:bg-white/15 disabled:opacity-40"
+                className="h-10 shrink-0 rounded-full border border-border bg-surface px-4 text-[14px] font-medium text-ink transition-colors hover:border-ink/25 disabled:opacity-40"
               >
                 Send
               </button>
@@ -377,7 +384,7 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
 function PastCall({ c }: { c: Call }) {
   return (
     <li>
-      <details className="group rounded-[4px] border border-ink/12 bg-[#fbfcf7] px-4 py-3">
+      <details className="group rounded-xl border border-border bg-surface px-4 py-3 transition-colors open:bg-paper/40 hover:border-ink/20">
         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 text-[14px]">
           <span className="font-medium text-ink">Call on {fmtDateTime(c.created_at)}</span>
           <Chip tone={c.status === "live" ? "haldi" : "neutral"}>{c.status === "live" ? "Not hung up" : "Ended"}</Chip>
@@ -385,7 +392,7 @@ function PastCall({ c }: { c: Call }) {
           {c.promise_date && <span className="text-[13px] text-carbon">Promised {fmtDate(c.promise_date)}</span>}
           <span className="ml-auto text-[12px] text-ink-soft group-open:hidden">{c.turns.length} turns · show</span>
         </summary>
-        <ol className="mt-3 space-y-2 border-t border-ink/10 pt-3">
+        <ol className="mt-3 space-y-2 border-t border-border pt-3">
           {c.turns.map((t, i) => (
             <li key={i} className="text-[14px] leading-[1.55]">
               <span className={cn("font-medium", t.role === "agent" ? "text-carbon" : "text-ink")}>{t.role === "agent" ? "Assistant" : "Buyer"}: </span>

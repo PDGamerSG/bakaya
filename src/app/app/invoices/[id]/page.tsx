@@ -62,14 +62,14 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   if (error) {
     return (
       <div className="py-24">
-        <h1 className="font-display text-[32px] text-ink">{error.status === 404 ? "This invoice is not in your ledger." : "The invoice did not load."}</h1>
-        <p className="mt-3 text-[15px] text-ink-soft">{error.status === 404 ? "It may belong to the other demo business, or the demo was reset." : error.message}</p>
-        <div className="mt-6 flex gap-3">
-          <Link href="/app" className="text-[15px] font-medium text-khata underline-offset-4 hover:underline">
+        <h1 className="text-[28px] leading-tight font-medium tracking-[-0.03em] text-ink md:text-[32px]">{error.status === 404 ? "This invoice is not in your ledger." : "The invoice did not load."}</h1>
+        <p className="mt-2 text-[15px] text-ink-soft">{error.status === 404 ? "It may belong to the other demo business, or the demo was reset." : error.message}</p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link href="/app" className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[14px] font-medium text-white transition-colors hover:bg-khata-deep">
             Back to the ledger
           </Link>
           {error.status !== 404 && (
-            <button type="button" onClick={() => load().catch(() => toast.error("Still failing"))} className="text-[15px] text-ink-soft hover:text-ink">
+            <button type="button" onClick={() => load().catch(() => toast.error("Still failing"))} className="inline-flex h-9 items-center rounded-full border border-border bg-surface px-4 text-[14px] font-medium text-ink transition-colors hover:border-ink/25">
               Try again
             </button>
           )}
@@ -81,19 +81,19 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   if (!d) return <Skeleton />;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6">
       <InvoiceHeader d={d} />
       <Meters d={d} />
 
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
-        <div className="min-w-0 space-y-12">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
           <Ladder d={d} busy={busy === "tick"} onTick={tick} />
           <Thread d={d} busy={busy} run={run} />
           <VoiceCall d={d} onChange={load} />
           <DemandLetter d={d} busy={busy} run={run} />
           <EinvoicePanel key={d.invoice.id} invoice={d.invoice} onSaved={load} />
         </div>
-        <aside className="space-y-10 lg:sticky lg:top-24 lg:self-start lg:border-l lg:border-ink/12 lg:pl-8">
+        <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
           <Payments d={d} busy={busy} run={run} />
           <DisputePanel d={d} busy={busy} run={run} />
           <OfferPanel d={d} busy={busy} run={run} />
@@ -101,12 +101,12 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </aside>
       </div>
 
-      <div className="grid gap-12 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-2">
         <CostReceipts d={d} />
         <AuditLog d={d} />
       </div>
 
-      <p className="text-[12px] text-ink-soft">
+      <p className="text-[12px] leading-relaxed text-ink-soft">
         Demo date {fmtDate(d.today)}. {d.interest.note}
       </p>
     </div>
@@ -115,11 +115,11 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
 
 function Skeleton() {
   return (
-    <div className="animate-pulse space-y-8" aria-busy="true" aria-label="Loading invoice">
-      <div className="h-4 w-20 rounded bg-paper-2" />
-      <div className="h-12 w-2/3 rounded bg-paper-2" />
-      <div className="h-16 rounded bg-paper-2" />
-      <div className="h-72 rounded bg-paper-2" />
+    <div className="animate-pulse space-y-6" aria-busy="true" aria-label="Loading invoice">
+      <div className="h-4 w-20 rounded-full bg-paper-2" />
+      <div className="h-10 w-2/3 rounded-xl bg-paper-2" />
+      <div className="h-20 rounded-2xl bg-paper-2" />
+      <div className="h-72 rounded-2xl bg-paper-2" />
     </div>
   );
 }

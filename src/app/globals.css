@@ -7,13 +7,16 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-instrument), var(--font-oriya), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), var(--font-oriya), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-heading: var(--font-young-serif), Georgia, serif;
-  --font-display: var(--font-young-serif), Georgia, serif;
-  --font-hand: var(--font-kalam), var(--font-oriya), cursive;
+  --font-heading: var(--font-geist), var(--font-oriya), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-geist), var(--font-oriya), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-geist), var(--font-oriya), ui-sans-serif, system-ui, sans-serif;
   --color-paper: var(--paper);
   --color-paper-2: var(--paper-2);
+  --color-surface: var(--surface);
+  --color-danger: var(--danger);
+  --color-marigold: var(--marigold);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-khata: var(--khata);
@@ -62,56 +65,60 @@
 }
 
 /*
- * Bakaya palette: an Indian bahi-khata (account book).
- * paper   ledger paper, cool and slightly green
- * ink     blue-black fountain-pen ink
- * khata   the red cloth cover of the book, the brand colour
- * carbon  carbon-copy blue, used for what the agent writes
- * stamp   the green "paid" rubber stamp
- * haldi   turmeric, for things waiting on the owner
+ * Bakaya palette, after the YC fintech sites (Kita, Altur, Proximitty):
+ * near-white page, white surfaces, one deep brand colour, quiet status tints.
+ * Old token names (paper, ink, khata, carbon, stamp, haldi) are kept so every
+ * screen picks up the new look; their meaning is now:
+ *   paper   page background        ink     text
+ *   khata   brand indigo (actions)  carbon  agent / links (bright indigo)
+ *   stamp   paid green              haldi   waiting amber
+ *   danger  overdue red             marigold  warm highlight, used sparingly
  */
 :root {
-  --paper: #f2f3ec;
-  --paper-2: #e9ebe1;
-  --ink: #1c2340;
-  --ink-soft: #4a5068;
-  --khata: #9b1c1f;
-  --khata-deep: #6f1215;
-  --carbon: #2f46a6;
-  --stamp: #1e6b47;
-  --haldi: #d99a1e;
-  --rule: #cdd5e8;
-  --margin: #e2a19c;
+  --paper: #f7f7f5;
+  --paper-2: #efefec;
+  --surface: #ffffff;
+  --ink: #0d1017;
+  --ink-soft: #545966;
+  --khata: #2a36b8;
+  --khata-deep: #161d6b;
+  --carbon: #3b4fe0;
+  --stamp: #157347;
+  --haldi: #b26a00;
+  --danger: #c4372c;
+  --marigold: #f5a524;
+  --rule: #e6e6e2;
+  --margin: #e6e6e2;
 
   --background: var(--paper);
   --foreground: var(--ink);
-  --card: #f8f9f4;
+  --card: var(--surface);
   --card-foreground: var(--ink);
-  --popover: #fbfcf8;
+  --popover: var(--surface);
   --popover-foreground: var(--ink);
-  --primary: var(--khata);
-  --primary-foreground: #fbf6f2;
+  --primary: var(--ink);
+  --primary-foreground: #ffffff;
   --secondary: var(--paper-2);
   --secondary-foreground: var(--ink);
   --muted: var(--paper-2);
-  --muted-foreground: #5d6378;
-  --accent: #e3e7f3;
+  --muted-foreground: #6b707c;
+  --accent: #eef0fd;
   --accent-foreground: var(--ink);
-  --destructive: #b3261e;
-  --border: #d6d9cc;
-  --input: #c9cdbd;
+  --destructive: var(--danger);
+  --border: #e4e4e0;
+  --input: #d9d9d4;
   --ring: var(--carbon);
   --chart-1: var(--khata);
   --chart-2: var(--carbon);
   --chart-3: var(--stamp);
   --chart-4: var(--haldi);
   --chart-5: var(--ink-soft);
-  --radius: 0.375rem;
-  --sidebar: var(--paper-2);
+  --radius: 0.625rem;
+  --sidebar: var(--paper);
   --sidebar-foreground: var(--ink);
-  --sidebar-primary: var(--khata);
-  --sidebar-primary-foreground: #fbf6f2;
-  --sidebar-accent: var(--accent);
+  --sidebar-primary: var(--ink);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: var(--paper-2);
   --sidebar-accent-foreground: var(--ink);
   --sidebar-border: var(--border);
   --sidebar-ring: var(--carbon);
@@ -135,10 +142,14 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    font-feature-settings: "tnum" 0, "ss01" 1;
+    font-feature-settings: "ss01" 1, "cv11" 1;
+  }
+  h1, h2, h3, .font-display {
+    letter-spacing: -0.028em;
+    font-weight: 500;
   }
   ::selection {
-    background: color-mix(in oklab, var(--haldi) 45%, transparent);
+    background: color-mix(in oklab, var(--carbon) 22%, transparent);
   }
   :focus-visible {
     outline: 2px solid var(--carbon);
@@ -147,58 +158,66 @@
 }
 
 @layer components {
-  /* Ruled account-book paper: blue lines every 2rem. */
-  .ruled {
-    background-image: repeating-linear-gradient(
-      to bottom,
-      transparent 0,
-      transparent calc(2rem - 1px),
-      var(--rule) calc(2rem - 1px),
-      var(--rule) 2rem
-    );
-  }
-  /* The red double margin line on the left of a ledger page. */
-  .margin-rule {
-    position: relative;
-  }
-  .margin-rule::before {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    left: 0;
-    width: 5px;
-    border-left: 1px solid var(--margin);
-    border-right: 1px solid var(--margin);
-    pointer-events: none;
+  /* Kept as no-ops: older screens still carry these class names. */
+  .ruled {}
+  .margin-rule { position: relative; }
+  .hand {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
   }
   .figures {
     font-variant-numeric: tabular-nums lining-nums;
   }
-  .hand {
-    font-family: var(--font-hand);
-  }
-  /* Rubber stamp: double border, slight tilt, ink texture via mask. */
+  /* Status pill: a dot and a soft tint of the text colour. */
   .stamp {
     display: inline-flex;
     align-items: center;
-    gap: 0.4em;
-    padding: 0.2em 0.6em;
-    border: 2px solid currentColor;
-    outline: 1px solid currentColor;
-    outline-offset: 2px;
-    border-radius: 3px;
+    gap: 0.45em;
+    padding: 0.2em 0.65em 0.2em 0.55em;
+    border-radius: 999px;
+    background: color-mix(in oklab, currentColor 9%, transparent);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0;
+    white-space: nowrap;
+    line-height: 1.4;
+  }
+  .stamp::before {
+    content: "";
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 999px;
+    background: currentColor;
+    flex: none;
+  }
+  /* Small uppercase label used on product cards, as on Kita's memos. */
+  .eyebrow {
     font-family: var(--font-mono);
-    font-weight: 600;
+    font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    rotate: -4deg;
-    mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgb(0 0 0 / 0.75) 61%, #000 75%);
+    color: var(--ink-soft);
   }
-  .cloth {
-    background-color: var(--khata);
+  /* Deep brand panel with film grain and a warm glow (hero, CTA). */
+  .cloth,
+  .panel {
+    background-color: var(--khata-deep);
     background-image:
-      repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 3px),
-      repeating-linear-gradient(90deg, rgb(0 0 0 / 0.05) 0 1px, transparent 1px 3px);
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+      radial-gradient(60% 70% at 88% 100%, rgb(245 165 36 / 0.55), transparent 70%),
+      radial-gradient(55% 60% at 10% 0%, rgb(59 79 224 / 0.75), transparent 70%),
+      linear-gradient(160deg, #1f2a8a 0%, #161d6b 55%, #10154d 100%);
+  }
+  .surface-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .float-card {
+    background: var(--surface);
+    border: 1px solid rgb(13 16 23 / 0.06);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgb(13 16 23 / 0.06), 0 24px 48px -20px rgb(8 12 48 / 0.45);
   }
 }
 

@@ -14,10 +14,10 @@ const SIMULATED = [
 
 export function Simulated() {
   return (
-    <section id="simulated" className="border-t border-ink/10 py-24 md:py-28">
-      <div className="mx-auto grid max-w-[1200px] grid-cols-[minmax(0,1fr)] gap-10 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+    <section id="simulated" className="border-t border-border py-24 md:py-28">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-[minmax(0,1fr)] gap-10 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div>
-          <h2 className="font-display text-[32px] leading-[1.1] tracking-[-0.015em] text-ink md:text-[38px]">
+          <h2 className="text-[32px] leading-[1.05] tracking-[-0.04em] text-ink md:text-[42px]">
             What this demo simulates
           </h2>
           <p className="mt-4 max-w-[24rem] text-[16px] leading-[1.65] text-ink-soft">
@@ -26,7 +26,7 @@ export function Simulated() {
         </div>
         <ul className="grid gap-x-10 sm:grid-cols-2">
           {SIMULATED.map((s) => (
-            <li key={s} className="border-t border-ink/10 py-4 text-[15px] leading-[1.6] text-ink">
+            <li key={s} className="border-t border-border py-4 text-[15px] leading-[1.6] text-ink">
               {s}
             </li>
           ))}
@@ -38,31 +38,40 @@ export function Simulated() {
 
 export function Closing() {
   return (
-    <section className="cloth text-[#fbf6f2]">
-      <div className="mx-auto flex max-w-[1200px] flex-col items-start gap-8 px-5 py-24 md:flex-row md:items-end md:justify-between md:px-8 md:py-28">
-        <h2 className="max-w-[36rem] font-display text-[40px] leading-[1.05] tracking-[-0.015em] md:text-[56px]">
-          Open the ledger of a weaver in Nuapatna.
-        </h2>
-        <Link
-          href="/login"
-          className="inline-flex h-12 shrink-0 items-center rounded-md bg-[#fbf6f2] px-6 text-[15px] font-medium text-khata-deep transition-transform active:scale-[0.97]"
-        >
-          Open the demo ledger
-        </Link>
-      </div>
-      <footer className="border-t border-white/15">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-5 py-8 text-[13px] text-[#fbf6f2]/70 md:flex-row md:items-center md:justify-between md:px-8">
-          <Logo tone="paper" />
+    <>
+      <section className="px-3 pb-3 md:px-5 md:pb-5">
+        <div className="panel mx-auto flex max-w-[1240px] flex-col items-start gap-8 overflow-hidden rounded-[22px] px-6 py-16 text-white md:flex-row md:items-end md:justify-between md:px-12 md:py-20">
+          <div>
+            <h2 className="max-w-[36rem] text-[40px] leading-[1.02] tracking-[-0.045em] md:text-[60px]">
+              Open the ledger of a weaver in Nuapatna.
+            </h2>
+            <p className="mt-4 max-w-[30rem] text-[16px] leading-[1.6] text-white/70">
+              A private sandbox with real invoices, a demo clock and a buyer you can play. No account needed.
+            </p>
+          </div>
+          <Link
+            href="/login"
+            className="inline-flex h-12 shrink-0 items-center rounded-full bg-white px-6 text-[15px] font-medium text-ink transition-transform active:scale-[0.97]"
+          >
+            Open the demo ledger
+          </Link>
+        </div>
+      </section>
+      <footer>
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-5 py-10 text-[13px] text-ink-soft md:flex-row md:items-center md:justify-between md:px-8">
+          <Logo />
           <nav aria-label="Project" className="flex flex-wrap gap-x-5 gap-y-2">
-            <a href="https://github.com/PDGamerSG/bakaya" target="_blank" rel="noopener noreferrer" className="hover:text-[#fbf6f2]">Code on GitHub</a>
-            <a href="/api/evals" className="hover:text-[#fbf6f2]">Evals</a>
-            <a href="/api/openapi" className="hover:text-[#fbf6f2]">API spec</a>
-            <a href="/lab" className="hover:text-[#fbf6f2]">Guard lab</a>
-            <a href="/simulate" className="hover:text-[#fbf6f2]">Outcome simulation</a>
+            <a href="https://github.com/PDGamerSG/bakaya" target="_blank" rel="noopener noreferrer" className="hover:text-ink">Code on GitHub</a>
+            <a href="/api/evals" className="hover:text-ink">Evals</a>
+            <a href="/api/openapi" className="hover:text-ink">API spec</a>
+            <a href="/lab" className="hover:text-ink">Guard lab</a>
+            <a href="/simulate" className="hover:text-ink">Outcome simulation</a>
           </nav>
-          <p>Built at HackOdisha 6.0. Bakaya means &ldquo;dues&rdquo; in Hindi and Odia.</p>
+          <p>
+            Built at HackOdisha 6.0. Bakaya (<span lang="or">ବକାୟା</span>) means &ldquo;dues&rdquo;.
+          </p>
         </div>
       </footer>
-    </section>
+    </>
   );
 }

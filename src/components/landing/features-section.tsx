@@ -86,9 +86,9 @@ const GROUPS = [
 
 export function FeaturesSection() {
   return (
-    <section id="features" className="border-t border-ink/10 py-24 md:py-32">
-      <div className="mx-auto max-w-[1200px] px-5 md:px-8">
-        <h2 className="max-w-[44rem] font-display text-[36px] leading-[1.08] tracking-[-0.015em] text-ink md:text-[44px]">
+    <section id="features" className="border-t border-border py-24 md:py-32">
+      <div className="mx-auto max-w-[1240px] px-5 md:px-8">
+        <h2 className="max-w-[44rem] text-[36px] leading-[1.04] tracking-[-0.04em] text-ink md:text-[50px]">
           Everything between &ldquo;sent the goods&rdquo; and &ldquo;money received&rdquo;.
         </h2>
         <p className="mt-5 max-w-[40rem] text-[17px] leading-[1.65] text-ink-soft">
@@ -98,14 +98,14 @@ export function FeaturesSection() {
           {GROUPS.map((g, gi) => (
             <div key={g.title}>
               <p className="flex items-baseline gap-3">
-                <span className="font-mono text-[12px] text-khata">0{gi + 1}</span>
-                <span className="font-display text-[24px] text-ink">{g.title}</span>
+                <span className="font-mono text-[12px] text-carbon">0{gi + 1}</span>
+                <span className="text-[22px] font-medium tracking-[-0.03em] text-ink">{g.title}</span>
               </p>
               <p className="mt-1 text-[14px] text-ink-soft">{g.blurb}</p>
               <ul className="mt-5 space-y-5">
                 {g.items.map((it) => (
                   <li key={it.name} className="flex gap-3.5">
-                    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-khata/[0.08] text-khata">
+                    <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-ink">
                       <it.icon className="size-4" aria-hidden />
                     </span>
                     <span>
@@ -119,7 +119,7 @@ export function FeaturesSection() {
           ))}
         </div>
         <div className="mt-14">
-          <Link href="/login" className="inline-flex h-11 items-center rounded-md bg-khata px-5 text-[15px] font-medium text-[#fbf6f2] transition-transform active:scale-[0.97]">
+          <Link href="/login" className="inline-flex h-11 items-center rounded-full bg-ink px-5 text-[15px] font-medium text-white transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97]">
             Try it with the guided demo
           </Link>
         </div>
@@ -150,15 +150,15 @@ const TRUST = [
 
 export function HowBuiltSection() {
   return (
-    <section id="how" className="border-t border-ink/10 bg-paper-2/60 py-24 md:py-32">
-      <div className="mx-auto grid max-w-[1200px] grid-cols-[minmax(0,1fr)] gap-12 px-5 md:px-8 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
+    <section id="how" className="border-t border-border bg-surface py-24 md:py-32">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-[minmax(0,1fr)] gap-12 px-5 md:px-8 lg:grid-cols-[1.2fr_0.8fr] lg:gap-16">
         <div>
-          <h2 className="font-display text-[36px] leading-[1.08] tracking-[-0.015em] text-ink md:text-[44px]">How it is built</h2>
+          <h2 className="text-[36px] leading-[1.04] tracking-[-0.04em] text-ink md:text-[50px]">How it is built</h2>
           <ol className="mt-10 space-y-0">
             {FLOW.map((f, i) => (
               <li key={f.k} className="relative grid grid-cols-[36px_1fr] gap-4 pb-7 last:pb-0">
                 {i < FLOW.length - 1 && <span aria-hidden className="absolute top-8 bottom-0 left-[17px] w-px bg-ink/15" />}
-                <span className="relative z-10 flex size-9 items-center justify-center rounded-full border border-ink/20 bg-paper font-mono text-[12px] text-ink">{i + 1}</span>
+                <span className="relative z-10 flex size-9 items-center justify-center rounded-full border border-border bg-surface font-mono text-[12px] text-ink">{i + 1}</span>
                 <span>
                   <span className="block text-[16px] font-semibold text-ink">{f.k}</span>
                   <span className="mt-0.5 block text-[14px] leading-[1.6] text-ink-soft">{f.v}</span>
@@ -168,7 +168,7 @@ export function HowBuiltSection() {
           </ol>
         </div>
         <div>
-          <h3 className="font-display text-[24px] text-ink">Why you can trust it with money</h3>
+          <h3 className="text-[22px] font-medium tracking-[-0.03em] text-ink">Why you can trust it with money</h3>
           <ul className="mt-6 divide-y divide-ink/10 border-y border-ink/10">
             {TRUST.map((t) => (
               <li key={t} className="py-4 text-[15px] leading-[1.6] text-ink">
@@ -194,12 +194,12 @@ function ProofStrip() {
   }, []);
   return (
     <div className="mt-8 grid grid-cols-2 gap-4">
-      <a href="/api/evals" target="_blank" rel="noreferrer" className="rounded-[6px] bg-ink p-4 text-paper transition-transform hover:-translate-y-0.5">
-        <span className="block font-display text-[30px] leading-none figures">{legal ? `${legal.passed}/${legal.total}` : "…"}</span>
-        <span className="mt-2 block text-[13px] text-paper/75">legal checks pass, live, against hand-worked values</span>
+      <a href="/api/evals" target="_blank" rel="noreferrer" className="rounded-2xl bg-ink p-5 text-white transition-transform hover:-translate-y-0.5">
+        <span className="block text-[32px] leading-none font-medium tracking-[-0.04em] figures">{legal ? `${legal.passed}/${legal.total}` : "…"}</span>
+        <span className="mt-2 block text-[13px] text-white/70">legal checks pass, live, against hand-worked values</span>
       </a>
-      <a href="/api/openapi" target="_blank" rel="noreferrer" className="rounded-[6px] border border-ink/15 p-4 text-ink transition-transform hover:-translate-y-0.5">
-        <span className="block font-display text-[30px] leading-none">4</span>
+      <a href="/api/openapi" target="_blank" rel="noreferrer" className="rounded-2xl border border-border bg-paper p-5 text-ink transition-transform hover:-translate-y-0.5">
+        <span className="block text-[32px] leading-none font-medium tracking-[-0.04em]">4</span>
         <span className="mt-2 block text-[13px] text-ink-soft">languages each way: Odia, Hindi, Bengali, English. Open API spec</span>
       </a>
     </div>

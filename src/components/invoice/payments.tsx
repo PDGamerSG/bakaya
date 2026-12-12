@@ -44,16 +44,16 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 rounded-2xl border border-border bg-surface p-5 md:p-6">
       <div>
-        <h3 className="font-display text-[20px] text-ink">Payments</h3>
-        <dl className="mt-3 space-y-1.5 text-[14px] figures">
+        <h3 className="text-[15px] font-medium text-ink">Payments</h3>
+        <dl className="mt-3 space-y-2 text-[14px] figures">
           <Row label="Invoice total" value={inr(inv.total)} />
           <Row label="Received" value={inr(inv.amount_paid)} />
           <Row label="Balance" value={inr(inv.balance)} strong />
         </dl>
         {inv.payments.length > 0 && (
-          <ul className="mt-3 space-y-1 border-t border-ink/10 pt-3 text-[13px] text-ink-soft figures">
+          <ul className="mt-3 space-y-1.5 border-t border-border pt-3 text-[13px] text-ink-soft figures">
             {inv.payments.map((p, i) => (
               <li key={i} className="flex justify-between gap-2">
                 <span>
@@ -67,7 +67,7 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
       </div>
 
       {open && (
-        <div>
+        <div className="border-t border-border pt-5">
           <label htmlFor="pay-amount" className="text-[13px] text-ink-soft">
             Record money you received outside the link
           </label>
@@ -90,7 +90,7 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
       )}
 
       {inv.proposal && !inv.plan?.length && (
-        <div className="rounded-[4px] border border-carbon/25 bg-carbon/[0.05] px-3 py-2.5 text-[13px]">
+        <div className="rounded-xl border border-carbon/20 bg-carbon/[0.04] px-3.5 py-3 text-[13px]">
           <p className="font-medium text-ink">Plan offered to the buyer, waiting for a yes</p>
           <p className="mt-1 text-ink-soft">
             {inv.proposal.instalments.map((x) => `${inr(x.amount)} on ${fmtDate(x.date)}`).join(" · ")}
@@ -99,7 +99,7 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
         </div>
       )}
       {open && (
-        <div>
+        <div className="border-t border-border pt-5">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[14px] font-medium text-ink">Instalment plan</p>
             {!planOpen && (
@@ -111,7 +111,7 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
           {inv.plan?.length && !planOpen ? (
             <ol className="mt-2 space-y-1 text-[13px] figures">
               {inv.plan.map((p, i) => (
-                <li key={i} className={cn("flex justify-between gap-2", p.broken ? "text-khata" : "text-ink")}>
+                <li key={i} className={cn("flex justify-between gap-2", p.broken ? "text-danger" : "text-ink")}>
                   <span>
                     {i + 1}. by {fmtDate(p.date)} {p.broken && <Chip tone="khata">Missed</Chip>}
                   </span>
@@ -127,7 +127,7 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
       )}
 
       {open && (
-        <div>
+        <div className="border-t border-border pt-5">
           <p className="text-[14px] font-medium text-ink">Razorpay link (test mode)</p>
           {link ? (
             <a href={link} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-[13px] text-carbon underline-offset-4 hover:underline">
@@ -150,8 +150,8 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <div className="flex justify-between gap-3">
-      <dt className="text-ink-soft">{label}</dt>
-      <dd className={strong ? "font-semibold text-ink" : "text-ink"}>{value}</dd>
+      <dt className={strong ? "text-ink" : "text-ink-soft"}>{label}</dt>
+      <dd className={strong ? "font-medium text-ink" : "text-ink"}>{value}</dd>
     </div>
   );
 }
@@ -184,7 +184,7 @@ function PlanEditor({ d, busy, run, onDone }: { d: InvoiceDetail; busy: boolean;
   return (
     <div className="mt-2 space-y-2">
       {rows.map((r, i) => (
-        <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+        <div key={i} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
           <label className="sr-only" htmlFor={`plan-amt-${i}`}>
             Instalment {i + 1} amount
           </label>
@@ -198,7 +198,7 @@ function PlanEditor({ d, busy, run, onDone }: { d: InvoiceDetail; busy: boolean;
             aria-label={`Remove instalment ${i + 1}`}
             disabled={rows.length === 1}
             onClick={() => setRows((xs) => xs.filter((_, j) => j !== i))}
-            className="flex size-9 items-center justify-center rounded-md text-ink-soft transition-colors hover:bg-ink/[0.06] disabled:opacity-30"
+            className="flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-paper-2 hover:text-ink disabled:opacity-30"
           >
             <X className="size-4" />
           </button>
@@ -209,15 +209,15 @@ function PlanEditor({ d, busy, run, onDone }: { d: InvoiceDetail; busy: boolean;
           type="button"
           disabled={rows.length >= 6}
           onClick={() => setRows((xs) => [...xs, { amount: diff > 0 ? String(diff) : "", date: addDays(xs.at(-1)?.date ?? d.today, 14) }])}
-          className="inline-flex items-center gap-1 text-carbon disabled:opacity-40"
+          className="inline-flex items-center gap-1 font-medium text-carbon disabled:opacity-40"
         >
           <Plus className="size-3.5" aria-hidden /> Add a part
         </button>
-        <span className={diff === 0 ? "text-stamp" : "text-khata"}>
+        <span className={diff === 0 ? "text-stamp" : "text-danger"}>
           {diff === 0 ? "Adds up to the balance" : diff > 0 ? `${inr(diff, 2)} left to place` : `${inr(-diff, 2)} over the balance`}
         </span>
       </div>
-      <div className="flex gap-2 pt-1">
+      <div className="flex flex-wrap gap-2 pt-1">
         <ActionButton busy={busy} disabled={diff !== 0 || rows.some((r) => !r.date || !(Number(r.amount) > 0))} onClick={save}>
           Save plan
         </ActionButton>
