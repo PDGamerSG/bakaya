@@ -1,36 +1,177 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bakaya
 
-## Getting Started
+**A voice-first agent that gets India's micro and small businesses paid.**
 
-First, run the development server:
+> Built at **HackOdisha 6.0**. All code in this repository was written during the event, starting **12 December 2026**. The repository was created that day; the commit and pull request history shows the build.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+*Bakaya* means "dues" in Hindi and Odia.
+
+Live: https://bakaya.pallabdas.me · API contract: [API.md](API.md)
+
+---
+
+## The problem
+
+About **Rs 8.1 lakh crore** owed to Indian MSMEs is stuck in delayed payments. The law is on the supplier's side. The MSMED Act, 2006 says a buyer must pay a micro or small supplier within **45 days** of acceptance, and a late buyer owes **compound interest at three times the RBI bank rate** that no contract can waive. Yet the official channel is barely used. On the legacy Samadhaan portal, Odisha's council disposed of about **1.7%** of applications, against about 25.5% nationally.
+
+Using the law takes legal language, paperwork and an English web portal. A weaver in Nuapatna or a fabricator in Jagatpur has none of these. They have a phone and a voice.
+
+## What Bakaya does
+
+1. **Speak the sale.** The owner records a voice note in Odia, Hindi, Bengali or English: who bought, what, how much, when it is due.
+2. **Invoice.** Sarvam transcribes it. Claude extracts the fields. Code checks the arithmetic, applies the statutory due date and creates a GST invoice (or bill of supply) with a UPI payment link and QR.
+3. **Reminder ladder.** Code decides when each step runs. Claude writes the words in the buyer's language:
+   - 3 days before due: polite reminder
+   - due day: reminder
+   - +3 days: firm reminder citing sections 15–16 and the interest so far
+   - +7 days: **AI voice call** to the buyer in their language
+   - +15 days: **demand letter** drafted for the owner's approval
+   - +30 days: **MSME ODR filing packet**
+4. **Interest meter.** The statutory interest runs on the dashboard, with the formula and inputs shown.
+5. **Voice call.** The agent says it is automated, asks for a payment date, records a promise to pay or a dispute, and offers a human callback. STOP ends all contact.
+6. **Demand letter.** Claude Opus drafts a letter in the supplier's own name. It cites s.15, s.16, s.23 and the buyer's lost tax deduction under s.43B(h). Nothing is final until the owner approves it.
+7. **Filing packet.** Statement of claim, invoice table, interest computation, eligibility checks, documents list and the full message and call log, ready for the owner to file on the MSME ODR portal.
+8. **Payment.** The buyer pays through the link. A signed webhook marks the invoice paid, stops the ladder, and the dashboard shows money recovered against the AI cost of recovering it.
+
+## Architecture
+
+```
+ Owner (browser, mic)                          Buyer (pay page, browser call)
+        │                                                   │
+        ▼                                                   ▼
+ ┌──────────────────────────── Next.js on Render ───────────────────────────┐
+ │  /api/intake  /api/invoices  /api/clock  /api/…/call  /api/pay  webhook  │
+ │        │              │             │           │           │            │
+ │        ▼              ▼             ▼           ▼           ▼            │
+ │   voice.ts       repo.ts ──── ladder.ts    calls.ts    payments.ts       │
+ │   (Sarvam,       (tenant-      (when)      (turn loop)  (HMAC events)    │
+ │    Gnani)         scoped)        │                                       │
+ │        │              │          ▼                                       │
+ │        │              │      legal.ts  ← s.15 due date, s.16 interest,   │
+ │        │              │                  eligibility (code, not model)   │
+ │        ▼              ▼                                                  │
+ │                   agent.ts (what to say) ──► claude.ts ──► Prune gateway │
+ │                                                    │          │          │
+ │                                                    └── direct ┘          │
+ │                                                        Anthropic API     │
+ │                         Postgres (Render) / PGlite (local)               │
+ │      businesses · buyers · invoices · ladder_steps · messages · calls     │
+ │                letters · ai_events (cost + receipts) · audit_log          │
+ └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Design rules
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Code decides when; the model decides wording.** Ladder timing, due dates, interest and eligibility are deterministic code.
+- **Numbers never come from the model.** Claude writes `{AMOUNT}`, `{LINK}`, `{INVOICE}`, `{DUE}`, `{INTEREST}` placeholders. Code fills them from the database and rejects any output that drops one.
+- **Untrusted input stays data.** Voice transcripts and buyer replies are wrapped as untrusted in every prompt. Extraction calls have no tools.
+- **Owner approval for anything with legal weight.** The demand letter needs an explicit approve call.
+- **Append-only audit log.** Every agent action is logged. The same log becomes the packet's annexure.
+- **Works without keys.** Every model step has a deterministic fallback (templates in four languages, keyword classifier), so the demo never dies on a provider outage.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## The legal engine
 
-## Learn More
+`src/lib/legal.ts`. Rules in code.
 
-To learn more about Next.js, take a look at the following resources:
+| Rule | Source | Implementation |
+|---|---|---|
+| Due date | MSMED Act s.15 | Agreed date, capped at 45 days from acceptance. 15 days when nothing is agreed in writing. |
+| Interest | s.16 | `A = P × (1 + 3r/12)^m`, monthly rests from the day after the due date, pro rata for part months. `r` is the RBI bank rate, configurable (`RBI_BANK_RATE_PCT`, default 6.25%, so 18.75% p.a.). |
+| Tax effect for buyer | s.23; Income-tax Act s.43B(h) | Stated in the demand letter. |
+| Eligibility | Udyam; s.2 | Udyam number format, micro or small, NIC code not 45/46/47 (traders are outside Chapter V). |
+| Open question | Supreme Court reference | Whether Udyam registration must pre-date the contract is flagged, not decided. |
+| Filing | s.18 | MSME ODR portal; the packet recommends the pre-council settlement stage first. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 of interest.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Models and providers
 
-## Deploy on Vercel
+| Job | Provider | Model |
+|---|---|---|
+| Speech to text (owner and buyer) | Sarvam | `saaras:v4`, auto language detect, Odia included |
+| Text to speech (call, reminders) | Sarvam | `bulbul:v4-flash` |
+| Alternative voice (Hindi, Bengali, English) | **Gnani** Vachana | `prisma-v3.0` STT, `timbre-v3.0` TTS |
+| Voice note to invoice, reminder wording, reply classification | Claude | `claude-haiku-5-5` |
+| Live call turns | Claude | `claude-sonnet-5-5` |
+| Demand letter | Claude | `claude-opus-5-5` |
+| LLM gateway, cost receipts | **Prune** | all Claude calls |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Sponsor integrations
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Prune.** Every Claude call goes through the Prune gateway when `PRUNE_API_KEY` is set, tagged with `X-Prune-Customer-Id` (business), `X-Prune-Feature-Id` (step) and `X-Prune-Run-Id` (invoice), with an optional per-invoice budget. The `prune_metadata` receipt is stored beside each AI event. The dashboard turns this into **cost of recovery per invoice**, the unit economics of a success-fee business.
+- **Gnani.ai.** Selectable voice provider for the intake note and the buyer call (`provider: "gnani"`). Odia stays on Sarvam because Gnani's public docs do not list it.
+- **ArgosX (Most Secure Build).** A product that handles money and legal claims must be secure. See below.
+
+## Security
+
+- Signed, httpOnly, SameSite session cookie. The business is always resolved from the cookie, never from the request. Each query filters on `business_id`; another tenant's invoice returns 404.
+- Same-origin check on every write (CSRF), on top of SameSite.
+- Per-IP rate limits on AI, payment and session routes.
+- zod validation on every request body; audio size cap.
+- Payment webhook verifies HMAC-SHA256 over the raw body with a constant-time compare before parsing.
+- Strict security headers: CSP, HSTS, `frame-ancestors 'none'`, nosniff, Referrer-Policy, Permissions-Policy (mic only on self), COOP, CORP.
+- No secrets in the client bundle. `/api/config` reports which providers are on, never keys.
+- Buyer pay page uses an unguessable 144-bit token and exposes only invoice fields.
+
+## What is simulated
+
+Said out loud in the demo, because judges will ask.
+
+1. **Elapsed days** run on a demo clock (`POST /api/clock`), shown on screen.
+2. **WhatsApp messages** to the buyer are generated and stored, not delivered. Production needs a WhatsApp business provider and approved templates.
+3. **The buyer call** runs in the browser. Production needs an approved Indian business number.
+4. **Payments** are test mode; no money moves. The webhook path is real and signed.
+5. **ODR filing**: the packet is generated; nothing is submitted. The portal has no API and login is tied to the owner's Udyam mobile number.
+6. **GSTIN and Udyam** get format checks only.
+7. **The demand letter** is a draft for the owner, not legal advice.
+8. **Demo businesses, buyers and UPI IDs** are fictional.
+
+## Run it locally
+
+```bash
+pnpm install
+cp .env.example .env.local   # add ANTHROPIC_API_KEY and SARVAM_API_KEY
+pnpm dev
+```
+
+Without `DATABASE_URL`, the app uses embedded Postgres (PGlite) in `./.data`. The schema is created and demo data seeded on first request. Without model keys, the app runs on deterministic fallbacks.
+
+Sign in as a demo business:
+
+```bash
+curl -c jar -H "Origin: http://localhost:3000" -H "content-type: application/json" \
+  -d '{"business_id":"biz_utkal"}' http://localhost:3000/api/session
+curl -b jar "http://localhost:3000/api/dashboard?tick=1"
+```
+
+## Deploy
+
+`render.yaml` is a Render Blueprint: a free Node web service and a free Postgres database on the private network, with generated session and webhook secrets and the custom domain `bakaya.pallabdas.me`. Set `ANTHROPIC_API_KEY`, `SARVAM_API_KEY` and optionally `PRUNE_API_KEY` and `GNANI_API_KEY` in the dashboard.
+
+## Business model
+
+- Invoices and basic reminders: free.
+- Success fee on recovered overdue money, tiered by invoice age, below the 10–30% that collection agencies charge.
+- Fixed fee for the demand letter and filing packet.
+- Later: an accountant plan (one CA, many clients), invoice-discounting referrals.
+
+Go-to-market starts in Odisha, through the state MSME department's facilitation councils and RAMP district workshops.
+
+## Repository layout
+
+```
+src/lib/
+  legal.ts      MSMED Act rules: due date, interest, eligibility
+  ladder.ts     reminder ladder timing
+  templates.ts  fallback wording in Odia, Hindi, Bengali, English
+  agent.ts      Claude steps: extraction, reminders, call turns, demand letter
+  claude.ts     Claude client, Prune gateway, cost ledger
+  voice.ts      Sarvam and Gnani STT/TTS
+  calls.ts      browser voice call loop
+  repo.ts       tenant-scoped data access, ladder tick, dashboard
+  payments.ts   signed test-mode payment events
+  auth.ts       signed demo sessions
+  api.ts        route wrappers: auth, CSRF, rate limits, validation
+  db.ts         Postgres / PGlite adapter; schema.ts; seed.ts
+src/app/api/    REST routes (see API.md)
+```
