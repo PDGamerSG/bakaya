@@ -65,6 +65,7 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/pay/{token}/invoice", tag: "Documents", summary: "Buyer's printable copy of the invoice (HTML)", auth: "token" },
   { method: "post", path: "/api/invoices/{id}/tick", tag: "Invoices", summary: "Run due ladder steps for one invoice", auth: "session" },
   { method: "post", path: "/api/invoices/{id}/reply", tag: "Invoices", summary: "Record a buyer's text reply and act on its intent", auth: "session", body: S.ReplyBody },
+  { method: "post", path: "/api/invoices/{id}/einvoice", tag: "Invoices", summary: "Check a GST e-invoice QR against the invoice and save a matching IRN", auth: "session", body: S.EinvoiceBody },
   { method: "post", path: "/api/invoices/{id}/paid", tag: "Invoices", summary: "Record a payment (full when amount is omitted)", auth: "session", body: S.PaidBody },
   { method: "post", path: "/api/invoices/{id}/plan", tag: "Invoices", summary: "Agree an instalment plan that adds up to the balance", auth: "session", body: S.PlanBody },
   { method: "post", path: "/api/invoices/{id}/dispute", tag: "Invoices", summary: "Record a dispute, or resolve one: resume, credit note, escalate to ODR, withdrawn", auth: "session", body: S.OwnerDisputeBody },

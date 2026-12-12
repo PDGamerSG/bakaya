@@ -5,6 +5,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useShell } from "@/components/app/shell";
 import { BuyerPanel } from "@/components/invoice/buyer-panel";
+import { EinvoicePanel } from "@/components/invoice/einvoice";
 import { InvoiceHeader } from "@/components/invoice/header";
 import { Ladder } from "@/components/invoice/ladder";
 import { DemandLetter } from "@/components/invoice/letter";
@@ -90,6 +91,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           <Thread d={d} busy={busy} run={run} />
           <VoiceCall d={d} onChange={load} />
           <DemandLetter d={d} busy={busy} run={run} />
+          <EinvoicePanel key={d.invoice.id} invoice={d.invoice} onSaved={load} />
         </div>
         <aside className="space-y-10 lg:sticky lg:top-24 lg:self-start lg:border-l lg:border-ink/12 lg:pl-8">
           <Payments d={d} busy={busy} run={run} />
