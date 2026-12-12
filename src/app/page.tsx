@@ -7,6 +7,7 @@ import { LanguagesSection } from "@/components/landing/languages-section";
 import { LawSection } from "@/components/landing/law-section";
 import { SiteNav } from "@/components/landing/site-nav";
 import { SmoothScroll } from "@/components/landing/smooth-scroll";
+import { TryIt } from "@/components/landing/try-it";
 
 export default function Home() {
   return (
@@ -14,6 +15,7 @@ export default function Home() {
       <SiteNav />
       <main>
         <Hero />
+        <TryIt />
         <JudgeStrip />
         <LadderSection />
         <FeaturesSection />

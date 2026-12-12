@@ -35,10 +35,10 @@ export function Hero() {
               Open the demo ledger
             </Link>
             <a
-              href="#ladder"
+              href="#try"
               className="inline-flex h-12 items-center rounded-md border border-ink/15 px-5 text-[15px] text-ink transition-colors hover:border-ink/40"
             >
-              See what happens after the invoice
+              Try a sale sentence
             </a>
           </div>
           <p className="mt-12 max-w-[28rem] border-t border-ink/10 pt-5 text-[14px] leading-[1.6] text-ink-soft">

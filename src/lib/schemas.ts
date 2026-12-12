@@ -57,6 +57,8 @@ export const InvoiceBody = z
 
 export const ExtractBody = z.object({ transcript: z.string().min(3).max(4000), language: z.string().max(10).nullish() });
 
+export const EinvoiceBody = z.object({ qr_text: z.string().min(1).max(4000) });
+
 export const ReplyBody = z.object({ text: z.string().min(1).max(1000) });
 
 export const CallStartBody = z.object({ provider: voiceProvider.default("sarvam") });
@@ -135,3 +137,8 @@ export const OdrCaseBody = z.object({
 });
 
 export const LabRunBody = z.object({ ids: z.array(z.string().max(40)).min(1).max(20).nullish() });
+
+export const TryBody = z.object({
+  transcript: z.string().trim().min(3).max(400),
+  language: z.enum(["hi-IN", "od-IN", "bn-IN", "en-IN"]).nullish(),
+});

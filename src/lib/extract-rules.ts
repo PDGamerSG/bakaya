@@ -65,12 +65,70 @@ function newBuyerName(text: string): string | null {
 const ITEM_RE =
   /(\d[\d,]*(?:\.\d+)?)\s*(pcs|pieces?|nos|units?|kgs?|mtrs?|metres?|meters?|m)?\s+([A-Za-z][A-Za-z\s-]*?)(?:\s+to\s+.+?)?\s+(?:at|@|rate|for)\s*(?:rs\.?|₹|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(lakh|lac|thousand|hazaar|k)?\b/gi;
 
+// Indian-script and Hinglish shapes: "Shree Ram Textiles ko 120 saree 1850 rate pe",
+// "श्री राम टेक्सटाइल्स को 120 साड़ी 1850 रुपये प्रति साड़ी", "ଶ୍ରୀରାମ ଟେକ୍ସଟାଇଲ୍ସ, ୧୨୦ଟି ଶାଢ଼ୀ, ପ୍ରତି ଶାଢ଼ୀ ୧୮୫୦ ଟଙ୍କା".
+// JavaScript's \b does not see Indian letters as word characters, so these use lookarounds.
+const DAY_WORDS = "(?:days?\\b|din\\b|दिन|ଦିନ|দিন)";
+const GST_WORD = "(?:gst|जीएसटी|ଜିଏସଟି|জিএসটি)";
+const CLASSIFIER = /^\s*(?:ଟି|ଟା|টি|টা|टा|ta\b|ti\b|nos\b|pcs\b|pieces?\b)\s*/iu;
+const UNIT_WORD: [RegExp, string][] = [
+  [/^\s*(?:kgs?\b|kilo\b|किलो|କିଲୋ|কেজি)\s*/iu, "kg"],
+  [/^\s*(?:mtrs?\b|metres?\b|meters?\b|मीटर|ମିଟର|মিটার)\s*/iu, "m"],
+];
+const ITEM_STOP = /[,।|]|\d|\s(?:at|@|rate|per|each|pe|par)(?=\s|$)|प्रति|ପ୍ରତି|প্রতি|रुपये|रुपए|ଟଙ୍କା|টাকা/iu;
+const BUYER_MARK = /^([^\d,।]{2,60}?)\s*(?:\sko(?=\s)|\s?को(?=\s|$)|କୁ(?=\s|,|$)|\s?কে(?=\s|,|$))/u;
+
+/** Script of the transcript, for when the speech language is not given. */
+export function scriptLanguage(text: string): "hi-IN" | "od-IN" | "bn-IN" | null {
+  if (/[\u0B00-\u0B7F]/.test(text)) return "od-IN";
+  if (/[\u0980-\u09FF]/.test(text)) return "bn-IN";
+  if (/[\u0900-\u097F]/.test(text)) return "hi-IN";
+  return null;
+}
+
+/** One item from a sentence the English pattern cannot read: first plain number is the quantity, next the rate. */
+function indicItem(text: string): Extracted["items"][number] | null {
+  const nums: { n: number; at: number; end: number }[] = [];
+  for (const m of text.matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
+    const at = m.index ?? 0;
+    const end = at + m[0].length;
+    const after = text.slice(end, end + 14);
+    const before = text.slice(Math.max(0, at - 12), at);
+    if (/^\s*(?:%|percent|प्रतिशत)/iu.test(after)) continue;
+    if (new RegExp(`^\\s*${DAY_WORDS}`, "iu").test(after)) continue;
+    if (new RegExp(`${GST_WORD}\\s*(?:@|of|at)?\\s*$`, "iu").test(before)) continue;
+    nums.push({ n: num(m[0]), at, end });
+  }
+  if (nums.length < 2) return null;
+  const [q, r] = nums;
+  let rest = text.slice(q.end);
+  let unit = "pcs";
+  for (const [re, u] of UNIT_WORD) {
+    if (re.test(rest)) {
+      unit = u;
+      rest = rest.replace(re, "");
+    }
+  }
+  rest = rest.replace(CLASSIFIER, "");
+  const stop = ITEM_STOP.exec(rest);
+  const description = (stop ? rest.slice(0, stop.index) : rest).trim().replace(/\s+(?:each|per|of|ka|ki|ke)$/i, "");
+  if (!description || q.n <= 0 || r.n <= 0) return null;
+  return { description, qty: q.n, unit, rate: r.n };
+}
+
+function indicBuyer(text: string): string | null {
+  const marked = BUYER_MARK.exec(text);
+  if (marked) return marked[1].trim();
+  const first = text.split(/[,।]/)[0].trim();
+  return first && first.length <= 60 && !/\d/.test(first) && scriptLanguage(first) ? first : null;
+}
+
 export function extractByRules(input: Input): Extracted {
   const text = asciiDigits(input.transcript).replace(/\s+/g, " ").trim();
   const lower = text.toLowerCase();
 
   const matched = matchBuyer(text, input.buyers);
-  const buyerName = matched?.name ?? newBuyerName(text) ?? "";
+  const buyerName = matched?.name ?? newBuyerName(text) ?? indicBuyer(text) ?? "";
 
   const items: Extracted["items"] = [];
   for (const m of text.matchAll(ITEM_RE)) {
@@ -79,11 +137,17 @@ export function extractByRules(input: Input): Extracted {
     const description = m[3].trim().replace(/\s+(each|per|of)$/i, "");
     if (qty > 0 && rate > 0 && description) items.push({ description, qty, unit: unitOf(m[2]), rate });
   }
+  if (items.length === 0) {
+    const one = indicItem(text);
+    if (one) items.push(one);
+  }
 
-  const gstMatch = /gst\s*(?:@|of|at)?\s*(\d{1,2})\s*(?:%|percent)?/i.exec(text) ?? /(\d{1,2})\s*(?:%|percent)\s*gst/i.exec(text);
+  const gstMatch =
+    new RegExp(`${GST_WORD}\\s*(?:@|of|at)?\\s*(\\d{1,2})\\s*(?:%|percent)?`, "iu").exec(text) ??
+    new RegExp(`(\\d{1,2})\\s*(?:%|percent)\\s*${GST_WORD}`, "iu").exec(text);
   const gst = gstMatch ? Number(gstMatch[1]) : null;
 
-  const credit = /(\d{1,3})\s*(?:days?|din)\b/i.exec(text);
+  const credit = new RegExp(`(\\d{1,3})\\s*${DAY_WORDS}`, "iu").exec(text);
 
   const total =
     /total\s*(?:of|is|:)?\s*(?:rs\.?|₹)?\s*(\d[\d,]*(?:\.\d+)?)\s*(lakh|lac|thousand|hazaar|k)?\b/i.exec(text) ??
@@ -97,7 +161,7 @@ export function extractByRules(input: Input): Extracted {
       ? "What was the quantity and the rate per unit for each item?"
       : null;
 
-  const lang = input.language && ["hi-IN", "od-IN", "bn-IN", "en-IN"].includes(input.language) ? input.language : "en-IN";
+  const lang = input.language && ["hi-IN", "od-IN", "bn-IN", "en-IN"].includes(input.language) ? input.language : (scriptLanguage(text) ?? "en-IN");
 
   return {
     buyer_name: buyerName,

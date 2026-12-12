@@ -53,4 +53,37 @@ describe("rules-based extraction (no model key)", () => {
     expect(x.delivery_date).toBe("2026-12-11");
     expect(x.agreed_credit_days).toBe(45);
   });
+
+  it("reads Hindi, Odia and Bengali sentences and their own digits", () => {
+    const hi = extractByRules({ ...base, transcript: "श्री राम टेक्सटाइल्स को 120 साड़ी 1850 रुपये प्रति साड़ी, जीएसटी 5%, 30 दिन" });
+    expect(hi.buyer_name).toBe("श्री राम टेक्सटाइल्स");
+    expect(hi.items).toEqual([{ description: "साड़ी", qty: 120, unit: "pcs", rate: 1850 }]);
+    expect(hi.gst_rate).toBe(5);
+    expect(hi.agreed_credit_days).toBe(30);
+    expect(hi.buyer_language).toBe("hi-IN");
+
+    const od = extractByRules({ ...base, transcript: "ଶ୍ରୀରାମ ଟେକ୍ସଟାଇଲ୍ସ, ୧୨୦ଟି ସମ୍ବଲପୁରୀ ଶାଢ଼ୀ, ପ୍ରତି ଶାଢ଼ୀ ୧୮୫୦ ଟଙ୍କା, ୪୫ ଦିନ" });
+    expect(od.buyer_name).toBe("ଶ୍ରୀରାମ ଟେକ୍ସଟାଇଲ୍ସ");
+    expect(od.items).toEqual([{ description: "ସମ୍ବଲପୁରୀ ଶାଢ଼ୀ", qty: 120, unit: "pcs", rate: 1850 }]);
+    expect(od.agreed_credit_days).toBe(45);
+    expect(od.buyer_language).toBe("od-IN");
+
+    const bn = extractByRules({ ...base, transcript: "ভারত গার্মেন্টস কে ২০০টি দোপাট্টা, প্রতিটি ৪২০ টাকা, জিএসটি ৫%" });
+    expect(bn.buyer_name).toBe("ভারত গার্মেন্টস");
+    expect(bn.items).toEqual([{ description: "দোপাট্টা", qty: 200, unit: "pcs", rate: 420 }]);
+    expect(bn.gst_rate).toBe(5);
+  });
+
+  it("reads Hinglish 'ko ... rate pe' and skips GST and credit-day numbers", () => {
+    const x = extractByRules({ ...base, transcript: "Shree Ram Textiles ko 120 saree 1850 rate pe, GST 5%, 30 din ka udhaar" });
+    expect(x.buyer_match_id).toBe("buy_shreeram");
+    expect(x.items).toEqual([{ description: "saree", qty: 120, unit: "pcs", rate: 1850 }]);
+    expect(x.agreed_credit_days).toBe(30);
+  });
+
+  it("still asks when only one number is said", () => {
+    const x = extractByRules({ ...base, transcript: "श्री राम टेक्सटाइल्स को 120 साड़ी" });
+    expect(x.items).toEqual([]);
+    expect(x.clarifying_question).toMatch(/quantity and the rate/);
+  });
 });
