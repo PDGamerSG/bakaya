@@ -1,0 +1,126 @@
+"use client";
+
+import { useState } from "react";
+import { Check, Copy, Printer, X } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "cn";
+
+/** Copies a value to the clipboard so the owner can paste it into the ODR portal. */
+export function CopyButton({ value, label }: { value: string; label: string }) {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setDone(true);
+      setTimeout(() => setDone(false), 1400);
+    } catch {
+      toast.error("Copy failed. Select the text and copy it by hand.");
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      aria-label={`Copy ${label}`}
+      className="inline-flex size-7 shrink-0 items-center justify-center rounded text-ink-soft transition-colors hover:bg-ink/[0.07] hover:text-ink print:hidden"
+    >
+      {done ? <Check className="size-3.5 text-stamp" /> : <Copy className="size-3.5" />}
+    </button>
+  );
+}
+
+export function PrintButton({ label = "Print or save as PDF" }: { label?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={() => window.print()}
+      className="inline-flex h-9 items-center gap-2 rounded-md bg-ink px-4 text-[14px] font-medium text-paper transition-[background-color,transform] hover:bg-khata active:scale-[0.97] print:hidden"
+    >
+      <Printer className="size-4" aria-hidden /> {label}
+    </button>
+  );
+}
+
+/** A titled section of a printable document. */
+export function DocSection({
+  title,
+  marker,
+  children,
+  className,
+}: {
+  title: string;
+  marker?: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <section className={cn("break-inside-avoid-page border-t border-ink/15 pt-6 pb-8 print:pt-4 print:pb-5", className)}>
+      <h2 className="flex items-baseline gap-3 font-display text-[22px] leading-tight text-ink print:text-[16px]">
+        {marker && <span className="font-mono text-[14px] text-khata print:text-[11px]">{marker}</span>}
+        {title}
+      </h2>
+      <div className="mt-4 print:mt-2">{children}</div>
+    </section>
+  );
+}
+
+/** Label/value pairs. With `copy`, each value gets a copy button. */
+export function Fields({
+  rows,
+  copy = false,
+}: {
+  rows: { label: string; value: string | number | null | undefined }[];
+  copy?: boolean;
+}) {
+  return (
+    <dl className="divide-y divide-ink/10 border-y border-ink/10">
+      {rows.map((r) => {
+        const v = r.value === null || r.value === undefined || r.value === "" ? null : String(r.value);
+        return (
+          <div
+            key={r.label}
+            className={cn(
+              "grid items-start gap-3 py-2.5 print:py-1.5",
+              copy ? "grid-cols-[minmax(120px,200px)_1fr_auto]" : "grid-cols-[minmax(84px,112px)_1fr]",
+            )}
+          >
+            <dt className="pt-0.5 text-[13px] text-ink-soft print:text-[10px]">{r.label}</dt>
+            <dd className={cn("text-[15px] leading-[1.5] break-words print:text-[11px]", v ? "text-ink" : "text-ink-soft/70")}>
+              {v ?? "Not given"}
+            </dd>
+            {copy && (v ? <CopyButton value={v} label={r.label} /> : <span className="w-7" />)}
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+export function CheckRow({ ok, label, detail }: { ok: boolean; label: string; detail?: string }) {
+  return (
+    <li className="flex items-start gap-3 py-2">
+      <span
+        className={cn(
+          "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
+          ok ? "bg-stamp/12 text-stamp" : "bg-khata/10 text-khata",
+        )}
+        aria-label={ok ? "Done" : "Not done"}
+      >
+        {ok ? <Check className="size-3" /> : <X className="size-3" />}
+      </span>
+      <span className="text-[15px] leading-[1.5] text-ink print:text-[11px]">
+        {label}
+        {detail && <span className="block text-[13px] text-ink-soft print:text-[10px]">{detail}</span>}
+      </span>
+    </li>
+  );
+}
+
+/** Centered loading / error states for document pages. */
+export function DocState({ error }: { error?: string | null }) {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center px-6 text-center text-[15px] text-ink-soft">
+      {error ?? "Preparing the document…"}
+    </div>
+  );
+}
