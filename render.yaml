@@ -1,0 +1,48 @@
+databases:
+  - name: bakaya-db
+    plan: free
+    databaseName: bakaya
+    user: bakaya
+    ipAllowList: [] # private network only
+
+services:
+  - type: web
+    name: bakaya
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
+    startCommand: pnpm start
+    healthCheckPath: /api/health
+    domains:
+      - bakaya.pallabdas.me
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: APP_URL
+        value: https://bakaya.pallabdas.me
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bakaya-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: PRUNE_API_KEY
+        sync: false
+      - key: GNANI_API_KEY
+        sync: false
+      - key: PRUNE_RUN_BUDGET_USD
+        value: "0.50"
+      - key: RBI_BANK_RATE_PCT
+        value: "6.25"
+      - key: RBI_BANK_RATE_AS_OF
+        value: "2026-12-01"
+      - key: USD_INR
+        value: "85"
