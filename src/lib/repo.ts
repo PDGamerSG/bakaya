@@ -2,6 +2,7 @@ import "server-only";
 import { draftReminder } from "./agent";
 import { deliverReminder } from "./whatsapp";
 import { offerExpired, offerOpen, type Offer } from "./offer-rules";
+import { combinedMessage, planMessages, type Due } from "./consolidate";
 import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
 import { one, q } from "./db";
 import { addDays, checkEligibility, daysBetween, isValidGstin, splitPayments, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
@@ -248,7 +249,7 @@ export async function createInvoice(
  * Run every ladder step whose date has arrived. Code decides when; the model
  * only writes the words. Calls, letters and packets wait for the owner.
  */
-export async function tickInvoice(biz: Business, invoiceId: string) {
+export async function tickInvoice(biz: Business, invoiceId: string, opts: { defer?: Due[] } = {}) {
   const inv = await getInvoice(biz.id, invoiceId);
   if (!inv) return { ran: [] as string[] };
   const today = businessToday(biz);
@@ -276,6 +277,8 @@ export async function tickInvoice(biz: Business, invoiceId: string) {
     ran.push("offer_expired");
   }
   const offerHold = offerOpen(inv.offer, today);
+  // Reminders are collected and sent together, one message per buyer (sendPlanned).
+  const defer = opts.defer ?? [];
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
   const steps = await q<Step>(`SELECT * FROM ladder_steps WHERE invoice_id = $1 AND business_id = $2 AND status = 'pending' AND trigger_date <= $3 ORDER BY seq`, [inv.id, biz.id, today]);
   for (const step of steps) {
@@ -284,32 +287,14 @@ export async function tickInvoice(biz: Business, invoiceId: string) {
     if (offerHold && ["firm_reminder", "voice_call", "demand_letter", "odr_packet"].includes(step.stage)) continue;
     const kind = LADDER.find((l) => l.stage === step.stage)?.kind;
     if (kind === "message") {
-      const prev = await q<{ body: string }>(`SELECT body FROM messages WHERE invoice_id = $1 AND direction = 'out' ORDER BY created_at`, [inv.id]);
-      const interest = step.stage === "firm_reminder" ? invoiceInterest(inv, today) : null;
-      const cost = step.stage === "firm_reminder" ? buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible) : null;
-      const leverage = cost?.applies ? `Note: ${cost.headline} (MSMED Act s.16/s.23, Income-tax s.43B(h)${cost.items.some((i) => i.id === "msme_form_1" && i.status !== "not_applicable") ? ", MSME Form I" : ""}).` : null;
-      const draft = await draftReminder(
-        { businessId: biz.id, invoiceId: inv.id },
-        { stage: step.stage, lang: normLang(buyer.language) as Lang, buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, total: inv.total, dueDate: inv.due_date, link: payLink(inv.pay_token), interest, previous: prev.map((p) => p.body), leverage },
-      );
-      const msgId = id("msg");
-      await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7)`, [msgId, biz.id, inv.id, step.stage, buyer.language, draft.body, draft.english]);
-      const delivery = await deliverReminder({
-        messageId: msgId,
-        stage: step.stage,
-        to: buyer.phone,
-        optedIn: Boolean(buyer.whatsapp_opt_in_at),
-        language: buyer.language,
-        params: { buyer: buyer.contact_name || buyer.name, supplier: biz.name, invoice: inv.number, amount: `₹${inv.total.toLocaleString("en-IN")}`, due: inv.due_date, link: payLink(inv.pay_token) },
-      });
-      await q(`UPDATE ladder_steps SET status = 'done', done_at = now(), payload = $2 WHERE id = $1`, [step.id, JSON.stringify({ source: draft.source, simulated_channel: "whatsapp" })]);
-      await audit(biz.id, inv.id, "agent", `reminder.sent`, { stage: step.stage, language: buyer.language, wording: draft.source, delivery: delivery.status });
+      defer.push({ invoiceId: inv.id, buyerId: inv.buyer_id, stepId: step.id, seq: step.seq, stage: step.stage });
     } else {
       await q(`UPDATE ladder_steps SET status = 'ready' WHERE id = $1`, [step.id]);
       await audit(biz.id, inv.id, "agent", `step.ready`, { stage: step.stage });
     }
     ran.push(step.stage);
   }
+  if (!opts.defer) await sendPlanned(biz, defer);
   const nudged = offerHold ? null : await deadlineNudge(biz, inv, buyer, today);
   if (nudged) ran.push(nudged);
   return { ran };
@@ -337,14 +322,88 @@ async function deadlineNudge(biz: Business, inv: Invoice, buyer: Buyer, today: s
   return key;
 }
 
+
+/** Writes, stores and delivers one ladder reminder for one invoice. */
+async function sendLadderMessage(biz: Business, inv: Invoice, buyer: Buyer, step: Step, today: string) {
+  const prev = await q<{ body: string }>(`SELECT body FROM messages WHERE invoice_id = $1 AND direction = 'out' ORDER BY created_at`, [inv.id]);
+  const interest = step.stage === "firm_reminder" ? invoiceInterest(inv, today) : null;
+  const cost = step.stage === "firm_reminder" ? buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible) : null;
+  const leverage = cost?.applies ? `Note: ${cost.headline} (MSMED Act s.16/s.23, Income-tax s.43B(h)${cost.items.some((i) => i.id === "msme_form_1" && i.status !== "not_applicable") ? ", MSME Form I" : ""}).` : null;
+  const draft = await draftReminder(
+    { businessId: biz.id, invoiceId: inv.id },
+    { stage: step.stage, lang: normLang(buyer.language) as Lang, buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, total: inv.total, dueDate: inv.due_date, link: payLink(inv.pay_token), interest, previous: prev.map((p) => p.body), leverage },
+  );
+  const msgId = id("msg");
+  await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7)`, [msgId, biz.id, inv.id, step.stage, buyer.language, draft.body, draft.english]);
+  const delivery = await deliverReminder({
+    messageId: msgId,
+    stage: step.stage,
+    to: buyer.phone,
+    optedIn: Boolean(buyer.whatsapp_opt_in_at),
+    language: buyer.language,
+    params: { buyer: buyer.contact_name || buyer.name, supplier: biz.name, invoice: inv.number, amount: `₹${inv.total.toLocaleString("en-IN")}`, due: inv.due_date, link: payLink(inv.pay_token) },
+  });
+  await q(`UPDATE ladder_steps SET status = 'done', done_at = now(), payload = $2 WHERE id = $1`, [step.id, JSON.stringify({ source: draft.source, simulated_channel: "whatsapp" })]);
+  await audit(biz.id, inv.id, "agent", `reminder.sent`, { stage: step.stage, language: buyer.language, wording: draft.source, delivery: delivery.status });
+}
+
 export async function tickAll(biz: Business) {
   const open = await q<{ id: string }>(`SELECT id FROM invoices WHERE business_id = $1 AND status NOT IN ('paid','stopped')`, [biz.id]);
   const results: Record<string, string[]> = {};
+  const deferred: Due[] = [];
   for (const inv of open) {
-    const { ran } = await tickInvoice(biz, inv.id);
+    const { ran } = await tickInvoice(biz, inv.id, { defer: deferred });
     if (ran.length) results[inv.id] = ran;
   }
+  await sendPlanned(biz, deferred);
   return results;
+}
+
+/** Sends the deferred reminders: one message per buyer (lib/consolidate.ts). */
+async function sendPlanned(biz: Business, deferred: Due[]) {
+  if (!deferred.length) return;
+  const today = businessToday(biz);
+  for (const group of planMessages(deferred)) {
+    for (const { step, by } of group.superseded) {
+      await q(`UPDATE ladder_steps SET status = 'done', done_at = now(), payload = $2 WHERE id = $1`, [step.stepId, JSON.stringify({ superseded_by: by.stage })]);
+    }
+    const buyer = (await getBuyer(biz.id, group.buyerId))!;
+    const items = await Promise.all(
+      group.send.map(async (d) => ({ d, inv: (await getInvoice(biz.id, d.invoiceId))!, step: (await one<Step>(`SELECT * FROM ladder_steps WHERE id = $1`, [d.stepId]))! })),
+    );
+    if (!group.combined) {
+      await sendLadderMessage(biz, items[0].inv, buyer, items[0].step, today);
+      continue;
+    }
+    const lines = items.map(({ inv }) => {
+      const s = summarize(inv, today);
+      return { number: inv.number, balance: s.balance, due: inv.due_date, daysLate: s.days_overdue, link: payLink(inv.pay_token) };
+    });
+    const lang = normLang(buyer.language) as Lang;
+    const body = combinedMessage(lang, { buyer: buyer.contact_name || buyer.name, supplier: biz.name, lines });
+    const english = combinedMessage("en-IN", { buyer: buyer.contact_name || buyer.name, supplier: biz.name, lines });
+    const groupId = id("grp");
+    const msgIds: string[] = [];
+    for (const { inv, step } of items) {
+      const msgId = id("msg");
+      msgIds.push(msgId);
+      await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7)`, [msgId, biz.id, inv.id, step.stage, buyer.language, body, english]);
+    }
+    const total = lines.reduce((s, l) => s + l.balance, 0);
+    const delivery = await deliverReminder({
+      messageId: msgIds[0],
+      stage: "combined_reminder",
+      to: buyer.phone,
+      optedIn: Boolean(buyer.whatsapp_opt_in_at),
+      language: buyer.language,
+      params: { buyer: buyer.contact_name || buyer.name, supplier: biz.name, invoice: `${lines.length} invoices`, amount: `₹${Math.round(total).toLocaleString("en-IN")}`, due: lines.map((l) => l.due).sort()[0], link: lines[0].link },
+    });
+    await q(`UPDATE messages SET delivery = $2 WHERE id = ANY($1::text[])`, [msgIds, JSON.stringify({ ...delivery, combined: groupId, invoices: lines.length })]);
+    for (const { inv, step } of items) {
+      await q(`UPDATE ladder_steps SET status = 'done', done_at = now(), payload = $2 WHERE id = $1`, [step.id, JSON.stringify({ source: "template", combined: groupId, simulated_channel: "whatsapp" })]);
+      await audit(biz.id, inv.id, "agent", "reminder.sent", { stage: step.stage, language: buyer.language, wording: "combined", invoices: lines.length, delivery: delivery.status });
+    }
+  }
 }
 
 export async function setStepStatus(businessId: string, invoiceId: string, stage: Stage, status: string, payload?: unknown) {
