@@ -64,6 +64,8 @@ services:
         sync: false
       - key: GNANI_API_KEY
         sync: false
+      - key: FEATHERLESS_API_KEY
+        sync: false
       - key: PRUNE_RUN_BUDGET_USD
         value: "0.50"
       - key: RBI_BANK_RATE_PCT

@@ -5,6 +5,7 @@ import { LADDER } from "@/lib/ladder";
 import { CALL_POLICY } from "@/lib/calls";
 import { LANGS } from "@/lib/templates";
 import { gnaniEnabled, sarvamEnabled } from "@/lib/voice";
+import { featherlessEnabled } from "@/lib/featherless";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export const GET = publicRoute(async () =>
       llm_gateway: gatewayName(),
       sarvam: sarvamEnabled(),
       gnani: gnaniEnabled(),
+      featherless: featherlessEnabled(),
     },
     models: MODELS,
     languages: LANGS,

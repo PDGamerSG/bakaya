@@ -224,3 +224,7 @@ The ODR packet now includes `annexures.balance_confirmations`, `settlement_offer
 - **POST `/api/invoices/:id/paid`** `{ amount? }`: no amount records the full balance; a smaller amount records a part payment.
 - **POST `/api/invoices/:id/plan`** 🔒 `{ instalments: [{ amount, date }] }`: 1–6 instalments that must add up to the balance (`400` otherwise). Sets status `promised`. A missed instalment is logged as `promise.broken`, sets the invoice back to `unpaid`, resumes the ladder, and `ran` shows `"instalment_missed"`.
 - Webhook accepts `payment_link.partially_paid` as well as `payment_link.paid`.
+
+## Second opinion (Featherless)
+
+`POST /api/intake/extract` adds `second_opinion`: `{ model, agreement: 0-100, badge: "high" | "check" | "low", mismatches: [field] } | null`. An open model on Featherless re-extracts the same transcript; the result is `null` unless `FEATHERLESS_API_KEY` is set. Show the badge next to the draft and highlight the fields in `mismatches`. It never changes the draft. `/api/config` reports `providers.featherless`.

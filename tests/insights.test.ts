@@ -77,3 +77,16 @@ describe("settlement and forecast", () => {
     expect(f.expected).toBeLessThan(100000);
   });
 });
+
+import { compare } from "@/lib/agreement";
+describe("second-opinion agreement", () => {
+  const a = { buyer_name: "Shree Ram Textiles", items: [{ qty: 10, rate: 1850 }], gst_rate: 5, delivery_date: "2026-12-11", agreed_credit_days: 30, agreed_due_date: null };
+  it("scores full agreement as high", () => {
+    expect(compare(a, { ...a, buyer_name: "shree ram textiles" })).toMatchObject({ agreement: 100, badge: "high", mismatches: [] });
+  });
+  it("names the fields that disagree", () => {
+    const r = compare(a, { ...a, items: [{ qty: 10, rate: 1500 }], gst_rate: null });
+    expect(r.mismatches).toEqual(["rates", "gst"]);
+    expect(r.badge).toBe("check");
+  });
+});
