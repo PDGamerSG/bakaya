@@ -7,6 +7,7 @@ import { normLang } from "./templates";
 import { id, payLink } from "./util";
 export { isStartWord, isStopWord } from "./keywords";
 import { isStopWord } from "./keywords";
+import { openDispute } from "./disputes";
 
 /**
  * A buyer's reply on one invoice, from the simulator or real WhatsApp. The agent
@@ -48,7 +49,7 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
   } else if (intent === "promise_to_pay" && turn?.promise_date) {
     await q(`UPDATE invoices SET status = 'promised', promise_date = $3 WHERE id = $1 AND business_id = $2`, [inv.id, biz.id, turn.promise_date]);
   } else if (intent === "dispute") {
-    await q(`UPDATE invoices SET status = 'disputed' WHERE id = $1 AND business_id = $2`, [inv.id, biz.id]);
+    await openDispute(biz, inv.id, { reason: turn?.dispute_reason ?? text, channel });
   } else if (intent === "already_paid") {
     // Never trust a claim of payment: flag it for the owner to check the bank.
     await audit(biz.id, inv.id, "agent", "payment.claimed_by_buyer", { needs_owner_check: true });

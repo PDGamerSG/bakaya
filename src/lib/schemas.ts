@@ -92,3 +92,15 @@ export const AskBody = z.object({
   speak: z.boolean().default(false),
   provider: voiceProvider.default("sarvam"),
 });
+
+export const disputeCategory = z.enum(["quality", "short_supply", "price_mismatch", "not_received", "duplicate_invoice", "other"]);
+
+export const BuyerDisputeBody = z.object({ category: disputeCategory, reason: z.string().min(5).max(1000) });
+
+export const OwnerDisputeBody = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("open"), category: disputeCategory.optional(), reason: z.string().min(2).max(1000) }),
+  z.object({ action: z.literal("resume"), note: z.string().max(1000).nullish() }),
+  z.object({ action: z.literal("withdrawn"), note: z.string().max(1000).nullish() }),
+  z.object({ action: z.literal("escalate"), note: z.string().max(1000).nullish() }),
+  z.object({ action: z.literal("credit_note"), amount: z.number().positive().max(1e10), note: z.string().max(1000).nullish() }),
+]);

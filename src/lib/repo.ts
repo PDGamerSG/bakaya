@@ -3,7 +3,7 @@ import { draftReminder } from "./agent";
 import { deliverReminder } from "./whatsapp";
 import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
 import { one, q } from "./db";
-import { addDays, checkEligibility, daysBetween, isValidGstin, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
+import { addDays, checkEligibility, daysBetween, isValidGstin, splitPayments, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
 import { buyerCost, buyerDeadlines, cashForecast, financingHint, scoreBuyer, settlementBand, type BuyerScore } from "./insights";
 import { ladderFor, LADDER, STAGE_LABEL, type Stage } from "./ladder";
 import { normLang, type Lang } from "./templates";
@@ -64,12 +64,25 @@ export type Invoice = {
   paid_at: string | null;
   paid_amount: number | null;
   payments: Payment[];
+  dispute: Dispute | null;
   plan: PlanItem[] | null;
   gateway_link_id: string | null;
   gateway_link_url: string | null;
   created_at: string;
 };
 export type PlanItem = { amount: number; date: string; paid_target: number; broken?: boolean };
+export type Dispute = {
+  status: "open" | "resolved";
+  category: string;
+  reason: string | null;
+  channel: string;
+  raised_on: string;
+  resolution?: "resumed" | "credit_note" | "escalated" | "withdrawn";
+  resolved_on?: string;
+  credit_amount?: number;
+  note?: string | null;
+};
+
 export type Step = { id: string; invoice_id: string; stage: Stage; seq: number; trigger_date: string; status: string; payload: unknown; done_at: string | null };
 
 /** "Today" for a business: real date shifted by its demo clock. */
@@ -110,10 +123,10 @@ export async function createBuyer(businessId: string, b: { name: string; contact
 function summarize(inv: Invoice, today: string) {
   const open = !["paid"].includes(inv.status);
   const daysOverdue = open ? Math.max(0, daysBetween(inv.due_date, today)) : 0;
-  const amountPaid = Math.round((inv.payments ?? []).reduce((s, p) => s + p.amount, 0) * 100) / 100;
-  const balance = open ? Math.max(0, Math.round((inv.total - amountPaid) * 100) / 100) : 0;
+  const { cash: amountPaid, credited } = splitPayments(inv.payments);
+  const balance = open ? Math.max(0, Math.round((inv.total - amountPaid - credited) * 100) / 100) : 0;
   const interest = open && daysOverdue > 0 ? invoiceInterest(inv, today) : null;
-  return { amount_paid: amountPaid, balance, days_overdue: daysOverdue, days_to_due: daysBetween(today, inv.due_date), interest_accrued: interest?.interest ?? 0, total_due_now: interest?.totalDue ?? balance };
+  return { amount_paid: amountPaid, credited, balance, days_overdue: daysOverdue, days_to_due: daysBetween(today, inv.due_date), interest_accrued: interest?.interest ?? 0, total_due_now: interest?.totalDue ?? balance };
 }
 
 export async function listInvoices(biz: Business) {
@@ -238,6 +251,8 @@ export async function tickInvoice(biz: Business, invoiceId: string) {
   const today = businessToday(biz);
   const ran: string[] = [];
   if (inv.status === "paid" || inv.status === "stopped") return { ran };
+  // A dispute pauses the ladder until the owner resolves it (lib/disputes.ts).
+  if (inv.status === "disputed") return { ran };
   if (inv.plan?.length && (await checkPlan(biz, inv, today))) {
     inv.status = "unpaid";
     ran.push("instalment_missed");
@@ -357,7 +372,7 @@ export async function recordPayment(
     [businessId, invoiceId, JSON.stringify(payments), full ? "paid" : inv.status, full ? paidOn : null, Math.round((paidSoFar + amt) * 100) / 100],
   );
   if (full) await q(`UPDATE ladder_steps SET status = 'skipped' WHERE business_id = $1 AND invoice_id = $2 AND status IN ('pending','ready')`, [businessId, invoiceId]);
-  await audit(businessId, invoiceId, actor, full ? "invoice.paid" : "invoice.part_paid", { amount: amt, balance_after: Math.max(0, balance - amt), method, mode: "test" });
+  await audit(businessId, invoiceId, actor, method === "credit_note" ? "invoice.credited" : full ? "invoice.paid" : "invoice.part_paid", { amount: amt, balance_after: Math.max(0, balance - amt), method, mode: "test" });
   return getInvoice(businessId, invoiceId);
 }
 
@@ -438,7 +453,8 @@ export async function dashboard(biz: Business) {
       overdue: round(open.filter((i) => i.days_overdue > 0).reduce((s, i) => s + i.balance, 0)),
       overdue_count: open.filter((i) => i.days_overdue > 0).length,
       interest_accrued: round(open.reduce((s, i) => s + i.interest_accrued, 0)),
-      recovered: round(invoices.reduce((s, i) => s + (i.status === "paid" ? Number(i.paid_amount ?? i.total) : i.amount_paid), 0)),
+      recovered: round(invoices.reduce((s, i) => s + (i.payments?.length ? i.amount_paid : i.status === "paid" ? Number(i.paid_amount ?? i.total) : 0), 0)),
+      disputes_open: open.filter((i) => i.status === "disputed").length,
       part_paid_count: open.filter((i) => i.amount_paid > 0).length,
       recovered_count: paid.length,
       ai_cost_usd: Number(costRow?.usd ?? 0),
