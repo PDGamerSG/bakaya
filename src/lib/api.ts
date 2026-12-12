@@ -23,7 +23,7 @@ function sameOrigin(req: NextRequest): boolean {
 
 // Fixed-window rate limit per IP and bucket (in memory; one Render instance).
 const hits = new Map<string, { n: number; reset: number }>();
-export function rateLimit(req: NextRequest, bucket: string, limit: number, windowMs = 60_000) {
+export function rateLimit(req: Pick<NextRequest, "headers">, bucket: string, limit: number, windowMs = 60_000) {
   const ip = (req.headers.get("x-forwarded-for") || "local").split(",")[0].trim();
   const key = `${bucket}:${ip}`;
   const now = Date.now();

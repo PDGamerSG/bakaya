@@ -1,9 +1,15 @@
-import type { Metadata } from "next";
+import { buyerPage } from "@/components/pay/buyer-page";
 import { PayView } from "@/components/pay/pay-view";
+import { payView } from "@/lib/pay-page";
 
-export const metadata: Metadata = { title: "Pay invoice", robots: { index: false, follow: false } };
+const page = buyerPage({
+  load: payView,
+  language: (data) => data.invoice.language,
+  bucket: "pay-view",
+  title: "invoice",
+  width: "max-w-[30rem]",
+  View: PayView,
+});
 
-export default async function PayPage({ params }: PageProps<"/pay/[token]">) {
-  const { token } = await params;
-  return <PayView token={token} />;
-}
+export const generateMetadata = page.generateMetadata;
+export default page.Page;

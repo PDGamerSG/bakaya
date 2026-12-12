@@ -67,7 +67,7 @@ export async function portalView(tok: string) {
   const r2 = (n: number) => Math.round(n * 100) / 100;
   return {
     supplier: { name: biz.name, city: biz.city, gstin: biz.gstin, udyam_no: biz.udyam_no, upi_id: biz.upi_id },
-    buyer: { name: buyer.name },
+    buyer: { name: buyer.name, language: buyer.language },
     as_of: today,
     totals: { balance: r2(rows.reduce((s, r) => s + r.balance, 0)), overdue: r2(rows.filter((r) => r.days_late > 0).reduce((s, r) => s + r.balance, 0)), interest_so_far: r2(rows.reduce((s, r) => s + r.interest_so_far, 0)), invoices: rows.length },
     invoices: rows,
