@@ -8,6 +8,7 @@ import { Download, FileText, Loader2, Mic, Pause, Play, RefreshCw, Scale } from 
 import { toast } from "sonner";
 import { cn } from "cn";
 import { useShell } from "@/components/app/shell";
+import { AgeingBar, AskBakaya, ImportLedger } from "@/components/app/dashboard-extras";
 import { Stamp, StatusStamp } from "@/components/brand/stamp";
 import { ACTION_LABEL, api, fmtDate, inr, LANG_NAME, STAGE_LABEL, type Dashboard, type InvoiceRow } from "@/lib/client";
 
@@ -41,7 +42,7 @@ export default function LedgerPage() {
   };
 
   const resetDemo = async () => {
-    if (!window.confirm("Restore the seeded demo data? Invoices you created in this demo will be removed.")) return;
+    if (!window.confirm("Restore your demo copy to the start? Invoices you created in it will be removed. Nobody else is affected.")) return;
     try {
       await api("/api/demo/reset", { body: {} });
       toast.success("Demo data restored.");
@@ -89,6 +90,7 @@ export default function LedgerPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Briefing />
+          <ImportLedger onDone={refresh} />
           <a
             href="/api/export"
             className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/15 px-3 text-[13px] text-ink transition-colors hover:border-ink/40"
@@ -132,6 +134,8 @@ export default function LedgerPage() {
           />
         </dl>
       </section>
+
+      <AskBakaya />
 
       {/* Waiting on the owner */}
       {waiting.length > 0 && (
@@ -178,15 +182,23 @@ export default function LedgerPage() {
         )}
       </section>
 
+      {data.ageing && <AgeingBar a={data.ageing} />}
+
       <div className="grid gap-14 lg:grid-cols-[1.4fr_1fr]">
         <BuyersSection buyers={buyers} />
         {cash_forecast && <Forecast f={cash_forecast} />}
       </div>
 
       <section className="flex flex-wrap items-center justify-between gap-4 border-t border-ink/10 pt-6 text-[13px] text-ink-soft">
-        <p>Everything here runs on a demo clock with test payments. Messages are stored, not delivered.</p>
+        <p>
+          Everything here runs on a demo clock with test payments. Messages are stored, not delivered.{" "}
+          <a href="/api/evals" target="_blank" rel="noreferrer" className="underline underline-offset-4 hover:text-ink">
+            Check the legal maths
+          </a>
+          .
+        </p>
         <button type="button" onClick={resetDemo} className="text-ink-soft underline underline-offset-4 hover:text-ink">
-          Restore demo data
+          Restore my demo copy
         </button>
       </section>
     </div>
@@ -322,6 +334,23 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
     }
   };
 
+  const portal = async (id: string, name: string) => {
+    setBusy(`portal:${id}`);
+    try {
+      const r = await api<{ token: string }>(`/api/buyers/${id}/portal`);
+      const link = `${window.location.origin}/portal/${r.token}`;
+      await navigator.clipboard?.writeText(link).catch(() => {});
+      toast.success(`Portal link for ${name} copied`, {
+        description: "Every open invoice from you, in one page the buyer can pay from.",
+        action: { label: "Open", onClick: () => window.open(link, "_blank") },
+      });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const checkRisk = async (id: string) => {
     setBusy(`risk:${id}`);
     try {
@@ -368,6 +397,9 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
                       <Scale className="size-3" /> ODR application
                     </Link>
                   )}
+                  <SmallButton onClick={() => portal(b.buyer_id, b.buyer_name)} busy={busy === `portal:${b.buyer_id}`}>
+                    Copy buyer portal link
+                  </SmallButton>
                   <SmallButton onClick={() => checkRisk(b.buyer_id)} busy={busy === `risk:${b.buyer_id}`}>
                     {busy === `risk:${b.buyer_id}` ? "Searching the web, up to 40 s" : "Check public web signals"}
                   </SmallButton>

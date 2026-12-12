@@ -5,6 +5,7 @@ import { ExternalLink, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Stamp } from "@/components/brand/stamp";
 import { api, fmtDate, inr } from "@/lib/client";
+import { DisputeBox, InvoiceCopy, OfferBanner, type PayDispute, type PayOffer } from "./pay-extras";
 
 type PayInvoice = {
   number: string;
@@ -25,6 +26,8 @@ type PayInvoice = {
   amount_paid: number;
   balance: number;
   part_payments: number;
+  offer?: PayOffer;
+  dispute?: PayDispute;
 };
 
 type PayData = { invoice: PayInvoice; upi_uri: string | null; qr_url: string; gateway_url: string | null; mode: string };
@@ -105,7 +108,12 @@ export function PayView({ token }: { token: string }) {
         </div>
       )}
 
+      {!settled && !(result && !result.already_paid) && inv.dispute?.status !== "open" && (
+        <OfferBanner token={token} offer={inv.offer ?? null} onPaid={setResult} />
+      )}
+
       <BillCard inv={inv} />
+      <InvoiceCopy token={token} />
 
       {!settled && !(result && !result.already_paid) && (
         <>
@@ -113,6 +121,8 @@ export function PayView({ token }: { token: string }) {
           <PayNow token={token} balance={inv.balance} onPaid={setResult} gatewayUrl={data.gateway_url} />
         </>
       )}
+
+      {!settled && !result && <DisputeBox token={token} dispute={inv.dispute ?? null} onChange={load} />}
 
       <OptIn token={token} supplier={inv.supplier} />
 

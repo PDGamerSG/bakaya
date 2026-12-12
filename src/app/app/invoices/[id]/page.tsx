@@ -10,6 +10,7 @@ import { Ladder } from "@/components/invoice/ladder";
 import { DemandLetter } from "@/components/invoice/letter";
 import { Meters } from "@/components/invoice/meters";
 import { Payments } from "@/components/invoice/payments";
+import { DisputePanel, OfferPanel } from "@/components/invoice/resolve";
 import { AuditLog, CostReceipts } from "@/components/invoice/records";
 import { Thread } from "@/components/invoice/thread";
 import type { InvoiceDetail } from "@/components/invoice/types";
@@ -92,6 +93,8 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </div>
         <aside className="space-y-10 lg:sticky lg:top-24 lg:self-start lg:border-l lg:border-ink/12 lg:pl-8">
           <Payments d={d} busy={busy} run={run} />
+          <DisputePanel d={d} busy={busy} run={run} />
+          <OfferPanel d={d} busy={busy} run={run} />
           <BuyerPanel d={d} />
         </aside>
       </div>

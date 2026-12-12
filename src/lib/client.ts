@@ -153,4 +153,5 @@ export type Dashboard = {
   invoices: InvoiceRow[];
   audit: { id: string; invoice_id: string | null; actor: string; action: string; detail: unknown; created_at: string }[];
   cash_forecast?: { horizon_days: number; face_value: number; expected: number; by_date: { date: string; amount: number; weighted: number }[] };
+  ageing?: import("@/components/app/dashboard-extras").Ageing;
 };

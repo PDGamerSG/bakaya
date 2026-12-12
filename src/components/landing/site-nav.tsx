@@ -10,6 +10,7 @@ const LINKS = [
   { href: "#law", label: "The law" },
   { href: "#languages", label: "Languages" },
   { href: "#simulated", label: "What is simulated" },
+  { href: "/api/evals", label: "Evals" },
 ];
 
 export function SiteNav() {
