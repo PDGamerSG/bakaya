@@ -1,4 +1,5 @@
 import "server-only";
+import { buildWorklist } from "./worklist";
 import { draftReminder } from "./agent";
 import { deliverReminder } from "./whatsapp";
 import { offerExpired, offerOpen, type Offer } from "./offer-rules";
@@ -687,6 +688,7 @@ export async function dashboard(biz: Business) {
     buyers: [...byBuyer.values()].map((b) => ({ ...b, score: scores[b.buyer_id] ?? null })).sort((a, b) => b.outstanding - a.outstanding),
     buyer_scores: scores,
     ageing: ageing(invoices, today),
+    worklist: buildWorklist(open, scores, today),
     cash_forecast: cashForecast(
       open.map((i) => ({ ...i, buyer_score: scores[i.buyer_id]?.score ?? 60 })),
       today,
