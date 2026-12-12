@@ -398,8 +398,10 @@ async function sendPlanned(biz: Business, deferred: Due[]) {
       return { number: inv.number, balance: s.balance, due: inv.due_date, daysLate: s.days_overdue, link: payLink(inv.pay_token) };
     });
     const lang = normLang(buyer.language) as Lang;
-    const body = combinedMessage(lang, { buyer: buyer.contact_name || buyer.name, supplier: biz.name, lines });
-    const english = combinedMessage("en-IN", { buyer: buyer.contact_name || buyer.name, supplier: biz.name, lines });
+    const { portalLink } = await import("./portal");
+    const portal = (await portalLink(biz, buyer.id)).url;
+    const body = combinedMessage(lang, { buyer: buyer.contact_name || buyer.name, supplier: biz.name, lines, portal });
+    const english = combinedMessage("en-IN", { buyer: buyer.contact_name || buyer.name, supplier: biz.name, lines, portal });
     const groupId = id("grp");
     const msgIds: string[] = [];
     for (const { inv, step } of items) {
@@ -414,7 +416,7 @@ async function sendPlanned(biz: Business, deferred: Due[]) {
       to: buyer.phone,
       optedIn: Boolean(buyer.whatsapp_opt_in_at),
       language: buyer.language,
-      params: { buyer: buyer.contact_name || buyer.name, supplier: biz.name, invoice: `${lines.length} invoices`, amount: `₹${Math.round(total).toLocaleString("en-IN")}`, due: lines.map((l) => l.due).sort()[0], link: lines[0].link },
+      params: { buyer: buyer.contact_name || buyer.name, supplier: biz.name, invoice: `${lines.length} invoices`, amount: `₹${Math.round(total).toLocaleString("en-IN")}`, due: lines.map((l) => l.due).sort()[0], link: portal },
     });
     await q(`UPDATE messages SET delivery = $2 WHERE id = ANY($1::text[])`, [msgIds, JSON.stringify({ ...delivery, combined: groupId, invoices: lines.length })]);
     for (const { inv, step } of items) {

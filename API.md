@@ -288,6 +288,13 @@ A dispute pauses the ladder (no reminders, calls or nudges) until the owner deci
 - `invoice.dispute`: `{ status: "open" | "resolved", category, reason, channel, raised_on, resolution?, resolved_on?, credit_amount?, note? }`. Invoices also carry `credited` next to `amount_paid`. Pay page `invoice` adds `credited` and `dispute` (status, category, raised_on, resolution).
 - Dashboard `kpis.disputes_open`. Ask Bakaya's `next_actions` lists open disputes.
 
+## Buyer portal (all invoices in one link)
+
+- **GET `/api/buyers/:id/portal`** 🔒 → `{ url, api, token }`. Created on first use, then stable. **POST** `{ rotate: true }` issues a new link and the old one stops working (404).
+- **GET `/api/portal/:token`** (public) → `{ supplier: { name, city, gstin, udyam_no, upi_id }, buyer: { name }, as_of, totals: { balance, overdue, interest_so_far, invoices }, invoices: [{ number, invoice_date, due_date, total, paid, credited, balance, days_late, interest_so_far, status, offer, dispute, pay_token, invoice_copy }], whatsapp_opted_in, note, mode }`. Only this buyer's open invoices with this supplier.
+- **POST `/api/portal/:token/pay`** (public) `{ invoices?: [number] }` → `{ ok, paid: [{ number, amount, reference }], total }`. Pays the chosen invoices (or all payable ones) in full through the signed test-payment path. Disputed invoices are skipped. For an offer or a part payment, use that invoice's `/pay/:pay_token` page.
+- Frontend route suggestion: `/portal/:token`. Combined reminders (one message, several invoices) now end with this link.
+
 ## Printable documents
 
 Server-rendered HTML pages, A4 print styles, all database text escaped. Open them in a new tab; the browser's Print command saves a PDF.

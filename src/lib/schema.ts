@@ -163,4 +163,6 @@ ALTER TABLE businesses ADD COLUMN IF NOT EXISTS wa_phone_number_id TEXT;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS dispute JSONB;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS offer JSONB;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS interest_settled JSONB;
+ALTER TABLE buyers ADD COLUMN IF NOT EXISTS portal_token TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS buyers_portal_token ON buyers(portal_token);
 `;
