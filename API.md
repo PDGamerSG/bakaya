@@ -288,6 +288,13 @@ A dispute pauses the ladder (no reminders, calls or nudges) until the owner deci
 - `invoice.dispute`: `{ status: "open" | "resolved", category, reason, channel, raised_on, resolution?, resolved_on?, credit_amount?, note? }`. Invoices also carry `credited` next to `amount_paid`. Pay page `invoice` adds `credited` and `dispute` (status, category, raised_on, resolution).
 - Dashboard `kpis.disputes_open`. Ask Bakaya's `next_actions` lists open disputes.
 
+## Ageing and collection measures
+
+Dashboard `ageing`: `{ as_of, buckets: [{ id, label, amount, share }], beyond_45_days, by_buyer: [{ buyer_id, buyer_name, total, buckets: { not_due, d1_15, d16_45, d46_90, d90_plus } }], dso_days, dso_window_days, avg_days_to_pay, on_time_share }`.
+- Buckets count days past the s.15 due date: `not_due`, `d1_15`, `d16_45`, `d46_90`, `d90_plus`. `beyond_45_days` is the money the buyer's tax deduction and Form I reporting depend on.
+- `dso_days` = outstanding ÷ invoiced in the last 90 days × 90 (null with no recent sales). `avg_days_to_pay` = invoice date to payment over paid invoices. `on_time_share` = share of paid invoices settled by the due date (0–1).
+- Draw the buckets as one stacked bar and the per-buyer rows as a small table. Ask Bakaya has a matching `receivables_ageing` tool.
+
 ## One message per buyer
 
 Runs that cover every invoice (`/clock`, `/dashboard?tick=1`, the daily cron) collect due reminders first, then send:
