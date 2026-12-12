@@ -69,7 +69,7 @@ export async function runIntakeEval(opts: { mode: EvalMode; limit?: number; conc
     ranAt,
     note:
       opts.mode === "rules"
-        ? "The rules extractor runs with no network. It is what an owner gets when every model call fails. The owner sees the draft and a question for anything it could not read before an invoice is created."
+        ? "The rules extractor runs with no network. It is what an owner gets when every model call fails. The owner sees the draft and a question for anything it could not read before an invoice is created. It was tuned on the training split only, but both splits are generated from the same sentence templates, so a high score here shows it covers those templates, not that it reads free speech."
         : opts.mode === "production" && !claudeEnabled()
           ? "No model key was configured for this run, so every record fell back to the rules extractor."
           : undefined,
