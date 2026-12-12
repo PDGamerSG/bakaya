@@ -170,8 +170,10 @@ export type BuyerScore = {
   summary: string;
 };
 
-/** Payment-behaviour score from this supplier's own history with the buyer. */
-export function scoreBuyer(invs: Inv[], brokenPromises: number, today: string): BuyerScore {
+type PaymentRecord = Pick<Inv, "due_date" | "status" | "paid_at">;
+
+/** Shared by the buyer grade and credit decisions. Include overdue open invoices in the average. */
+export function paymentTiming(invs: PaymentRecord[], today: string) {
   const paid = invs.filter((i) => i.status === "paid" && i.paid_at);
   const lateDays = paid.map((i) => Math.max(0, daysBetween(i.due_date, i.paid_at!)));
   const onTime = lateDays.filter((d) => d === 0).length;
@@ -179,23 +181,32 @@ export function scoreBuyer(invs: Inv[], brokenPromises: number, today: string): 
   const openLate = openOverdue.map((i) => daysBetween(i.due_date, today));
   const allLate = [...lateDays, ...openLate];
   const avgLate = allLate.length ? allLate.reduce((s, d) => s + d, 0) / allLate.length : 0;
+  return {
+    paid: paid.length, onTime, avgLate, openOverdue: openOverdue.length,
+    worstOpenDaysOverdue: openLate.reduce((worst, days) => Math.max(worst, days), 0),
+  };
+}
+
+/** Payment-behaviour score from this supplier's own history with the buyer. */
+export function scoreBuyer(invs: Inv[], brokenPromises: number, today: string): BuyerScore {
+  const { paid, onTime, avgLate, openOverdue } = paymentTiming(invs, today);
   let score = 100;
   score -= Math.min(40, avgLate * 0.8);
-  score -= openOverdue.length * 8;
+  score -= openOverdue * 8;
   score -= brokenPromises * 12;
-  if (paid.length) score += (onTime / paid.length) * 10;
+  if (paid) score += (onTime / paid) * 10;
   score = Math.max(0, Math.min(100, Math.round(score)));
   const grade = score >= 80 ? "A" : score >= 60 ? "B" : score >= 40 ? "C" : "D";
   return {
     score,
     grade,
     invoices: invs.length,
-    paid: paid.length,
+    paid,
     paid_on_time: onTime,
     avg_days_late: Math.round(avgLate),
-    open_overdue: openOverdue.length,
+    open_overdue: openOverdue,
     broken_promises: brokenPromises,
-    summary: `${grade}: ${paid.length}/${invs.length} paid, avg ${Math.round(avgLate)} days late, ${openOverdue.length} overdue now, ${brokenPromises} broken promise(s).`,
+    summary: `${grade}: ${paid}/${invs.length} paid, avg ${Math.round(avgLate)} days late, ${openOverdue} overdue now, ${brokenPromises} broken promise(s).`,
   };
 }
 

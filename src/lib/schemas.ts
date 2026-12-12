@@ -162,3 +162,20 @@ export const Msme1Query = z.object({
     .refine((period) => period !== "9999-H2", "The period must end within a four-digit year.").optional(),
   format: z.enum(["html", "csv"]).optional(),
 });
+
+const creditAmount = z.number().nonnegative().multipleOf(0.01).max(Number.MAX_SAFE_INTEGER / 100);
+
+export const CreditTermsBody = z.object({
+  credit_limit: creditAmount.nullable(),
+  credit_days: z.number().int().min(0).max(45, "Agreed credit cannot exceed 45 days from acceptance under MSMED Act s.15.").nullable(),
+});
+
+export const CreditQuery = z.object({
+  amount: z.string().regex(/^\d+(?:\.\d{1,2})?$/, "Enter a non-negative amount with up to two decimal places.")
+    .transform(Number).pipe(creditAmount).default(0),
+});
+
+export const Gstr1Query = z.object({
+  period: z.string().regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/, "Use a month such as 2026-11."),
+  format: z.enum(["json", "csv"]).default("json"),
+});

@@ -12,6 +12,7 @@ export const langAttr = (c?: string | null) => LANG_OPTIONS.find((l) => l.code =
 export const GST_RATES = [0, 5, 12, 18, 28] as const;
 
 export type Buyer = {
+  credit_days: number | null;
   id: string;
   name: string;
   contact_name: string | null;
