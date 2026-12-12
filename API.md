@@ -1,0 +1,166 @@
+# Bakaya API
+
+All routes live under `/api`. Responses are JSON with `Cache-Control: no-store`. Errors look like `{ "error": "message" }`; validation errors add `issues: [{ path, message }]`.
+
+## Rules for the frontend
+
+- **Auth.** Sign in with `POST /api/session`. The server sets an httpOnly cookie `bk_session`. Every route marked 🔒 resolves the business from that cookie. Never send a business id in a request body.
+- **Same origin.** `POST`, `PATCH` and `DELETE` from another origin get `403`. Call the API with relative URLs from the same app.
+- **Rate limits.** Per IP, per minute. Over the limit you get `429`.
+- **Audio.** Send audio as `multipart/form-data` with the field `audio` (WebM from `MediaRecorder` works). Keep clips under 30 seconds and 6 MB. Audio comes back as `{ audioBase64, mime, provider }`. Play it with `new Audio(\`data:${mime};base64,${audioBase64}\`)`. `audio` can be `null` when TTS is not configured; show the text instead.
+- **Dates** are `YYYY-MM-DD` strings. Money is rupees as numbers. Format with `toLocaleString("en-IN")`.
+- **Demo clock.** Each business has `clock_offset_days`. `today` in responses is the shifted date. Show it on screen as simulated time.
+- **Slow calls.** Drafting a demand letter uses Claude Opus and can take 20–60 s. Calls that run the ladder (`?tick=1`, `/clock`, `/tick`) can take several seconds. Show progress.
+
+## Session and config
+
+| Method | Path | Auth | Body | Returns |
+|---|---|---|---|---|
+| GET | `/api/session` | public | – | `{ business \| null, demo_accounts: [{ id, name, owner_name, city, language }] }` |
+| POST | `/api/session` | public | `{ business_id: "biz_utkal" \| "biz_kalinga" }` | `{ ok }`, sets cookie |
+| DELETE | `/api/session` | public | – | `{ ok }`, clears cookie |
+| GET | `/api/config` | public | – | `{ providers: { claude, llm_gateway, sarvam, gnani }, models, languages, ladder, legal: { bank_rate_pct, statutory_rate_pct, … }, simulated: string[] }` |
+| GET | `/api/health` | public | – | `{ ok, db, time }` |
+| POST | `/api/demo/reset` | 🔒 | `{}` | Restores the seeded demo data |
+
+## Dashboard and clock
+
+**GET `/api/dashboard`** 🔒. Add `?tick=1` to run due ladder steps first.
+
+```jsonc
+{
+  "business": { "id", "name", "owner_name", "udyam_no", "category", "nic_code", "gstin", "upi_id", "language", "clock_offset_days", … },
+  "today": "2026-12-12",
+  "clock_offset_days": 0,
+  "eligibility": { "eligible": true, "checks": [{ "id", "label", "pass", "detail" }], "flags": [string] },
+  "kpis": {
+    "outstanding", "overdue", "overdue_count", "interest_accrued",
+    "recovered", "recovered_count",
+    "ai_cost_usd", "ai_cost_inr", "ai_calls", "cost_per_recovery_inr",
+    "actions_waiting"
+  },
+  "buyers": [{ "buyer_id", "buyer_name", "outstanding", "max_days_overdue", "invoices" }],
+  "invoices": [InvoiceRow],
+  "audit": [{ "id", "invoice_id", "actor", "action", "detail", "created_at" }]
+}
+```
+
+`InvoiceRow` = the invoice fields plus `buyer_name`, `buyer_language`, `pay_url`, `days_overdue`, `days_to_due`, `interest_accrued`, `total_due_now`, `ai_cost_usd`, `next_stage`, `next_date`, `open_action` (`"voice_call"`, `"demand_letter"` or `"odr_packet"` when the owner has something to do).
+
+Invoice `status`: `unpaid` · `promised` · `paid` · `disputed` · `stopped`.
+
+**POST `/api/clock`** 🔒 `{ advance_days: 7 }` or `{ reset: true }` → `{ today, clock_offset_days, ran: { [invoiceId]: [stage] } }`. Moves the demo clock and runs every step that came due.
+
+## Voice note to invoice
+
+1. **POST `/api/intake/transcribe`** 🔒 multipart: `audio` (required), `language` (optional `od-IN` `hi-IN` `bn-IN` `en-IN`; omit to auto-detect), `provider` (optional `sarvam` default, or `gnani`).
+   → `{ transcript, language, confidence, provider }`
+2. **POST `/api/intake/extract`** 🔒 `{ transcript, language? }`
+   → `{ extracted, draft, issues: string[], clarifying_question: string | null }`
+   `draft` = `{ buyer_id | null, new_buyer: { name, contact_name, language } | null, items: [{ description, qty, unit, rate, amount }], gst_rate, subtotal, gst_amount, total, acceptance_date, agreed_due_date, due_date, due_rule, doc_type }`.
+   Show `issues` and `clarifying_question` to the owner. Nothing is saved yet.
+3. **POST `/api/invoices`** 🔒 create from the reviewed draft:
+   ```json
+   {
+     "buyer_id": "buy_…",            // or "new_buyer": { "name", "contact_name", "phone", "gstin", "address", "language" }
+     "items": [{ "description": "Sambalpuri sarees", "qty": 10, "unit": "pcs", "rate": 1850 }],
+     "gst_rate": 5,                  // 0 | 5 | 12 | 18 | 28
+     "acceptance_date": "2026-12-12",
+     "agreed_due_date": "2027-01-10", // or null → 15 days
+     "source": "voice",               // or "manual"
+     "transcript": "…", "language": "od-IN"
+   }
+   ```
+   → `201` with the full invoice detail (below). The server computes totals, the statutory due date and the ladder, and sends the first message.
+
+Also: **GET `/api/buyers`** 🔒 → `{ buyers }`; **POST `/api/buyers`** 🔒 `{ name, contact_name?, phone?, email?, address?, gstin?, language? }`.
+
+## Invoice detail
+
+**GET `/api/invoices`** 🔒 → `{ invoices: [InvoiceRow] }`
+
+**GET `/api/invoices/:id`** 🔒 → 
+
+```jsonc
+{
+  "invoice": { …invoice, "pay_url", "days_overdue", "days_to_due", "interest_accrued", "total_due_now" },
+  "buyer": { "id", "name", "contact_name", "phone", "language", "gstin", "address" },
+  "today": "2026-12-12",
+  "due_rule": "Agreed in writing, within 45 days of acceptance (s.15).",
+  "interest": { "principal", "dueDate", "asOf", "daysOverdue", "bankRatePct", "annualRatePct", "monthlyRatePct", "monthlyRests", "extraDays", "interest", "totalDue", "formula", "workings", "note" },
+  "eligibility": { … },
+  "ladder": [{ "stage", "seq", "trigger_date", "status", "label", "kind", "payload", "done_at" }],
+  "messages": [{ "direction": "out" | "in", "channel": "whatsapp", "stage", "language", "body", "body_en", "created_at" }],
+  "calls": [{ "id", "language", "turns": [{ "role": "agent" | "buyer", "text", "english", "intent", "at" }], "status", "outcome", "promise_date" }],
+  "letter": { "id", "body", "status": "draft" | "approved", "approved_at" } | null,
+  "cost": { "total_usd", "total_inr", "receipts", "events": [{ "feature", "provider", "model", "input_tokens", "output_tokens", "audio_seconds", "chars", "cost_usd", "via_gateway", "receipt", "created_at" }] },
+  "audit": [ … ]
+}
+```
+
+Ladder `stage` values in order: `invoice_sent`, `pre_due_reminder`, `due_day_reminder`, `firm_reminder`, `voice_call`, `demand_letter`, `odr_packet`.
+Ladder `status`: `pending` · `done` · `ready` (waiting for the owner) · `awaiting_approval` (letter drafted) · `approved` · `skipped`.
+
+**POST `/api/invoices/:id/tick`** 🔒 → `{ ran: [stage], …detail }`. Runs this invoice's due steps.
+
+**POST `/api/invoices/:id/reply`** 🔒 `{ text }`. Simulates the buyer replying on WhatsApp. `STOP` halts the ladder; a date becomes a promise to pay; a dispute marks the invoice disputed.
+→ `{ intent, classification, invoice }`
+
+**POST `/api/invoices/:id/paid`** 🔒 `{ amount? }`. Owner records a payment made outside the link. → detail
+
+## AI voice call (browser)
+
+The tester plays the buyer.
+
+1. **POST `/api/invoices/:id/call`** 🔒 `{ provider?: "sarvam" | "gnani" }`
+   → `201 { call_id, language, agent_text, audio }`. Play `audio`, then record the buyer.
+2. **POST `/api/invoices/:id/call/:callId/turn`** 🔒 multipart: `audio` (buyer speech) **or** `text` (typed fallback), `provider?`
+   → `{ heard, heard_language, intent, promise_date, promise_amount, dispute_reason, reply, reply_english, end_call, call_status: "live" | "ended", audio }`
+   Loop until `call_status` is `ended`. Show `promise_date` the moment it appears.
+3. **POST `/api/invoices/:id/call/:callId/end`** 🔒 `{}` → `{ call }`. Hang up. Marks the ladder step done.
+
+`intent`: `promise_to_pay` · `already_paid` · `dispute` · `needs_time` · `request_human` · `refuse` · `stop` · `unclear` · `other`.
+
+## Demand letter (owner approval gate)
+
+- **GET `/api/invoices/:id/letter`** 🔒 → `{ letter | null }`
+- **POST `/api/invoices/:id/letter`** 🔒 `{}` → `201 { letter: { id, body, status: "draft", source: "claude" | "template" }, interest }`. Only when overdue. Slow (Opus).
+- **PATCH `/api/invoices/:id/letter`** 🔒 `{ letter_id, body }` → `{ letter }`. Owner edits the draft.
+- **POST `/api/invoices/:id/letter/approve`** 🔒 `{ letter_id }` → `{ letter }`. Nothing with legal weight is final without this call.
+
+Render the letter as plain text in a serif, print-ready layout (`white-space: pre-wrap`).
+
+## ODR filing packet
+
+**GET `/api/invoices/:id/packet`** 🔒 →
+
+```jsonc
+{
+  "title", "generated_on", "portal": "https://odr.msme.gov.in", "recommended_route",
+  "claimant": { "name", "proprietor", "udyam_no", "category", "nic_code", "gstin", "address", "phone", "email" },
+  "respondent": { … },
+  "statement_of_claim": [string],          // numbered paragraphs
+  "invoice_table": [{ "number", "date", "acceptance_date", "due_date", "items", "subtotal", "gst_rate", "gst_amount", "total" }],
+  "interest_computation": { …same as interest },
+  "eligibility": { … },
+  "documents_to_attach": [string],
+  "annexures": { "messages", "calls", "demand_letter", "audit_log" },
+  "readiness": [{ "id", "label", "ok" }],
+  "disclaimer"
+}
+```
+
+Render as a printable page and use `window.print()` for the PDF.
+
+## Buyer payment page (public)
+
+- **GET `/api/pay/:token`** → `{ invoice: { number, total, subtotal, gst_rate, gst_amount, items, invoice_date, due_date, status, paid_at, supplier, supplier_city, supplier_gstin, upi_id, buyer }, upi_uri, qr_url, mode: "test" }`
+- **GET `/api/pay/:token/qr`** → PNG of the UPI QR. Use it as `<img src>`.
+- **POST `/api/pay/:token`** → `{ ok, reference, mode: "test" }`. Test-mode "Pay now". It goes through the signed webhook path and marks the invoice paid.
+
+`pay_url` on every invoice points to `/pay/:token`; the frontend should own that page.
+
+## Other
+
+- **POST `/api/tts`** 🔒 `{ text, language, provider?, invoice_id? }` → `{ audioBase64, mime, provider }`. Use it for a "play this reminder" button.
+- **POST `/api/webhooks/payment`**: header `X-Bakaya-Signature: hex(HMAC-SHA256(raw body, PAYMENT_WEBHOOK_SECRET))`, body `{ event: "payment_link.paid", pay_token, amount, mode: "test", reference }`. Server to server only.
