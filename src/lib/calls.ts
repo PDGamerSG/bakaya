@@ -6,7 +6,7 @@ import { daysBetween, statutoryInterest, checkEligibility, invoiceInterest } fro
 import { buyerCost } from "./insights";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, setStepStatus, type Business } from "./repo";
 import { callOpening, normLang } from "./templates";
-import { id, inr } from "./util";
+import { id, inr, payLink } from "./util";
 import { speechToText, textToSpeech, type VoiceProvider } from "./voice";
 
 export type Turn = { role: "agent" | "buyer"; text: string; english?: string | null; intent?: string; at: string };
@@ -130,4 +130,77 @@ async function assertCallAllowed(biz: Business, invoiceId: string) {
   }
   const n = await one<{ n: number }>(`SELECT count(*)::int AS n FROM calls WHERE business_id = $1 AND invoice_id = $2 AND created_at > now() - interval '1 day'`, [biz.id, invoiceId]);
   if (Number(n?.n ?? 0) >= CALL_POLICY.max_attempts_per_day) throw new HttpError(429, `At most ${CALL_POLICY.max_attempts_per_day} calls per invoice per day`);
+}
+
+const PAY_LINK_LINE: Record<string, (v: { buyer: string; amount: string }) => string> = {
+  "en-IN": (v) => `I have sent the payment link for ${v.amount} to your WhatsApp. You can pay now while we are on the call, and I will confirm as soon as it arrives.`,
+  "hi-IN": (v) => `मैंने ${v.amount} का payment link आपके WhatsApp पर भेज दिया है। आप call पर रहते हुए अभी भुगतान कर सकते हैं, पैसा आते ही मैं पुष्टि कर दूँगी।`,
+  "od-IN": (v) => `ମୁଁ ${v.amount} ର payment link ଆପଣଙ୍କ WhatsApp କୁ ପଠାଇଛି। call ରେ ଥାଇ ଏବେ ଦେୟ କରିପାରିବେ, ଟଙ୍କା ଆସିବା ମାତ୍ରେ ମୁଁ ନିଶ୍ଚିତ କରିବି।`,
+  "bn-IN": (v) => `আমি ${v.amount}-এর payment link আপনার WhatsApp-এ পাঠিয়েছি। call-এ থাকতেই এখন পেমেন্ট করতে পারেন, টাকা এলেই আমি নিশ্চিত করব।`,
+};
+
+const PAID_LINE: Record<string, (v: { buyer: string; amount: string; supplier: string }) => string> = {
+  "en-IN": (v) => `Thank you, ${v.buyer}. ${v.amount} has just been received by ${v.supplier}. The invoice is now settled and the reminders have stopped.`,
+  "hi-IN": (v) => `धन्यवाद ${v.buyer} जी। ${v.supplier} को ${v.amount} अभी मिल गए हैं। Invoice का भुगतान पूरा हो गया है और reminders बंद हो गए हैं।`,
+  "od-IN": (v) => `ଧନ୍ୟବାଦ ${v.buyer}। ${v.supplier} ଙ୍କୁ ${v.amount} ଏବେ ମିଳିଗଲା। Invoice ର ଦେୟ ସମ୍ପୂର୍ଣ୍ଣ ହେଲା, reminder ବନ୍ଦ ହୋଇଗଲା।`,
+  "bn-IN": (v) => `ধন্যবাদ ${v.buyer}। ${v.supplier} এইমাত্র ${v.amount} পেয়েছেন। Invoice-এর পেমেন্ট সম্পূর্ণ, reminder বন্ধ হয়ে গেছে।`,
+};
+
+const EN_PAY_LINK = (amount: string) => PAY_LINK_LINE["en-IN"]({ buyer: "", amount });
+
+/**
+ * Pay during the call: the agent sends the pay link while the buyer is still
+ * on the line, then confirms the moment the signed payment event lands.
+ * The amount is the balance from the ledger, never a model's number.
+ */
+export async function sendPayLinkDuringCall(biz: Business, invoiceId: string, callId: string, provider: VoiceProvider) {
+  const call = await getCall(biz, invoiceId, callId);
+  if (call.status !== "live") throw new HttpError(409, "Call has ended");
+  const inv = (await getInvoice(biz.id, invoiceId))!;
+  if (inv.status === "paid") throw new HttpError(409, "Invoice is already paid");
+  const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
+  const balance = Math.round((inv.total - (inv.payments ?? []).reduce((s, p) => s + p.amount, 0)) * 100) / 100;
+  const lang = normLang(call.language);
+  const amount = `₹${inr(balance)}`;
+  const text = (PAY_LINK_LINE[lang] ?? PAY_LINK_LINE["en-IN"])({ buyer: buyer.contact_name || buyer.name, amount });
+  const link = payLink(inv.pay_token);
+  const msgId = id("msg");
+  await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp','call_pay_link',$4,$5,$6)`, [
+    msgId,
+    biz.id,
+    inv.id,
+    buyer.language,
+    `${biz.name}: ${amount} · ${inv.number} · ${link}`,
+    `${biz.name}: ${amount} for invoice ${inv.number}. Pay here: ${link}`,
+  ]);
+  const turns: Turn[] = [...call.turns, { role: "agent", text, english: lang === "en-IN" ? null : EN_PAY_LINK(amount), intent: "pay_link_sent", at: new Date().toISOString() }];
+  await q(`UPDATE calls SET turns = $2 WHERE id = $1`, [callId, JSON.stringify(turns)]);
+  await audit(biz.id, inv.id, "agent", "call.pay_link_sent", { call_id: callId, amount: balance });
+  const audio = await textToSpeech({ feature: "call.tts", businessId: biz.id, invoiceId: inv.id }, text, lang, { provider });
+  return { agent_text: text, agent_english: lang === "en-IN" ? null : EN_PAY_LINK(amount), pay_url: link, amount: balance, audio };
+}
+
+/**
+ * Polled by the call screen. When the invoice turns paid while the call is
+ * live, the agent thanks the buyer once, in their language, and records the
+ * outcome as paid on the call.
+ */
+export async function callStatus(biz: Business, invoiceId: string, callId: string, provider: VoiceProvider) {
+  const call = await getCall(biz, invoiceId, callId);
+  const inv = (await getInvoice(biz.id, invoiceId))!;
+  const acked = call.turns.some((t) => t.intent === "paid_on_call");
+  if (call.status !== "live" || inv.status !== "paid" || acked) {
+    return { call_status: call.status, invoice_status: inv.status, paid_on_call: acked, ack: null };
+  }
+  const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
+  const lang = normLang(call.language);
+  const amount = `₹${inr(Number(inv.paid_amount ?? inv.total))}`;
+  const v = { buyer: buyer.contact_name || buyer.name, amount, supplier: biz.name };
+  const text = (PAID_LINE[lang] ?? PAID_LINE["en-IN"])(v);
+  const english = lang === "en-IN" ? null : PAID_LINE["en-IN"](v);
+  const turns: Turn[] = [...call.turns, { role: "agent", text, english, intent: "paid_on_call", at: new Date().toISOString() }];
+  await q(`UPDATE calls SET turns = $2, outcome = 'paid_on_call' WHERE id = $1`, [callId, JSON.stringify(turns)]);
+  await audit(biz.id, inv.id, "agent", "call.paid_during_call", { call_id: callId, amount: inv.paid_amount });
+  const audio = await textToSpeech({ feature: "call.tts", businessId: biz.id, invoiceId: inv.id }, text, lang, { provider });
+  return { call_status: call.status, invoice_status: inv.status, paid_on_call: true, ack: { agent_text: text, agent_english: english, audio } };
 }

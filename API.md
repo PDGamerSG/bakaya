@@ -136,6 +136,12 @@ The tester plays the buyer.
 
 `intent`: `promise_to_pay` · `already_paid` · `dispute` · `needs_time` · `request_human` · `refuse` · `stop` · `unclear` · `other`.
 
+## Pay during the call
+
+- **POST `/api/invoices/:id/call/:callId/pay-link`** 🔒 (`?provider=gnani` optional) → `{ agent_text, agent_english, pay_url, amount, audio }`. The agent tells the buyer the link is on their WhatsApp; the link message is stored with `stage: "call_pay_link"`. The amount is the ledger balance.
+- **GET `/api/invoices/:id/call/:callId/status`** 🔒 → `{ call_status, invoice_status, paid_on_call, ack }`. Poll every 3 s during a live call. When the invoice turns paid mid-call, `ack` carries the agent's thank-you (text, English, audio) **once**; the call outcome becomes `paid_on_call` and the audit log records `call.paid_during_call`.
+- In the call UI: a "Send pay link now" button, a link to play the buyer on the pay page, and a Paid stamp when the confirmation lands.
+
 ## Demand letter (owner approval gate)
 
 - **GET `/api/invoices/:id/letter`** 🔒 → `{ letter | null }`
