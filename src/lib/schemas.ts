@@ -76,7 +76,7 @@ export const TtsBody = z.object({
   invoice_id: z.string().nullish(),
 });
 
-export const PayBody = z.object({ amount: z.number().positive().optional(), accept_offer: z.boolean().optional() });
+export const PayBody = z.object({ amount: z.number().positive().optional(), accept_offer: z.boolean().optional(), take_discount: z.boolean().optional() });
 
 export const OptInBody = z.object({ consent: z.boolean() });
 
@@ -118,6 +118,8 @@ export const NegotiationBody = z.object({
   max_instalments: z.number().int().min(1).max(6),
   latest_days: z.number().int().min(7).max(180),
   min_today_pct: z.number().int().min(0).max(100),
+  early_discount_pct: z.number().min(0).max(3).default(0),
+  early_days: z.number().int().min(1).max(30).default(10),
 });
 
 const optDate = isoDate.nullish();

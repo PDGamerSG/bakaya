@@ -6,8 +6,8 @@
  */
 import type { Lang } from "./templates";
 
-export type Limits = { max_instalments: number; latest_days: number; min_today_pct: number };
-export const DEFAULT_LIMITS: Limits = { max_instalments: 3, latest_days: 60, min_today_pct: 25 };
+export type Limits = { max_instalments: number; latest_days: number; min_today_pct: number; early_discount_pct: number; early_days: number };
+export const DEFAULT_LIMITS: Limits = { max_instalments: 3, latest_days: 60, min_today_pct: 25, early_discount_pct: 0, early_days: 10 };
 
 export type Ask = { parts?: number | null; first_amount?: number | null; by_date?: string | null };
 export type Proposal = { instalments: { amount: number; date: string }[]; clamped: string[] };
@@ -97,5 +97,41 @@ export function validLimits(l: Partial<Limits>): Limits {
     max_instalments: c(l.max_instalments, 1, 6, DEFAULT_LIMITS.max_instalments),
     latest_days: c(l.latest_days, 7, 180, DEFAULT_LIMITS.latest_days),
     min_today_pct: c(l.min_today_pct, 0, 100, DEFAULT_LIMITS.min_today_pct),
+    // Whole and half percents only; capped at 3% so a typo cannot give the invoice away.
+    early_discount_pct: typeof l.early_discount_pct === "number" && Number.isFinite(l.early_discount_pct) ? Math.min(3, Math.max(0, Math.round(l.early_discount_pct * 2) / 2)) : DEFAULT_LIMITS.early_discount_pct,
+    early_days: c(l.early_days, 1, 30, DEFAULT_LIMITS.early_days),
   };
+}
+
+/* ---------------------------------------------------------------- Early-payment discount */
+
+export type EarlyDiscount = { pct: number; days_before_due: number };
+
+/**
+ * Optional discount for paying early. Returns the offer while it is open and
+ * what it costs the supplier as an annual rate, to compare with the 18.75%
+ * statutory interest and invoice-discounting rates. Null when off, closed, or
+ * the invoice is part paid.
+ */
+export function earlyDiscountOffer(inv: { total: number; due_date: string; status: string; paid_so_far: number }, today: string, d: EarlyDiscount | null) {
+  if (!d || !(d.pct > 0) || inv.status === "paid" || inv.paid_so_far > 0) return null;
+  const payBy = addDays(inv.due_date, -d.days_before_due);
+  if (today > payBy) return null;
+  const amountOff = Math.round((inv.total * d.pct) / 100);
+  const annual = Math.round((d.pct / (100 - d.pct)) * (365 / Math.max(1, d.days_before_due)) * 10000) / 100;
+  return { pct: d.pct, pay_by: payBy, amount_off: amountOff, pay_amount: Math.round((inv.total - amountOff) * 100) / 100, annualised_cost_pct: annual };
+}
+
+export function earlyDiscountLine(lang: Lang, o: { pct: number; pay_by: string; amount_off: number }): string {
+  const off = `₹${o.amount_off.toLocaleString("en-IN")}`;
+  switch (lang) {
+    case "hi-IN":
+      return `${o.pay_by} तक भुगतान करें तो ${o.pct}% (${off}) की छूट।`;
+    case "od-IN":
+      return `${o.pay_by} ସୁଦ୍ଧା ଦେୟ କଲେ ${o.pct}% (${off}) ଛାଡ଼।`;
+    case "bn-IN":
+      return `${o.pay_by}-এর মধ্যে পেমেন্ট করলে ${o.pct}% (${off}) ছাড়।`;
+    default:
+      return `Pay by ${o.pay_by} and take ${o.pct}% (${off}) off.`;
+  }
 }

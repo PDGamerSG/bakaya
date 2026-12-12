@@ -5,7 +5,7 @@ import { ExternalLink, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Stamp } from "@/components/brand/stamp";
 import { api, fmtDate, inr } from "@/lib/client";
-import { DisputeBox, InvoiceCopy, OfferBanner, type PayDispute, type PayOffer } from "./pay-extras";
+import { DisputeBox, EarlyBanner, InvoiceCopy, OfferBanner, type PayDispute, type PayEarly, type PayOffer } from "./pay-extras";
 
 type PayInvoice = {
   number: string;
@@ -28,6 +28,7 @@ type PayInvoice = {
   part_payments: number;
   offer?: PayOffer;
   dispute?: PayDispute;
+  early_discount?: PayEarly;
 };
 
 type PayData = { invoice: PayInvoice; upi_uri: string | null; qr_url: string; gateway_url: string | null; mode: string };
@@ -111,6 +112,7 @@ export function PayView({ token }: { token: string }) {
       {!settled && !(result && !result.already_paid) && inv.dispute?.status !== "open" && (
         <OfferBanner token={token} offer={inv.offer ?? null} onPaid={setResult} />
       )}
+      {!settled && !(result && !result.already_paid) && <EarlyBanner token={token} early={inv.early_discount ?? null} onPaid={setResult} />}
 
       <BillCard inv={inv} />
       <InvoiceCopy token={token} />

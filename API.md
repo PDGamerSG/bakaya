@@ -147,6 +147,7 @@ The tester plays the buyer.
 - When a buyer's reply or call turn is classified `needs_time` or `partial_payment`, code builds an instalment plan **inside these limits** (the model only reads what the buyer asked: amount now, finish date). The agent's reply offers it in the buyer's language. `invoice.proposal` = `{ instalments: [{ amount, date }], clamped: [string], made_on, channel }`; `clamped` lists every place the buyer's ask was pulled back to the limits.
 - A short yes ("yes", "ok", "हाँ", "ठीक है", "ହଁ", "হ্যাঁ", …) on the next reply or call turn turns the proposal into the instalment plan (`intent: "plan_agreed"`), with no model involved. Audit: `negotiation.proposed`, `negotiation.accepted`, `plan.agreed` (actor buyer).
 - UI: a "What the agent may offer" card on the dashboard; the invoice Payments panel shows a pending proposal.
+- **Early-payment discount** (same settings: `early_discount_pct` 0–3 in steps of 0.5, `early_days` 1–30; off by default). While open, the invoice and the pre-due reminder add one code-written line ("Pay by DATE and take X% off"), and the pay page's `invoice.early_discount` is `{ pct, pay_by, amount_off, pay_amount }`. **POST `/api/pay/:token`** `{ take_discount: true }` records the discount as a credit (`method: "early_discount"`, not counted as recovered) and pays the rest through the signed path. The settings card shows the discount's annual cost next to the 18.75% statutory rate.
 
 ## Pay during the call
 

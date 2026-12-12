@@ -380,7 +380,7 @@ export function ImportLedger({ onDone }: { onDone: () => void }) {
 
 /* ---------------------------------------------------------------- Negotiation limits */
 
-type Limits = { max_instalments: number; latest_days: number; min_today_pct: number };
+type Limits = { max_instalments: number; latest_days: number; min_today_pct: number; early_discount_pct: number; early_days: number };
 
 /** What the agent may offer on its own when a buyer needs time. Code enforces these; the model never sets numbers. */
 export function NegotiationLimits() {
@@ -405,7 +405,7 @@ export function NegotiationLimits() {
     <label className="flex flex-col gap-1 text-[13px] text-ink-soft">
       {label}
       <span className="flex items-center gap-1.5">
-        <input type="number" min={min} max={max} value={l[k]} onChange={(e) => setL({ ...l, [k]: Number(e.target.value) })} className="h-9 w-20 rounded-md border border-ink/15 bg-paper px-2 text-[14px] text-ink" />
+        <input type="number" min={min} max={max} step={k === "early_discount_pct" ? 0.5 : 1} value={l[k]} onChange={(e) => setL({ ...l, [k]: Number(e.target.value) })} className="h-9 w-20 rounded-md border border-ink/15 bg-paper px-2 text-[14px] text-ink" />
         <span>{suffix}</span>
       </span>
     </label>
@@ -416,10 +416,18 @@ export function NegotiationLimits() {
         What the agent may offer
       </h2>
       <p className="mt-1 text-[14px] text-ink-soft">When a buyer needs time, the agent proposes a plan inside these limits and the buyer&apos;s yes makes it binding. Anything beyond them waits for you.</p>
+      {l.early_discount_pct > 0 && (
+        <p className="mt-2 text-[13px] text-ink-soft">
+          A {l.early_discount_pct}% discount for paying {l.early_days} days early costs you about{" "}
+          <span className="font-medium text-ink">{Math.round((l.early_discount_pct / (100 - l.early_discount_pct)) * (365 / l.early_days) * 1000) / 10}% a year</span>, against 18.75% statutory interest for paying late.
+        </p>
+      )}
       <div className="mt-4 flex flex-wrap items-end gap-5">
         {field("max_instalments", "Most parts", 1, 6, "parts")}
         {field("latest_days", "Finish within", 7, 180, "days")}
         {field("min_today_pct", "At least today", 0, 100, "%")}
+        {field("early_discount_pct", "Early-pay discount", 0, 3, "%")}
+        {field("early_days", "if paid this early", 1, 30, "days before due")}
         <button type="button" onClick={save} disabled={saving} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-ink px-3.5 text-[13px] font-medium text-paper disabled:opacity-60">
           {saving && <Loader2 className="size-3.5 animate-spin" />} Save limits
         </button>
