@@ -1,7 +1,8 @@
 import "server-only";
 import { callTurn } from "./agent";
 import { one, q } from "./db";
-import { daysBetween, statutoryInterest } from "./legal";
+import { daysBetween, statutoryInterest, checkEligibility } from "./legal";
+import { buyerCost } from "./insights";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, setStepStatus, type Business } from "./repo";
 import { callOpening, normLang } from "./templates";
 import { id, inr } from "./util";
@@ -17,6 +18,7 @@ export async function startCall(biz: Business, invoiceId: string, provider: Voic
   if (inv.status === "paid") throw new HttpError(409, "Invoice is already paid");
   if (inv.status === "stopped") throw new HttpError(409, "Buyer asked to stop contact");
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
+  await assertCallAllowed(biz, inv.id);
   const lang = normLang(buyer.language);
   const opening = callOpening(lang, { buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, amount: inr(inv.total), due: inv.due_date });
   const callId = id("call");
@@ -65,6 +67,9 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
     interest: statutoryInterest(inv.total, inv.due_date, today).interest,
     history,
     utterance,
+    leverage: buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible)
+      .items.filter((i) => i.status === "now" && i.id !== "s16_interest")
+      .map((i) => i.label),
   });
 
   const now = new Date().toISOString();
@@ -101,4 +106,28 @@ export async function finishCall(biz: Business, invoiceId: string, callId: strin
   await setStepStatus(biz.id, invoiceId, "voice_call", "done", { call_id: callId, outcome: call.outcome, promise_date: call.promise_date });
   await audit(biz.id, invoiceId, "agent", "call.ended", { call_id: callId, outcome: call.outcome, promise_date: call.promise_date, turns: call.turns.length });
   return getCall(biz, invoiceId, callId);
+}
+
+/**
+ * Call-safety rules. Best practice borrowed from RBI's recovery-agent code
+ * (not binding on a supplier chasing its own invoice): calls only between
+ * 08:00 and 19:00 IST, at most CALLS_PER_DAY attempts per invoice per day,
+ * and never after the buyer said STOP. Hours are enforced only when
+ * CALL_HOURS_ENFORCED=true, so the demo works at night.
+ */
+export const CALL_POLICY = {
+  hours_ist: "08:00-19:00",
+  hours_enforced: process.env.CALL_HOURS_ENFORCED === "true",
+  max_attempts_per_day: Number(process.env.CALLS_PER_DAY ?? 3),
+  discloses_automation: true,
+  honours_stop: true,
+};
+
+async function assertCallAllowed(biz: Business, invoiceId: string) {
+  if (CALL_POLICY.hours_enforced) {
+    const hour = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date()));
+    if (hour < 8 || hour >= 19) throw new HttpError(409, "Calls are allowed only between 08:00 and 19:00 IST");
+  }
+  const n = await one<{ n: number }>(`SELECT count(*)::int AS n FROM calls WHERE business_id = $1 AND invoice_id = $2 AND created_at > now() - interval '1 day'`, [biz.id, invoiceId]);
+  if (Number(n?.n ?? 0) >= CALL_POLICY.max_attempts_per_day) throw new HttpError(429, `At most ${CALL_POLICY.max_attempts_per_day} calls per invoice per day`);
 }

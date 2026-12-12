@@ -2,6 +2,7 @@ import "server-only";
 import { draftReminder } from "./agent";
 import { one, q } from "./db";
 import { addDays, checkEligibility, daysBetween, statutoryDueDate, statutoryInterest } from "./legal";
+import { buyerCost, buyerDeadlines, cashForecast, scoreBuyer, settlementBand, type BuyerScore } from "./insights";
 import { ladderFor, LADDER, STAGE_LABEL, type Stage } from "./ladder";
 import { normLang, type Lang } from "./templates";
 import { id, payLink, todayIso, token } from "./util";
@@ -149,6 +150,10 @@ export async function invoiceDetail(biz: Business, invoiceId: string) {
     due_rule: due.rule,
     interest: statutoryInterest(inv.total, inv.due_date, interestAsOf),
     eligibility: checkEligibility(biz),
+    buyer_cost: buyerCost(inv, buyer?.name ?? "", today, checkEligibility(biz).eligible),
+    buyer_deadlines: buyerDeadlines(inv, buyer?.name ?? "", today),
+    buyer_score: (await buyerScores(biz))[inv.buyer_id] ?? null,
+    settlement: inv.status === "paid" ? null : settlementBand(inv, today),
     ladder: steps.map((s) => ({ ...s, label: STAGE_LABEL[s.stage], kind: LADDER.find((l) => l.stage === s.stage)?.kind })),
     messages,
     calls,
@@ -217,6 +222,14 @@ export async function tickInvoice(biz: Business, invoiceId: string) {
   const today = businessToday(biz);
   const ran: string[] = [];
   if (inv.status === "paid" || inv.status === "stopped") return { ran };
+  // A promise date that has passed without payment is a broken promise: log it,
+  // count it against the buyer's score, and resume the ladder.
+  if (inv.status === "promised" && inv.promise_date && today > inv.promise_date) {
+    await q(`UPDATE invoices SET status = 'unpaid' WHERE id = $1 AND business_id = $2`, [inv.id, biz.id]);
+    await audit(biz.id, inv.id, "agent", "promise.broken", { promised: inv.promise_date, buyer_id: inv.buyer_id });
+    inv.status = "unpaid";
+    ran.push("promise_broken");
+  }
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
   const steps = await q<Step>(`SELECT * FROM ladder_steps WHERE invoice_id = $1 AND business_id = $2 AND status = 'pending' AND trigger_date <= $3 ORDER BY seq`, [inv.id, biz.id, today]);
   for (const step of steps) {
@@ -226,9 +239,11 @@ export async function tickInvoice(biz: Business, invoiceId: string) {
     if (kind === "message") {
       const prev = await q<{ body: string }>(`SELECT body FROM messages WHERE invoice_id = $1 AND direction = 'out' ORDER BY created_at`, [inv.id]);
       const interest = step.stage === "firm_reminder" ? statutoryInterest(inv.total, inv.due_date, today) : null;
+      const cost = step.stage === "firm_reminder" ? buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible) : null;
+      const leverage = cost?.applies ? `Note: ${cost.headline} (MSMED Act s.16/s.23, Income-tax s.43B(h)${cost.items.some((i) => i.id === "msme_form_1" && i.status !== "not_applicable") ? ", MSME Form I" : ""}).` : null;
       const draft = await draftReminder(
         { businessId: biz.id, invoiceId: inv.id },
-        { stage: step.stage, lang: normLang(buyer.language) as Lang, buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, total: inv.total, dueDate: inv.due_date, link: payLink(inv.pay_token), interest, previous: prev.map((p) => p.body) },
+        { stage: step.stage, lang: normLang(buyer.language) as Lang, buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, total: inv.total, dueDate: inv.due_date, link: payLink(inv.pay_token), interest, previous: prev.map((p) => p.body), leverage },
       );
       await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7)`, [id("msg"), biz.id, inv.id, step.stage, buyer.language, draft.body, draft.english]);
       await q(`UPDATE ladder_steps SET status = 'done', done_at = now(), payload = $2 WHERE id = $1`, [step.id, JSON.stringify({ source: draft.source, simulated_channel: "whatsapp" })]);
@@ -288,6 +303,7 @@ export async function dashboard(biz: Business) {
     byBuyer.set(i.buyer_id, cur);
   }
   const recent = await q(`SELECT * FROM audit_log WHERE business_id = $1 ORDER BY id DESC LIMIT 30`, [biz.id]);
+  const scores = await buyerScores(biz);
   return {
     business: biz,
     today,
@@ -306,7 +322,12 @@ export async function dashboard(biz: Business) {
       cost_per_recovery_inr: paid.length ? (paidCost * usdInr()) / paid.length : null,
       actions_waiting: open.filter((i) => i.open_action).length,
     },
-    buyers: [...byBuyer.values()].sort((a, b) => b.outstanding - a.outstanding),
+    buyers: [...byBuyer.values()].map((b) => ({ ...b, score: scores[b.buyer_id] ?? null })).sort((a, b) => b.outstanding - a.outstanding),
+    buyer_scores: scores,
+    cash_forecast: cashForecast(
+      invoices.map((i) => ({ total: i.total, due_date: i.due_date, promise_date: i.promise_date, status: i.status, buyer_score: scores[i.buyer_id]?.score ?? 60 })),
+      today,
+    ),
     invoices,
     audit: recent,
   };
@@ -321,4 +342,18 @@ export class HttpError extends Error {
   ) {
     super(message);
   }
+}
+
+/** Payment-behaviour score per buyer, from this supplier's history only. */
+export async function buyerScores(biz: Business): Promise<Record<string, BuyerScore>> {
+  const today = businessToday(biz);
+  const invs = await q<Invoice>(`SELECT * FROM invoices WHERE business_id = $1`, [biz.id]);
+  const broken = await q<{ buyer_id: string; n: number }>(
+    `SELECT detail->>'buyer_id' AS buyer_id, count(*)::int AS n FROM audit_log WHERE business_id = $1 AND action = 'promise.broken' GROUP BY 1`,
+    [biz.id],
+  );
+  const brokenBy = Object.fromEntries(broken.map((b) => [b.buyer_id, Number(b.n)]));
+  const by = new Map<string, Invoice[]>();
+  for (const i of invs) by.set(i.buyer_id, [...(by.get(i.buyer_id) ?? []), i]);
+  return Object.fromEntries([...by.entries()].map(([buyerId, list]) => [buyerId, scoreBuyer(list, brokenBy[buyerId] ?? 0, today)]));
 }

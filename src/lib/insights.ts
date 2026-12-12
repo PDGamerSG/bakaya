@@ -1,0 +1,223 @@
+/**
+ * Buyer-side leverage and scoring. Pure functions over invoice data.
+ *
+ * The statutory interest is what the buyer owes the supplier. These are the
+ * costs a late buyer also carries with the tax and corporate regulators:
+ * - Income-tax Act s.43B(h): an amount owed to a micro or small enterprise is
+ *   deductible only in the year it is actually paid, if it stays unpaid beyond
+ *   the MSMED Act s.15 time limit.
+ * - MSMED Act s.23: the s.16 interest is never deductible.
+ * - CGST Rules, rule 37: input tax credit must be reversed (with interest) if the
+ *   supplier is not paid within 180 days of the invoice date.
+ * - MSME Form I (Companies Act notification): a company buyer files a
+ *   half-yearly return naming each MSME supplier owed beyond 45 days, with the
+ *   reason for delay (due 30 Apr and 31 Oct).
+ * Figures are estimates for negotiation, not tax advice.
+ */
+import { addDays, daysBetween, statutoryInterest } from "./legal";
+
+export const CORPORATE_TAX_RATE = Number(process.env.BUYER_TAX_RATE ?? 0.2517); // s.115BAA effective rate
+
+type Inv = {
+  subtotal: number;
+  gst_amount: number;
+  total: number;
+  invoice_date: string;
+  acceptance_date: string;
+  due_date: string;
+  status: string;
+  paid_at: string | null;
+  promise_date: string | null;
+};
+
+export function isCompany(name: string): boolean {
+  return /\b(pvt|private)\b.*\b(ltd|limited)\b|\blimited\b|\bltd\b/i.test(name);
+}
+
+/** Indian financial year end (31 March) on or after a date. */
+export function fyEnd(iso: string): string {
+  const y = Number(iso.slice(0, 4));
+  return iso.slice(5) <= "03-31" ? `${y}-03-31` : `${y + 1}-03-31`;
+}
+
+/** MSME Form I half-year that contains a date, and its filing due date. */
+export function formIPeriod(iso: string): { period: string; ends: string; filing_due: string } {
+  const y = Number(iso.slice(0, 4));
+  const md = iso.slice(5);
+  if (md >= "04-01" && md <= "09-30") return { period: `Apr–Sep ${y}`, ends: `${y}-09-30`, filing_due: `${y}-10-31` };
+  const startYear = md <= "03-31" ? y - 1 : y;
+  return { period: `Oct ${startYear}–Mar ${startYear + 1}`, ends: `${startYear + 1}-03-31`, filing_due: `${startYear + 1}-04-30` };
+}
+
+export type BuyerCost = {
+  applies: boolean;
+  items: { id: string; label: string; amount: number | null; date: string | null; status: "now" | "upcoming" | "not_applicable"; basis: string }[];
+  headline: string;
+  note: string;
+};
+
+/** What staying unpaid costs the buyer, as of `today`. */
+export function buyerCost(inv: Inv, buyerName: string, today: string, supplierEligible: boolean): BuyerCost {
+  const open = inv.status !== "paid";
+  const overdue = open && today > inv.due_date;
+  const company = isCompany(buyerName);
+  const items: BuyerCost["items"] = [];
+  const interest = statutoryInterest(inv.total, inv.due_date, today);
+
+  // s.16 + s.23
+  items.push({
+    id: "s16_interest",
+    label: "Statutory interest owed, never tax-deductible (MSMED s.16, s.23)",
+    amount: overdue ? interest.interest : 0,
+    date: addDays(inv.due_date, 1),
+    status: overdue ? "now" : "upcoming",
+    basis: `${interest.annualRatePct}% p.a. compounded monthly from ${addDays(inv.due_date, 1)}`,
+  });
+
+  // s.43B(h)
+  const fy = fyEnd(today);
+  const disallow = Math.round(inv.subtotal * 100) / 100;
+  items.push({
+    id: "s43bh",
+    label: `Expense not deductible for the year ending ${fy} unless paid by then (Income-tax s.43B(h))`,
+    amount: supplierEligible ? Math.round(disallow * CORPORATE_TAX_RATE * 100) / 100 : null,
+    date: fy,
+    status: !supplierEligible ? "not_applicable" : overdue ? "now" : "upcoming",
+    basis: supplierEligible
+      ? `Extra tax ≈ ${Math.round(CORPORATE_TAX_RATE * 10000) / 100}% of ₹${disallow.toLocaleString("en-IN")} (taxable value) if still unpaid on ${fy}`
+      : "Applies only when the supplier is a registered micro or small enterprise",
+  });
+
+  // GST rule 37
+  const day180 = addDays(inv.invoice_date, 180);
+  items.push({
+    id: "gst_r37",
+    label: "Input tax credit to reverse if unpaid 180 days after the invoice (CGST rule 37)",
+    amount: inv.gst_amount > 0 ? inv.gst_amount : null,
+    date: day180,
+    status: inv.gst_amount <= 0 ? "not_applicable" : open && today >= day180 ? "now" : "upcoming",
+    basis: inv.gst_amount > 0 ? `₹${inv.gst_amount.toLocaleString("en-IN")} of ITC plus interest; credit returns when paid` : "No GST on this invoice",
+  });
+
+  // MSME Form I
+  const day45 = addDays(inv.acceptance_date, 45);
+  const reportFrom = overdue ? (today > day45 ? today : day45) : day45;
+  const f = formIPeriod(reportFrom);
+  items.push({
+    id: "msme_form_1",
+    label: `Company must name this delay in MSME Form I for ${f.period} (due ${f.filing_due})`,
+    amount: null,
+    date: f.filing_due,
+    status: !company || !supplierEligible ? "not_applicable" : open && today > day45 ? "now" : "upcoming",
+    basis: company ? "Half-yearly return to MCA listing MSME dues beyond 45 days and the reason for delay" : "Applies to company buyers only",
+  });
+
+  const live = items.filter((i) => i.status === "now");
+  const money = live.reduce((s, i) => s + (i.amount ?? 0), 0);
+  return {
+    applies: open && live.length > 0,
+    items,
+    headline: live.length
+      ? `Staying unpaid already costs the buyer about ₹${Math.round(money).toLocaleString("en-IN")}${live.some((i) => i.id === "msme_form_1") ? " and a disclosure in MSME Form I" : ""}.`
+      : `Paying by ${inv.due_date} avoids every cost below.`,
+    note: "Estimates for negotiation, not tax advice. The 43B(h) figure assumes the buyer pays tax at the new-regime corporate rate.",
+  };
+}
+
+/** Upcoming dates that hurt the buyer, for escalation timing and the demo clock. */
+export function buyerDeadlines(inv: Inv, buyerName: string, today: string) {
+  const day45 = addDays(inv.acceptance_date, 45);
+  const list = [
+    { date: inv.due_date, label: "Statutory due date (s.15); interest starts the next day" },
+    { date: day45, label: "45 days from acceptance; 43B(h) and MSME Form I exposure starts" },
+    { date: fyEnd(today), label: "Financial year end; 43B(h) deduction lost for the year if unpaid" },
+    { date: addDays(inv.invoice_date, 180), label: "180 days from invoice; GST input credit must be reversed" },
+  ];
+  if (isCompany(buyerName)) {
+    const f = formIPeriod(today > day45 ? today : day45);
+    list.push({ date: f.filing_due, label: `MSME Form I filing for ${f.period}` });
+  }
+  return list
+    .filter((d) => inv.status !== "paid" && d.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((d) => ({ ...d, in_days: daysBetween(today, d.date) }));
+}
+
+export type BuyerScore = {
+  score: number;
+  grade: "A" | "B" | "C" | "D";
+  invoices: number;
+  paid: number;
+  paid_on_time: number;
+  avg_days_late: number;
+  open_overdue: number;
+  broken_promises: number;
+  summary: string;
+};
+
+/** Payment-behaviour score from this supplier's own history with the buyer. */
+export function scoreBuyer(invs: Inv[], brokenPromises: number, today: string): BuyerScore {
+  const paid = invs.filter((i) => i.status === "paid" && i.paid_at);
+  const lateDays = paid.map((i) => Math.max(0, daysBetween(i.due_date, i.paid_at!)));
+  const onTime = lateDays.filter((d) => d === 0).length;
+  const openOverdue = invs.filter((i) => i.status !== "paid" && today > i.due_date);
+  const openLate = openOverdue.map((i) => daysBetween(i.due_date, today));
+  const allLate = [...lateDays, ...openLate];
+  const avgLate = allLate.length ? allLate.reduce((s, d) => s + d, 0) / allLate.length : 0;
+  let score = 100;
+  score -= Math.min(40, avgLate * 0.8);
+  score -= openOverdue.length * 8;
+  score -= brokenPromises * 12;
+  if (paid.length) score += (onTime / paid.length) * 10;
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  const grade = score >= 80 ? "A" : score >= 60 ? "B" : score >= 40 ? "C" : "D";
+  return {
+    score,
+    grade,
+    invoices: invs.length,
+    paid: paid.length,
+    paid_on_time: onTime,
+    avg_days_late: Math.round(avgLate),
+    open_overdue: openOverdue.length,
+    broken_promises: brokenPromises,
+    summary: `${grade}: ${paid.length}/${invs.length} paid, avg ${Math.round(avgLate)} days late, ${openOverdue.length} overdue now, ${brokenPromises} broken promise(s).`,
+  };
+}
+
+/**
+ * Settlement band for the ODR portal's voluntary pre-council stage. The owner
+ * approves a band; it is an offer, not a waiver of rights until accepted.
+ */
+export function settlementBand(inv: Inv, today: string) {
+  const i = statutoryInterest(inv.total, inv.due_date, today);
+  if (i.daysOverdue <= 0) return null;
+  const r = (n: number) => Math.round(n);
+  return {
+    as_of: today,
+    full_claim: i.totalDue,
+    options: [
+      { id: "fast", label: "Principal only, paid within 7 days", amount: r(i.principal), pay_by: addDays(today, 7), waives: `₹${r(i.interest).toLocaleString("en-IN")} interest` },
+      { id: "middle", label: "Principal + half the interest, within 15 days", amount: r(i.principal + i.interest / 2), pay_by: addDays(today, 15), waives: `₹${r(i.interest / 2).toLocaleString("en-IN")} interest` },
+      { id: "full", label: "Full statutory claim", amount: r(i.totalDue), pay_by: null, waives: "nothing" },
+    ],
+    note: "Offer for the portal's pre-council negotiation stage. If not accepted, the full claim with further interest stands.",
+  };
+}
+
+/** Cash expected in the next `days`, weighted by each buyer's score. */
+export function cashForecast(rows: { total: number; due_date: string; promise_date: string | null; status: string; buyer_score: number }[], today: string, days = 30) {
+  const horizon = addDays(today, days);
+  let expected = 0;
+  let face = 0;
+  const lines: { date: string; amount: number; weighted: number }[] = [];
+  for (const r of rows) {
+    if (r.status === "paid" || r.status === "stopped") continue;
+    const date = r.promise_date && r.promise_date >= today ? r.promise_date : r.due_date >= today ? r.due_date : today;
+    if (date > horizon) continue;
+    const p = Math.max(0.1, Math.min(0.95, r.buyer_score / 100)) * (r.promise_date ? 1 : 0.85);
+    face += r.total;
+    expected += r.total * p;
+    lines.push({ date, amount: r.total, weighted: Math.round(r.total * p) });
+  }
+  return { horizon_days: days, face_value: Math.round(face), expected: Math.round(expected), by_date: lines.sort((a, b) => a.date.localeCompare(b.date)) };
+}
