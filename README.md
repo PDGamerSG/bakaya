@@ -17,13 +17,42 @@ No account needed. On the landing page, the dark "Judge it in two minutes" strip
 | 1. Guided demo | Click through the 7 steps on the dashboard | A spoken sale becomes an invoice; the clock jumps; reminders go out one per buyer; a promise breaks; the letter and ODR application are ready |
 | 2. Paid on a call | Start the call → "Send pay link now" → open the buyer's pay page → pay | The agent confirms the payment in Hindi while the call is live; a Paid stamp appears |
 | 3. Guard lab | Open [/lab](https://bakaya.pallabdas.me/lab) → Run all | 11/11 attacks blocked (prompt injection, a model writing its own amount, forged webhook, another tenant's data, an edited audit log, STOP, negotiation past limits, …), each with evidence |
-| 4. Evals | Open [/api/evals](https://bakaya.pallabdas.me/api/evals) | 19/19 legal cases pass, computed live against hand-worked values |
+| 4. Evals | Open [/api/evals](https://bakaya.pallabdas.me/api/evals) | 19/19 legal cases pass, computed live against hand-worked values; voice-note extraction measured on the deployed service with every miss listed; the ladder against chasing by hand over 30 seeded runs |
 | 5. Buyer portal | Open it from the strip | Every open invoice, interest so far, pay several in one tap |
 
 The strip also shows which AI providers are live right now; when one is not connected, a built-in fallback runs and the money and law are unaffected.
 
 
 ---
+
+## Measured results
+
+Every number here is on [/api/evals](https://bakaya.pallabdas.me/api/evals), with the records behind it in `?format=json`. Misses are listed, not hidden.
+
+**Voice note to invoice, on the deployed service.** 250 held-out notes in Hindi, Odia, Bengali and English, native script and romanised, run one at a time through the same path an owner uses (`POST /api/evals/run`, started by the "Evals" GitHub workflow). A note counts only if the buyer, every quantity and rate, the subtotal, GST, delivery date and due date are all right.
+
+| | Notes | Fully correct |
+|---|---|---|
+| All | 250 | 224 (90%, 95% CI 85–93%) |
+| English | 32 | 32 (100%) |
+| Hindi | 80 | 72 (90%) |
+| Odia | 65 | 58 (89%) |
+| Bengali | 73 | 62 (85%) |
+
+That run, on 12 Dec 2026, also measured reliability. Gnani's Evon model did not answer 207 of the 250 notes: the key allows one request a second and 100,000 tokens a day, and the run hit both limits. The offline extractor drafted every one of those notes, and no note was left without a draft. When Evon did answer, 17 of 43 notes were fully right. Most misses were dates left empty and a GST rate the speaker never said. Since then, Gnani calls are paced to the plan's rate, Evon is skipped once the daily quota is spent, and code checks the model's dates and GST. Replaying the 43 stored Evon answers through that check gives 37 of 43. Evon's median latency was 1.5 s and p95 1.8 s; the offline extractor takes under 0.1 s.
+
+**Offline fallback.** With no model at all, the rules extractor gets 250 of 250 held-out notes fully right. It is scored live on every page load. It was tuned on the training split, but both splits come from the same sentence templates, so this shows it covers them. It does not show accuracy on free speech.
+
+**Reminder ladder against chasing by hand (simulation).** Each row is 30 seeded runs of 400 invoices through the real ladder offsets and the real s.15/s.16 rules. Both arms get the same random draws for each invoice. Buyer behaviour is assumed, so this is not field data.
+
+| Assumptions | Value collected within 90 days: by hand | Ladder | Owner steps per invoice: by hand | Ladder |
+|---|---|---|---|---|
+| Default | 61.2% | 87.4% (+26.1 pts, 95% CI 25.0–27.2, ahead in 30/30 runs) | 1.9 | 0.6 |
+| Polite messages rarely work | 51.1% | 82.9% (+31.7 pts) | 2.3 | 0.8 |
+| Many chronic non-payers | 53.3% | 74.8% (+21.5 pts) | 2.5 | 1.0 |
+| Owner follows up every week | 90.5% | 87.4% (−3.1 pts, behind in 29/30 runs) | 3.6 | 0.6 |
+
+A diligent owner who personally follows up every week still collects slightly more in this model. The ladder gets within about 3 points of that owner with a sixth of the owner's steps. Change the assumptions at [/simulate](https://bakaya.pallabdas.me/simulate). Rerun with `pnpm bench:ladder`; a test fails if `results/ladder-benchmark.json` drifts from the code.
 
 ## The problem
 
@@ -164,7 +193,7 @@ In a private demo, open **Your voice**, read the named consent sentence for 5–
 
 ## Security
 
-- **Public evals** at [`/api/evals`](https://bakaya.pallabdas.me/api/evals): the legal engine's due-date, interest, part-payment, credit-note, eligibility and GSTIN cases, each against a value worked out by hand and shown with its arithmetic, plus the guards that keep model output away from money and law.
+- **Public evals** at [`/api/evals`](https://bakaya.pallabdas.me/api/evals): the legal engine's due-date, interest, part-payment, credit-note, eligibility and GSTIN cases, each against a value worked out by hand and shown with its arithmetic; the guards that keep model output away from money and law; voice-note extraction measured on the deployed service, with every miss; and the ladder benchmark. See [Measured results](#measured-results).
 
 - Each visitor who clicks "Try the demo" gets a private sandbox copy of the demo business, so judges never collide. A GitHub Actions job pings the free Render instance every 10 minutes so it does not cold-start during judging.
 
@@ -200,6 +229,9 @@ Every audit entry stores the SHA-256 of the previous entry's hash plus its own f
 - The MSMED (Amendment) Act 2026 time limits come from two secondary sources and are shown as targets with a commencement caveat, not as settled deadlines.
 - The reminder wording experiment needs many reminders before differences mean anything; demo numbers are simulated.
 - Udyam and GSTIN are checked for format and check digit only; there is no free official verification API.
+- The voice-note eval uses generated transcripts, not recorded speech, and starts after speech-to-text, so speech recognition errors and its latency are not in those numbers. The next step is real voice notes from suppliers with hand-checked targets.
+- Gnani's default plan allows one request a second and 100,000 LLM tokens a day. Past that, extraction and wording use the offline fallback until midnight IST.
+- No merchant has used Bakaya on real invoices yet. Recovery numbers come from a simulation with stated assumptions, not from field data.
 
 ## What is simulated
 
