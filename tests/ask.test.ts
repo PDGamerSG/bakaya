@@ -1,3 +1,4 @@
+import { cashForecast } from "@/lib/insights";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { fallbackAnswer, matchBuyer, runTool, TOOL_INPUTS, type Snapshot } from "@/lib/ask-tools";
@@ -12,7 +13,7 @@ const snap: Snapshot = {
     { buyer_id: "buy_shreeram", buyer_name: "Shree Ram Textiles", outstanding: 327500, max_days_overdue: 45, invoices: 2, score: { grade: "C", score: 52, summary: "C: ..." } },
     { buyer_id: "buy_bharat", buyer_name: "Bharat Garments Pvt Ltd", outstanding: 161800, max_days_overdue: 5, invoices: 1, score: { grade: "B", score: 70, summary: "B: ..." } },
   ],
-  cash_forecast: { horizon_days: 30, face_value: 100000, expected: 70000, by_date: [{ date: "2026-12-20", amount: 100000, weighted: 70000 }] },
+  cash_forecast: cashForecast([{ ...inv({ total: 100000, balance: 100000, due_date: "2026-12-20" }), buyer_score: 80 }], "2026-12-12"),
   invoices: [
     inv({ id: "1", number: "UHW/041", buyer_id: "buy_shreeram", buyer_name: "Shree Ram Textiles", total: 239500, balance: 239500, days_overdue: 45, open_action: "demand_letter" }),
     inv({ id: "2", number: "UHW/052", buyer_id: "buy_shreeram", buyer_name: "Shree Ram Textiles", total: 88000, balance: 88000, days_overdue: 25, next_stage: "odr_packet", next_date: "2026-12-16" }),

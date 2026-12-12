@@ -43,7 +43,7 @@ export function proposePlan(balance: number, today: string, limits: Limits, ask:
   }
   if (days(today, end) < 7) end = addDays(today, 7);
   const rest = r0(balance) - first;
-  if (rest <= 0) return { instalments: [{ amount: r0(balance), date: today }], clamped };
+  if (rest <= 0) return { instalments: [{ amount: balance, date: today }], clamped };
   const n = parts - 1;
   const step = Math.max(1, Math.floor(days(today, end) / n));
   const each = Math.floor(rest / n);

@@ -34,7 +34,7 @@ export function planMessages(due: Due[]) {
 
 export type Line = { number: string; balance: number; due: string; daysLate: number; link: string };
 
-const fmt = (n: number) => Math.round(n).toLocaleString("en-IN");
+const fmt = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
 export function combinedMessage(lang: Lang, v: { buyer: string; supplier: string; lines: Line[]; portal?: string }): string {
   const total = fmt(v.lines.reduce((s, l) => s + l.balance, 0));

@@ -25,6 +25,7 @@ type PayInvoice = {
   upi_id: string | null;
   buyer: string;
   amount_paid: number;
+  credited: number;
   balance: number;
   part_payments: number;
   offer?: PayOffer;
@@ -211,6 +212,12 @@ function BillCard({ inv }: { inv: PayInvoice }) {
           <div className="flex justify-between text-stamp">
             <dt>Paid so far</dt>
             <dd>− {inr(inv.amount_paid)}</dd>
+          </div>
+        )}
+        {inv.credited > 0 && (
+          <div className="flex justify-between text-stamp">
+            <dt>Credits and discounts</dt>
+            <dd>− {inr(inv.credited)}</dd>
           </div>
         )}
       </dl>

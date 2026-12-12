@@ -1,7 +1,7 @@
 import "server-only";
 import { one, q } from "./db";
-import { audit, getBuyer, getInvoice, HttpError, recordPayment, type Business } from "./repo";
-import { addDays } from "./legal";
+import { audit, businessToday, getBuyer, getInvoice, HttpError, recordPayment, type Business } from "./repo";
+import { addDays, settlement } from "./legal";
 import { appUrl, todayIso } from "./util";
 
 /**
@@ -23,15 +23,14 @@ function auth() {
 }
 
 export async function createPaymentLink(biz: Business, invoiceId: string) {
-  if (!razorpayEnabled()) throw new HttpError(503, "Razorpay is not configured (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET)");
   const inv = await getInvoice(biz.id, invoiceId);
   if (!inv) throw new HttpError(404, "Invoice not found");
   if (inv.status === "paid") throw new HttpError(409, "Invoice is already paid");
+  const balancePaise = Math.round(settlement(inv, businessToday(biz)).remaining_principal * 100);
+  if (balancePaise < 100) throw new HttpError(409, "Balance is below ₹1");
+  if (!razorpayEnabled()) throw new HttpError(503, "Razorpay is not configured (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET)");
   if (inv.gateway_link_url) return { id: inv.gateway_link_id, short_url: inv.gateway_link_url, reused: true };
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
-  const paid = (inv.payments ?? []).reduce((s, p) => s + p.amount, 0);
-  const balancePaise = Math.round((inv.total - paid) * 100);
-  if (balancePaise < 100) throw new HttpError(409, "Balance is below ₹1");
   const contact = (buyer.phone ?? "").replace(/[^\d+]/g, "");
   const body = {
     amount: balancePaise,
@@ -39,7 +38,7 @@ export async function createPaymentLink(biz: Business, invoiceId: string) {
     accept_partial: balancePaise > 10000,
     ...(balancePaise > 10000 ? { first_min_partial_amount: 10000 } : {}),
     description: `${biz.name}: invoice ${inv.number}`.slice(0, 2048),
-    reference_id: `${inv.number}-${inv.id.slice(-6)}`.slice(0, 40),
+    reference_id: `${inv.id}-${balancePaise}`.slice(0, 40),
     customer: { name: buyer.name.slice(0, 100), ...(contact.length >= 8 && contact.length <= 14 ? { contact } : {}), ...(buyer.email ? { email: buyer.email } : {}) },
     notify: { sms: false, email: false }, // Bakaya's ladder sends reminders
     reminder_enable: false,
@@ -56,7 +55,12 @@ export async function createPaymentLink(biz: Business, invoiceId: string) {
   });
   const data = (await res.json()) as { id?: string; short_url?: string; status?: string; error?: { description?: string } };
   if (!res.ok || !data.id || !data.short_url) throw new HttpError(502, `Razorpay: ${data.error?.description ?? res.status}`);
-  await q(`UPDATE invoices SET gateway_link_id = $3, gateway_link_url = $4 WHERE business_id = $1 AND id = $2`, [biz.id, inv.id, data.id, data.short_url]);
+  const saved = await one(
+    `UPDATE invoices SET gateway_link_id = $3, gateway_link_url = $4
+     WHERE business_id = $1 AND id = $2 AND payments = $5::jsonb RETURNING id`,
+    [biz.id, inv.id, data.id, data.short_url, JSON.stringify(inv.payments)],
+  );
+  if (!saved) throw new HttpError(409, "The balance changed. Create a new payment link.");
   await audit(biz.id, inv.id, "agent", "payment_link.created", { gateway: "razorpay", mode: "test", link_id: data.id, amount: balancePaise / 100 });
   return { id: data.id, short_url: data.short_url, reused: false };
 }

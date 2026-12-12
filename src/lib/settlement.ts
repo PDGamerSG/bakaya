@@ -1,8 +1,9 @@
 import "server-only";
-import { one, q } from "./db";
+import { q } from "./db";
+import { round2, settlement } from "./legal";
 import { settlementBand } from "./insights";
 import { offerMessage, offerOpen, splitOfferPayment, type Offer } from "./offer-rules";
-import { audit, businessToday, getBuyer, getInvoice, HttpError, recordPayment, type Business } from "./repo";
+import { audit, businessToday, getBuyer, getInvoice, HttpError, recordPayment, type Business, type Invoice } from "./repo";
 import { normLang } from "./templates";
 import { deliverReminder } from "./whatsapp";
 import { id, payLink } from "./util";
@@ -18,12 +19,12 @@ export async function makeOffer(biz: Business, invoiceId: string, option: "fast"
   if (!band) throw new HttpError(409, "Offers are for overdue invoices only");
   const opt = band.options.find((o) => o.id === option)!;
   const full = band.options.find((o) => o.id === "full")!;
-  const principal = Math.round(band.options.find((o) => o.id === "fast")!.amount);
+  const principal = band.options.find((o) => o.id === "fast")!.amount;
   const offer: Offer = {
     option,
     principal,
-    interest_included: Math.max(0, opt.amount - principal),
-    interest_waived: Math.max(0, full.amount - opt.amount),
+    interest_included: round2(opt.amount - principal),
+    interest_waived: round2(full.amount - opt.amount),
     amount: opt.amount,
     pay_by: opt.pay_by!,
     made_on: today,
@@ -62,19 +63,11 @@ export async function expireOffer(businessId: string, invoiceId: string, offer: 
 }
 
 /** Buyer pays the offer amount: principal clears the invoice, the rest is interest received, the remainder waived. */
-export async function payOffer(invoiceId: string, amount: number, paidOn: string, reference: string) {
-  const inv = await one<{ id: string; business_id: string; total: number; status: string; payments: { amount: number }[]; offer: Offer | null }>(
-    `SELECT id, business_id, total, status, payments, offer FROM invoices WHERE id = $1`,
-    [invoiceId],
-  );
-  if (!inv || inv.status === "paid") return null;
-  if (!inv.offer || !offerOpen(inv.offer, paidOn)) throw new HttpError(409, "This offer is no longer open");
-  const balance = Math.round((inv.total - (inv.payments ?? []).reduce((s, p) => s + p.amount, 0)) * 100) / 100;
+export async function payOffer(inv: Invoice, amount: number, paidOn: string, reference: string) {
+  if (inv.status === "paid") return inv;
+  const { remaining_principal: balance } = settlement(inv, paidOn);
+  if (!inv.offer || !offerOpen(inv.offer, paidOn, balance)) throw new HttpError(409, "This offer is no longer open");
   const split = splitOfferPayment(inv.offer, balance, amount);
   if (!split) throw new HttpError(400, `The offer is for ₹${inv.offer.amount}`);
-  await recordPayment(inv.business_id, inv.id, split.principal, "payment_webhook", paidOn, "upi_test", reference);
-  const settled = { received: split.interest_received, waived: Math.max(0, Math.round((inv.offer.interest_waived + inv.offer.interest_included - split.interest_received) * 100) / 100), on: paidOn, option: inv.offer.option };
-  await q(`UPDATE invoices SET offer = $2, interest_settled = $3 WHERE id = $1`, [inv.id, JSON.stringify({ ...inv.offer, status: "accepted", closed_on: paidOn }), JSON.stringify(settled)]);
-  await audit(inv.business_id, inv.id, "buyer", "settlement.accepted", { amount, ...settled });
-  return settled;
+  return recordPayment(inv.business_id, inv.id, split.principal, "payment_webhook", paidOn, "upi_test", reference, { offer: inv.offer });
 }

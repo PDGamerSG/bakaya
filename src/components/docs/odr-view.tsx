@@ -24,6 +24,7 @@ type AmountRow = {
   due_date: string;
   invoice_amount: number;
   amount_received: number;
+  credited: number;
   due_amount: number;
   due_interest: number;
   total_claim: number;
@@ -58,7 +59,7 @@ type OdrApplication = {
     e_payments_received: { invoice_no: string; date: string; amount: number; mode: string | null }[];
     f_amount_due: {
       invoices: AmountRow[];
-      totals: { invoice_amount: number; amount_received: number; due_amount: number; due_interest: number; total_claim: number };
+      totals: { invoice_amount: number; amount_received: number; credited: number; due_amount: number; due_interest: number; total_claim: number };
     };
     g_signature_and_id: { signatory: string; id_proof: string; place: string; date: string };
     h_representative: { applicable: boolean; needs: string[] };
@@ -266,7 +267,9 @@ export function OdrView({ buyerId }: { buyerId: string }) {
                     <td className="py-2.5 pr-3">{fmtDate(r.acceptance_date)}</td>
                     <td className="py-2.5 pr-3">{fmtDate(r.due_date)}</td>
                     <td className="py-2.5 pr-3 text-right">{inr(r.invoice_amount)}</td>
-                    <td className="py-2.5 pr-3 text-right">{inr(r.amount_received)}</td>
+                    <td className="py-2.5 pr-3 text-right">{inr(r.amount_received)}
+                      {r.credited > 0 && <span className="block text-ink-soft">{inr(r.credited)} credited</span>}
+                    </td>
                     <td className="py-2.5 pr-3 text-right">{inr(r.due_amount)}</td>
                     <td className="py-2.5 pr-3 text-right text-danger print:text-black">{inr(r.due_interest, 2)}</td>
                     <td className="py-2.5 text-right font-medium">{inr(r.total_claim, 2)}</td>
@@ -279,7 +282,9 @@ export function OdrView({ buyerId }: { buyerId: string }) {
                     Total
                   </td>
                   <td className="py-2.5 pr-3 text-right">{inr(a.f_amount_due.totals.invoice_amount)}</td>
-                  <td className="py-2.5 pr-3 text-right">{inr(a.f_amount_due.totals.amount_received)}</td>
+                  <td className="py-2.5 pr-3 text-right">{inr(a.f_amount_due.totals.amount_received)}
+                    {a.f_amount_due.totals.credited > 0 && <span className="block text-ink-soft">{inr(a.f_amount_due.totals.credited)} credited</span>}
+                  </td>
                   <td className="py-2.5 pr-3 text-right">{inr(a.f_amount_due.totals.due_amount)}</td>
                   <td className="py-2.5 pr-3 text-right text-danger print:text-black">{inr(a.f_amount_due.totals.due_interest, 2)}</td>
                   <td className="py-2.5 text-right">{inr(a.f_amount_due.totals.total_claim, 2)}</td>

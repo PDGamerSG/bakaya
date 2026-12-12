@@ -14,7 +14,7 @@
  *   reason for delay (due 30 Apr and 31 Oct).
  * Figures are estimates for negotiation, not tax advice.
  */
-import { addDays, daysBetween, statutoryInterest, invoiceInterest } from "./legal";
+import { addDays, daysBetween, round2, settlement, type Payment } from "./legal";
 
 export const CORPORATE_TAX_RATE = Number(process.env.BUYER_TAX_RATE ?? 0.2517); // s.115BAA effective rate
 
@@ -76,7 +76,8 @@ export function buyerCost(inv: Inv, buyerName: string, today: string, supplierEl
   const overdue = open && today > inv.due_date;
   const company = isCompany(buyerName);
   const items: BuyerCost["items"] = [];
-  const interest = invoiceInterest(inv, today);
+  const { interest, remaining_principal } = settlement(inv, today);
+  const unpaidShare = inv.total > 0 ? remaining_principal / inv.total : 0;
 
   // s.16 + s.23
   items.push({
@@ -90,7 +91,7 @@ export function buyerCost(inv: Inv, buyerName: string, today: string, supplierEl
 
   // s.43B(h)
   const fy = fyEnd(today);
-  const disallow = Math.round(inv.subtotal * 100) / 100;
+  const disallow = round2(inv.subtotal * unpaidShare);
   items.push({
     id: "s43bh",
     label: `Expense not deductible for the year ending ${fy} unless paid by then (Income-tax s.43B(h))`,
@@ -104,13 +105,14 @@ export function buyerCost(inv: Inv, buyerName: string, today: string, supplierEl
 
   // GST rule 37
   const day180 = addDays(inv.invoice_date, 180);
+  const unpaidGst = round2(inv.gst_amount * unpaidShare);
   items.push({
     id: "gst_r37",
     label: "Input tax credit to reverse if unpaid 180 days after the invoice (CGST rule 37)",
-    amount: inv.gst_amount > 0 ? inv.gst_amount : null,
+    amount: inv.gst_amount > 0 ? unpaidGst : null,
     date: day180,
     status: inv.gst_amount <= 0 ? "not_applicable" : open && today >= day180 ? "now" : "upcoming",
-    basis: inv.gst_amount > 0 ? `₹${inv.gst_amount.toLocaleString("en-IN")} of ITC plus interest; credit returns when paid` : "No GST on this invoice",
+    basis: inv.gst_amount > 0 ? `₹${unpaidGst.toLocaleString("en-IN")} of ITC on the unpaid share plus interest. Credit returns when paid.` : "No GST on this invoice",
   });
 
   // MSME Form I
@@ -215,38 +217,99 @@ export function scoreBuyer(invs: Inv[], brokenPromises: number, today: string): 
  * approves a band; it is an offer, not a waiver of rights until accepted.
  */
 export function settlementBand(inv: Inv, today: string) {
-  const i = invoiceInterest(inv, today);
-  if (i.daysOverdue <= 0) return null;
-  const r = (n: number) => Math.round(n);
+  const { interest: i } = settlement(inv, today);
+  if (i.daysOverdue <= 0 || i.principal <= 0) return null;
+  const middle = round2(i.principal + round2(i.interest / 2));
   return {
     as_of: today,
     full_claim: i.totalDue,
     options: [
-      { id: "fast", label: "Principal only, paid within 7 days", amount: r(i.principal), pay_by: addDays(today, 7), waives: `₹${r(i.interest).toLocaleString("en-IN")} interest` },
-      { id: "middle", label: "Principal + half the interest, within 15 days", amount: r(i.principal + i.interest / 2), pay_by: addDays(today, 15), waives: `₹${r(i.interest / 2).toLocaleString("en-IN")} interest` },
-      { id: "full", label: "Full statutory claim", amount: r(i.totalDue), pay_by: null, waives: "nothing" },
+      { id: "fast", label: "Principal only, paid within 7 days", amount: i.principal, pay_by: addDays(today, 7), waives: `₹${i.interest.toLocaleString("en-IN")} interest` },
+      { id: "middle", label: "Principal + half the interest, within 15 days", amount: middle, pay_by: addDays(today, 15), waives: `₹${round2(i.totalDue - middle).toLocaleString("en-IN")} interest` },
+      { id: "full", label: "Full statutory claim", amount: i.totalDue, pay_by: null, waives: "nothing" },
     ],
     note: "Offer for the portal's pre-council negotiation stage. If not accepted, the full claim with further interest stands.",
   };
 }
 
-/** Cash expected in the next `days`, weighted by each buyer's score. */
-export function cashForecast(rows: { total: number; due_date: string; promise_date: string | null; status: string; buyer_score: number }[], today: string, days = 30) {
-  const horizon = addDays(today, days);
-  let expected = 0;
-  let face = 0;
-  const lines: { date: string; amount: number; weighted: number }[] = [];
-  for (const r of rows) {
-    if (r.status === "paid" || r.status === "stopped") continue;
-    const date = r.promise_date && r.promise_date >= today ? r.promise_date : r.due_date >= today ? r.due_date : today;
-    if (date > horizon) continue;
-    const p = Math.max(0.1, Math.min(0.95, r.buyer_score / 100)) * (r.promise_date ? 1 : 0.85);
-    face += r.total;
-    expected += r.total * p;
-    lines.push({ date, amount: r.total, weighted: Math.round(r.total * p) });
-  }
-  return { horizon_days: days, face_value: Math.round(face), expected: Math.round(expected), by_date: lines.sort((a, b) => a.date.localeCompare(b.date)) };
+type ForecastRow = {
+  id: string;
+  total: number;
+  balance?: number;
+  payments?: Payment[] | null;
+  due_date: string;
+  promise_date: string | null;
+  status: string;
+  dispute?: { status: string } | null;
+  plan?: { date: string; amount: number; paid_target?: number }[] | null;
+  buyer_score: number;
+};
+
+/** Allocate receipts to the earliest instalments first, including part-paid ones. */
+function unpaidInstalments(row: ForecastRow, balance: number) {
+  const plan = [...(row.plan ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+  const paid = round2(row.total - balance);
+  // Older plans without cumulative targets cover the balance at agreement.
+  let target = round2(row.total - plan.reduce((sum, part) => sum + part.amount, 0));
+  let allocated = 0;
+  return plan.map((part, index) => {
+    target = part.paid_target ?? round2(target + part.amount);
+    const unpaid = index === plan.length - 1 ? balance : Math.min(balance, Math.max(0, round2(target - paid)));
+    const amount = Math.max(0, round2(unpaid - allocated));
+    allocated = round2(allocated + amount);
+    return { date: part.date, amount };
+  });
 }
+
+/** Only scheduled amounts in the window contribute to face value and expected cash. */
+export function cashForecast(rows: ForecastRow[], today: string, days = 30) {
+  const horizon = addDays(today, days);
+  const bucket = () => ({ total: 0, invoice_ids: [] as string[] });
+  const buckets = {
+    due: bucket(), promised: bucket(), instalments: bucket(),
+    unscheduled_overdue: bucket(), disputed: bucket(),
+  };
+  type Scheduled = "due" | "promised" | "instalments";
+  const lines: { invoice_id: string; bucket: Scheduled; date: string; amount: number; weighted: number }[] = [];
+  function add(key: keyof typeof buckets, id: string, amount: number) {
+    const b = buckets[key];
+    b.total = round2(b.total + amount);
+    if (b.invoice_ids.at(-1) !== id) b.invoice_ids.push(id);
+  }
+  for (const row of rows) {
+    if (row.status === "paid" || row.status === "stopped") continue;
+    const balance = row.balance ?? settlement(row, today).remaining_principal;
+    if (balance <= 0) continue;
+    if (row.status === "disputed" || row.dispute?.status === "open") {
+      add("disputed", row.id, balance);
+      continue;
+    }
+    const promised = row.promise_date && row.promise_date >= today;
+    const key = row.plan?.length ? "instalments" : promised ? "promised" : "due";
+    const schedule = row.plan?.length
+      ? unpaidInstalments(row, balance)
+      : [{ date: promised ? row.promise_date! : row.due_date, amount: balance }];
+    const weight = Math.max(0.1, Math.min(0.95, row.buyer_score / 100)) * (key === "due" ? 0.85 : 1);
+    for (const { date, amount } of schedule) {
+      if (amount <= 0 || date > horizon) continue;
+      if (date < today) {
+        add("unscheduled_overdue", row.id, amount);
+        continue;
+      }
+      add(key, row.id, amount);
+      lines.push({ invoice_id: row.id, bucket: key, date, amount, weighted: round2(amount * weight) });
+    }
+  }
+  return {
+    horizon_days: days,
+    face_value: round2(lines.reduce((sum, line) => sum + line.amount, 0)),
+    expected: round2(lines.reduce((sum, line) => sum + line.weighted, 0)),
+    by_date: lines.sort((a, b) => a.date.localeCompare(b.date)),
+    buckets,
+  };
+}
+
+export type CashForecast = ReturnType<typeof cashForecast>;
 
 /**
  * Invoice discounting hint. Companies with turnover over Rs 250 crore and all
@@ -255,13 +318,13 @@ export function cashForecast(rows: { total: number; due_date: string; promise_da
  * and the supplier is paid early without recourse. Bakaya cannot see turnover,
  * so the hint is shown for company buyers and the owner decides.
  */
-export function financingHint(inv: { total: number; status: string }, buyerName: string) {
+export function financingHint(inv: { balance: number; status: string }, buyerName: string) {
   if (!isCompany(buyerName) || inv.status === "paid") return null;
   return {
     option: "treds",
     title: "Get paid now through TReDS",
     detail: "If this buyer has turnover above ₹250 crore or is a central public sector enterprise, it must be registered on a TReDS platform (RXIL, M1xchange, Invoicemart). Upload the invoice there; once the buyer accepts it, financiers bid and you are paid in days, without recourse to you.",
-    checklist: ["Udyam certificate", "PAN and GSTIN", "Bank account and cancelled cheque", `This invoice (₹${inv.total.toLocaleString("en-IN")})`],
+    checklist: ["Udyam certificate", "PAN and GSTIN", "Bank account and cancelled cheque", `Invoice with ₹${inv.balance.toLocaleString("en-IN")} outstanding`],
     note: "Referral only. Bakaya does not know the buyer's turnover or registration status.",
   };
 }

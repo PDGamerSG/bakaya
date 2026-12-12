@@ -72,9 +72,64 @@ describe("settlement and forecast", () => {
     expect(settlementBand(inv, "2026-11-10")).toBeNull();
   });
   it("weights expected cash by buyer score", () => {
-    const f = cashForecast([{ total: 100000, due_date: "2026-12-20", promise_date: null, status: "unpaid", buyer_score: 50 }], "2026-12-12");
+    const f = cashForecast([{ id: "i", total: 100000, due_date: "2026-12-20", promise_date: null, status: "unpaid", buyer_score: 50 }], "2026-12-12");
     expect(f.face_value).toBe(100000);
     expect(f.expected).toBeLessThan(100000);
+  });
+});
+
+describe("cash forecast buckets", () => {
+  const today = "2026-12-12";
+  const row = { id: "i", total: 1000, due_date: "2026-12-20", promise_date: null, status: "unpaid", buyer_score: 50 };
+  const plan = [
+    { amount: 400, date: "2026-12-15", paid_target: 600 },
+    { amount: 400, date: "2027-01-02", paid_target: 1000 },
+  ];
+
+  it("uses remaining principal, excludes settled balances and weights only scheduled money", () => {
+    const f = cashForecast([
+      { ...row, payments: [{ amount: 300, date: today }, { amount: 100, date: today, method: "credit_note" }] },
+      { ...row, id: "p", balance: 120, promise_date: today },
+      { ...row, id: "paid", status: "paid" },
+      { ...row, id: "cleared", balance: 0 },
+    ], today);
+    expect(f.buckets.due).toEqual({ total: 600, invoice_ids: ["i"] });
+    expect(f.buckets.promised).toEqual({ total: 120, invoice_ids: ["p"] });
+    expect(f.face_value).toBe(720);
+    expect(f.expected).toBe(315);
+  });
+
+  it("splits the unpaid part of each instalment across its own date and counts the invoice once", () => {
+    const f = cashForecast([{ ...row, balance: 675.25, plan, promise_date: plan[0].date }], today);
+    expect(f.by_date).toMatchObject([
+      { date: "2026-12-15", amount: 275.25, invoice_id: "i" },
+      { date: "2027-01-02", amount: 400, invoice_id: "i" },
+    ]);
+    expect(f.buckets.instalments).toEqual({ total: 675.25, invoice_ids: ["i"] });
+    expect(f.expected).toBe(337.63);
+    expect(cashForecast([{ ...row, balance: 300, plan }], today).by_date).toMatchObject([{ date: "2027-01-02", amount: 300 }]);
+    expect(cashForecast([{ ...row, balance: 675.25, plan }], today, 5).face_value).toBe(275.25);
+  });
+
+  it("separates missed instalments and overdue invoices with expired promises from future cash", () => {
+    const f = cashForecast([
+      { ...row, balance: 650, plan },
+      { ...row, id: "late", balance: 60, promise_date: "2026-12-19" },
+      { ...row, id: "no-date", balance: 25 },
+    ], "2026-12-21");
+    expect(f.buckets.unscheduled_overdue).toEqual({ total: 335, invoice_ids: ["i", "late", "no-date"] });
+    expect(f.by_date).toMatchObject([{ date: "2027-01-02", amount: 400 }]);
+    expect(f.face_value).toBe(400);
+    expect(f.expected).toBe(200);
+  });
+
+  it("keeps disputed balances out of expected cash even on a plan or a future promise", () => {
+    const f = cashForecast([
+      { ...row, status: "disputed", balance: 800, plan },
+      { ...row, id: "d", dispute: { status: "open" }, balance: 12.50, promise_date: today },
+    ], today);
+    expect(f.buckets.disputed).toEqual({ total: 812.5, invoice_ids: ["i", "d"] });
+    expect(f).toMatchObject({ expected: 0, face_value: 0, by_date: [] });
   });
 });
 

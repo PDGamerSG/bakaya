@@ -16,6 +16,11 @@ export const BANK_RATE_SOURCE = "RBI bank rate (configurable; verify on rbi.org.
 
 const DAY = 86_400_000;
 
+/** Today's date in India (IST, UTC+5:30), which is the date the law and the owner use. */
+export function todayIso(): string {
+  return new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+}
+
 export function toDate(iso: string): Date {
   return new Date(`${iso.slice(0, 10)}T00:00:00Z`);
 }
@@ -182,6 +187,10 @@ export function fmt(n: number) {
 
 export type Payment = { amount: number; date: string; method?: string; reference?: string };
 
+export function isCredit(p: Payment) {
+  return p.method === "credit_note" || p.method === "early_discount";
+}
+
 /**
  * Splits recorded entries into money actually received and credit notes. A
  * credit note is stored as an entry dated on the due date, so it reduces the
@@ -192,7 +201,7 @@ export function splitPayments(payments: Payment[] | null | undefined): { cash: n
   let cash = 0;
   let credited = 0;
   for (const p of payments ?? []) {
-    if (p.method === "credit_note" || p.method === "early_discount") credited += Number(p.amount);
+    if (isCredit(p)) credited += Number(p.amount);
     else cash += Number(p.amount);
   }
   return { cash: round2(cash), credited: round2(credited) };
@@ -244,23 +253,64 @@ export function interestWithPayments(total: number, dueDate: string, asOf: strin
   };
 }
 
-/** Interest for an invoice row (uses its recorded payments). */
-export function invoiceInterest(inv: { total: number; due_date: string; payments?: Payment[] | null }, asOf: string) {
-  return interestWithPayments(inv.total, inv.due_date, asOf, inv.payments ?? []);
+type Ledger = {
+  total: number;
+  due_date: string;
+  payments?: Payment[] | null;
+  status?: string;
+  paid_at?: string | null;
+  paid_amount?: number | null;
+};
+
+/** Pass the business date for a sandbox or a historical statement. */
+export function settlement(invoice: Ledger, asOf = todayIso()) {
+  const { total, due_date: due } = invoice;
+  let entries = invoice.payments ?? [];
+  // Invoices settled before the payment ledger was introduced have only these fields.
+  if (!entries.length && invoice.status === "paid") {
+    entries = [{ amount: invoice.paid_amount ?? total, date: invoice.paid_at ?? due }];
+  }
+  // Imported receipts and credit notes are posted on the due date to avoid
+  // charging interest. They already reduce the balance before that date.
+  const payments = entries.filter((p) => p.date <= asOf || p.method === "credit_note" || p.method === "imported");
+  const { cash, credited } = splitPayments(payments);
+  const interest = interestWithPayments(total, due, asOf, payments.map((p) => p.date > asOf ? { ...p, date: asOf } : p));
+  let last: Payment | null = null;
+  for (const p of payments) {
+    if (!isCredit(p) && (!last || p.date >= last.date)) last = p;
+  }
+  return {
+    total,
+    cash_received: cash,
+    credited,
+    remaining_principal: interest.outstanding_principal,
+    interest_so_far: interest.interest,
+    last_payment: last && { amount: last.amount, date: last.date },
+    payments,
+    interest,
+  };
 }
 
-type InvoiceBalance = { total: number; payments: Payment[]; status: string; due_date: string };
+export type Settlement = ReturnType<typeof settlement>;
 
-export function invoicePrincipal(inv: InvoiceBalance) {
-  const { cash: amountPaid, credited } = splitPayments(inv.payments);
-  const balance = inv.status === "paid" ? 0 : Math.max(0, Math.round((inv.total - amountPaid - credited) * 100) / 100);
-  return { amountPaid, credited, balance };
+export function invoiceInterest(inv: Ledger, asOf: string) {
+  return settlement(inv, asOf).interest;
 }
 
-export function summarizeInvoice(inv: InvoiceBalance, today: string) {
-  const open = inv.status !== "paid";
-  const daysOverdue = open ? Math.max(0, daysBetween(inv.due_date, today)) : 0;
-  const { amountPaid, credited, balance } = invoicePrincipal(inv);
-  const interest = open && daysOverdue > 0 ? invoiceInterest(inv, today) : null;
-  return { amount_paid: amountPaid, credited, balance, days_overdue: daysOverdue, days_to_due: daysBetween(today, inv.due_date), interest_accrued: interest?.interest ?? 0, total_due_now: interest?.totalDue ?? balance };
+export function invoicePrincipal(inv: Ledger, asOf?: string) {
+  const { cash_received, credited, remaining_principal } = settlement(inv, asOf);
+  return { amountPaid: cash_received, credited, balance: remaining_principal };
+}
+
+export function summarizeInvoice(inv: Ledger, today: string, account = settlement(inv, today)) {
+  const open = inv.status !== "paid" && account.remaining_principal > 0;
+  return {
+    amount_paid: account.cash_received,
+    credited: account.credited,
+    balance: account.remaining_principal,
+    days_overdue: open ? account.interest.daysOverdue : 0,
+    days_to_due: daysBetween(today, inv.due_date),
+    interest_accrued: open ? account.interest_so_far : 0,
+    total_due_now: open ? account.interest.totalDue : 0,
+  };
 }

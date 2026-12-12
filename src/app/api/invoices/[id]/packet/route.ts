@@ -1,3 +1,5 @@
+import { paymentLines } from "@/lib/templates";
+import { settlement } from "@/lib/legal";
 import { json, route } from "@/lib/api";
 import { audit, HttpError, invoiceDetail, setStepStatus } from "@/lib/repo";
 import { statementsForBuyer } from "@/lib/statements";
@@ -14,6 +16,7 @@ export const GET = route<{ id: string }>(async (_req, { biz, params }) => {
   const d = await invoiceDetail(biz, params.id);
   if (!d) throw new HttpError(404, "Invoice not found");
   const inv = d.invoice;
+  const { payments } = settlement(inv, d.interest.asOf);
   const statements = d.buyer ? await statementsForBuyer(biz.id, d.buyer.id) : [];
   const confirmations = (statements as { confirmed_at: string | null }[]).filter((s) => s.confirmed_at);
   const approvedLetter = d.letter && (d.letter as { status: string }).status === "approved" ? d.letter : null;
@@ -46,12 +49,14 @@ export const GET = route<{ id: string }>(async (_req, { biz, params }) => {
     statement_of_claim: [
       `The claimant, a ${biz.category} enterprise registered under Udyam number ${biz.udyam_no}, supplied the goods/services in invoice ${inv.number} dated ${inv.invoice_date}.`,
       `The respondent accepted the supply on ${inv.acceptance_date}. ${d.due_rule} Payment fell due on ${inv.due_date}.`,
+      ...paymentLines(payments),
       `As of ${d.interest.asOf}, the principal of ₹${d.interest.principal.toLocaleString("en-IN")} is unpaid, ${d.interest.daysOverdue} days after the due date.`,
       `Under section 16, compound interest with monthly rests at three times the RBI bank rate (${d.interest.annualRatePct}% p.a.) is payable: ₹${d.interest.interest.toLocaleString("en-IN")} to date.`,
       `The claimant followed up ${(d.messages as unknown[]).length} time(s) in writing${(d.calls as unknown[]).length ? ` and by ${(d.calls as unknown[]).length} call(s)` : ""}; the full log is annexed.`,
       `The claimant claims ₹${d.interest.totalDue.toLocaleString("en-IN")} with further interest until payment.`,
     ],
     invoice_table: [{ number: inv.number, date: inv.invoice_date, acceptance_date: inv.acceptance_date, due_date: inv.due_date, items: inv.items, subtotal: inv.subtotal, gst_rate: inv.gst_rate, gst_amount: inv.gst_amount, total: inv.total }],
+    payments,
     interest_computation: d.interest,
     eligibility: d.eligibility,
     documents_to_attach: [

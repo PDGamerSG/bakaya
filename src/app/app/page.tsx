@@ -216,7 +216,7 @@ export default function LedgerPage() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1.4fr_1fr]">
         <BuyersSection buyers={buyers} />
-        {cash_forecast && <Forecast f={cash_forecast} />}
+        {cash_forecast && <Forecast f={cash_forecast} invoices={invoices} />}
       </div>
 
       <section className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-[13px] text-ink-soft">
@@ -240,7 +240,7 @@ function Total({
   value,
   note,
   accent,
-  digits = 0,
+  digits = value % 1 ? 2 : 0,
 }: {
   label: string;
   value: number;
@@ -310,8 +310,8 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
                 </span>
               </td>
               <td className="py-3.5 pr-4 text-right figures">
-                <span className="font-medium text-ink">{inr(inv.status === "paid" ? inv.total : inv.balance)}</span>
-                {inv.amount_paid > 0 && inv.status !== "paid" && (
+                <span className="font-medium text-ink">{inr(inv.balance)}</span>
+                {inv.amount_paid > 0 && (
                   <span className="block text-[12px] text-ink-soft">{inr(inv.amount_paid)} paid</span>
                 )}
               </td>
@@ -401,20 +401,60 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
   );
 }
 
-function Forecast({ f }: { f: NonNullable<Dashboard["cash_forecast"]> }) {
+function Forecast({ f, invoices }: { f: NonNullable<Dashboard["cash_forecast"]>; invoices: InvoiceRow[] }) {
   const pct = f.face_value > 0 ? Math.round((f.expected / f.face_value) * 100) : 0;
+  const byId = new Map(invoices.map((inv) => [inv.id, inv]));
+  const labels = {
+    due: "Due dates", promised: "Promised payments", instalments: "Agreed instalments",
+    unscheduled_overdue: "Unscheduled overdue", disputed: "Disputed",
+  };
+  function bucket(key: keyof typeof labels) {
+    const { total, invoice_ids } = f.buckets[key];
+    const summary = (
+      <span className="inline-flex w-full items-baseline justify-between gap-3">
+        <span>{labels[key]} <span className="text-ink-soft">({invoice_ids.length})</span></span>
+        <span className="font-medium figures">{inr(total)}</span>
+      </span>
+    );
+    if (!invoice_ids.length) return <div className="py-2 text-ink-soft">{summary}</div>;
+    return (
+      <details className="border-b border-border last:border-0">
+        <summary className="cursor-pointer py-2 text-ink marker:text-khata hover:text-khata">
+          <span className="inline-block w-[calc(100%-1.25rem)]">{summary}</span>
+        </summary>
+        <ul className="mb-2 space-y-2 rounded-lg bg-paper-2 p-3 text-[13px]">
+          {invoice_ids.map((id) => {
+            const invoice = byId.get(id);
+            const dates = f.by_date.filter((line) => line.invoice_id === id && line.bucket === key);
+            return (
+              <li key={id}>
+                <Link className="text-khata underline underline-offset-2" href={`/app/invoices/${id}`}>
+                  {invoice?.buyer_name} · {invoice?.number}
+                </Link>
+                {dates.map((line, index) => (
+                  <div key={index} className="mt-1 flex justify-between gap-2 text-ink-soft figures">
+                    <span>{fmtDate(line.date)}</span><span>{inr(line.amount)}</span>
+                  </div>
+                ))}
+              </li>
+            );
+          })}
+        </ul>
+      </details>
+    );
+  }
   return (
     <section aria-labelledby="forecast-h" className="rounded-[20px] border border-border bg-surface p-5 md:p-6">
       <h2 id="forecast-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
         Cash in the next {f.horizon_days} days
       </h2>
-      <p className="mt-1 text-[14px] text-ink-soft">Each open invoice weighted by how that buyer has paid before.</p>
+      <p className="mt-1 text-[14px] text-ink-soft">We weight scheduled balances by each buyer’s payment history and give less weight to unconfirmed dates.</p>
       <div className="mt-6">
         <p className="text-[40px] leading-none font-medium tracking-[-0.045em] text-ink figures">
-          <NumberFlow value={f.expected} locales="en-IN" format={money} />
+          <NumberFlow value={f.expected} locales="en-IN" format={{ ...money, maximumFractionDigits: 2 }} />
         </p>
         <p className="mt-2 text-[13px] text-ink-soft figures">
-          likely, out of {inr(f.face_value)} owed ({pct}%)
+          expected out of {inr(f.face_value)} scheduled ({pct}%)
         </p>
         <div
           className="mt-5 h-2 w-full overflow-hidden rounded-full bg-paper-2"
@@ -422,15 +462,19 @@ function Forecast({ f }: { f: NonNullable<Dashboard["cash_forecast"]> }) {
           aria-valuemin={0}
           aria-valuemax={f.face_value}
           aria-valuenow={f.expected}
-          aria-label="Expected cash compared with the amount owed"
+          aria-label="Expected cash compared with scheduled balances"
           title={`${inr(f.expected)} expected of ${inr(f.face_value)}`}
         >
           <div className="h-full rounded-full bg-stamp transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
         </div>
-        <div className="mt-2 flex justify-between text-[12px] text-ink-soft">
-          <span>Expected</span>
-          <span>Owed</span>
-        </div>
+      </div>
+      <div className="mt-4 text-[14px]">
+        {bucket("due")}
+        {bucket("promised")}
+        {bucket("instalments")}
+        <h3 className="mt-4 text-[13px] font-medium text-ink-soft">Excluded from expected cash</h3>
+        {bucket("unscheduled_overdue")}
+        {bucket("disputed")}
       </div>
     </section>
   );

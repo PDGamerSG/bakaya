@@ -1,3 +1,4 @@
+import { settlement } from "./legal";
 import "server-only";
 import { one, q } from "./db";
 import { guessCategory, type DisputeCategory } from "./dispute-rules";
@@ -50,9 +51,8 @@ export async function resolveDispute(biz: Business, invoiceId: string, input: { 
   let credit: number | undefined;
   if (input.action === "credit_note") {
     if (!input.amount || input.amount <= 0) throw new HttpError(400, "A credit note needs a positive amount");
-    const paid = (inv.payments ?? []).reduce((s, p) => s + p.amount, 0);
-    const balance = Math.round((inv.total - paid) * 100) / 100;
-    if (input.amount > balance + 0.5) throw new HttpError(400, `The credit note is more than the balance of ₹${balance}`);
+    const { remaining_principal: balance } = settlement(inv, today);
+    if (input.amount > balance) throw new HttpError(400, `The credit note is more than the balance of ₹${balance}`);
     credit = Math.round(input.amount * 100) / 100;
     // Dated on the due date so the credited part never accrues s.16 interest.
     await recordPayment(biz.id, inv.id, credit, "owner", inv.due_date, "credit_note", input.note ?? undefined);

@@ -1,7 +1,7 @@
 import "server-only";
 import { one, q } from "./db";
-import { addDays, daysBetween, invoiceInterest, splitPayments } from "./legal";
-import { offerOpen, type Offer } from "./offer-rules";
+import { addDays, daysBetween, settlement } from "./legal";
+import { offerOpen } from "./offer-rules";
 import { applyPaymentEvent, signPayload, verifySignature, type PaymentEvent } from "./payments";
 import { audit, HttpError, type Business, type Buyer, type Invoice } from "./repo";
 import { appUrl, todayIso, token } from "./util";
@@ -44,11 +44,9 @@ async function load(tok: string) {
 export async function portalView(tok: string) {
   const { buyer, biz, today, invs } = await load(tok);
   const rows = invs.map((i) => {
-    const { cash, credited } = splitPayments(i.payments);
-    const balance = Math.max(0, Math.round((i.total - cash - credited) * 100) / 100);
+    const { cash_received: cash, credited, remaining_principal: balance, interest_so_far } = settlement(i, today);
     const late = Math.max(0, daysBetween(i.due_date, today));
-    const interest = late > 0 ? invoiceInterest(i, today).interest : 0;
-    const offer = i.offer && offerOpen(i.offer as Offer, today) ? { amount: (i.offer as Offer).amount, pay_by: (i.offer as Offer).pay_by, interest_waived: (i.offer as Offer).interest_waived } : null;
+    const offer = i.offer && offerOpen(i.offer, today, balance) ? { amount: i.offer.amount, pay_by: i.offer.pay_by, interest_waived: i.offer.interest_waived } : null;
     return {
       number: i.number,
       invoice_date: i.invoice_date,
@@ -58,7 +56,7 @@ export async function portalView(tok: string) {
       credited,
       balance,
       days_late: late,
-      interest_so_far: interest,
+      interest_so_far,
       status: i.status,
       offer,
       dispute: i.dispute ? { status: i.dispute.status, category: i.dispute.category } : null,
@@ -81,13 +79,12 @@ export async function portalView(tok: string) {
 
 /** Test-mode payment of several invoices in full, each through the signed payment path. */
 export async function portalPay(tok: string, numbers: string[] | null) {
-  const { buyer, biz, invs } = await load(tok);
+  const { buyer, biz, today, invs } = await load(tok);
   const chosen = invs.filter((i) => i.status !== "disputed" && (!numbers || numbers.includes(i.number)));
   if (!chosen.length) throw new HttpError(400, "No payable invoices selected (disputed invoices are on hold)");
   const paid: { number: string; amount: number; reference: string }[] = [];
   for (const i of chosen) {
-    const { cash, credited } = splitPayments(i.payments);
-    const balance = Math.round((i.total - cash - credited) * 100) / 100;
+    const { remaining_principal: balance } = settlement(i, today);
     if (balance <= 0) continue;
     const ev: PaymentEvent = { event: "payment_link.paid", pay_token: i.pay_token, amount: balance, mode: "test", reference: `test_${Date.now().toString(36)}_${paid.length}` };
     const raw = JSON.stringify(ev);

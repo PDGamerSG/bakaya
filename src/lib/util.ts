@@ -12,10 +12,7 @@ export function appUrl(): string {
 export function payLink(payToken: string): string {
   return `${appUrl()}/pay/${payToken}`;
 }
-/** Today's date in India (IST, UTC+5:30), which is the date the law and the owner use. */
-export function todayIso(): string {
-  return new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
-}
+export { todayIso } from "./legal";
 export function inr(n: number): string {
   return n.toLocaleString("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: n % 1 ? 2 : 0 });
 }
