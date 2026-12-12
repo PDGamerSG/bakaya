@@ -9,7 +9,7 @@
  * - loss_frame: possible timing of the purchase deduction
  * The added line is fixed text with numbers written by code. Pure.
  */
-import { taxReference } from "./legal-wording";
+import { FIRST_MSE_DEDUCTION_YEAR, taxReference } from "./legal-wording";
 import type { Lang } from "./templates";
 
 export const VARIANTS = ["control", "owner_name", "social_norm", "loss_frame"] as const;
@@ -52,7 +52,7 @@ const LINES: Record<Exclude<Variant, "control">, Record<Lang, (c: Ctx) => string
 };
 
 export function variantLine(v: Variant, lang: Lang, c: Ctx): { line: string; english: string } | null {
-  if (v === "control") return null;
+  if (v === "control" || (v === "loss_frame" && c.today && c.today < FIRST_MSE_DEDUCTION_YEAR)) return null;
   const line = (LINES[v][lang] ?? LINES[v]["en-IN"])(c);
   const english = LINES[v]["en-IN"](c);
   // Historical imports can lack a tax year. Never guess one from the wall clock.

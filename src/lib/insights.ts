@@ -5,13 +5,13 @@
  * 2019 Order para 3: "Every specified company shall file a return" by
  * "31st October ... and by 30th April" (ordinary filing calendar).
  * https://indiacode.gov.in/server/api/core/bitstreams/e3552d97-8223-4835-8456-fc64f3e5b5b0/content
- * MCA MSME Form I kit §1.1: "exceed 45 days from the date of acceptance
- * or the date of deemed acceptance". The form also asks for late payments.
- * https://www.mca.gov.in/content/dam/mca-aem-forms/instructionkits/Instruction%20Kit_MSME%20Form%20I.pdf
- * https://www.mca.gov.in/content/mca/global/en/mca/e-filing/complianceServices/MSME.html
+ * S.O. 2751(E), para 2(i), amending para 3: "payments pending" for
+ * "more than 45 days from the date of acceptance or the date of deemed
+ * acceptance". The form also asks for late payments.
+ * https://www.mca.gov.in/bin/dms/getdocument?mds=5d6WlpyCZCPzZo0CHi%252B7oA%253D%253D&type=open#page=5
  */
 import { addDays, daysBetween, round2, settlement, type Payment } from "./legal";
-import { deductionNote, taxReference } from "./legal-wording";
+import { deductionNote, FIRST_MSE_DEDUCTION_YEAR, taxReference } from "./legal-wording";
 
 export const CORPORATE_TAX_RATE = Number(process.env.BUYER_TAX_RATE ?? 0.2517); // illustration only
 
@@ -79,7 +79,7 @@ export function buyerCost(inv: Inv, buyerName: string, today: string, supplierEl
   // s.16 + s.23
   items.push({
     id: "s16_interest",
-    label: "Statutory interest owed, never tax-deductible (MSMED s.16, s.23)",
+    label: "Estimated interest under MSMED s.16. Section 23 bars a deduction for this interest.",
     amount: overdue ? interest.interest : 0,
     date: addDays(inv.due_date, 1),
     status: overdue ? "now" : "upcoming",
@@ -89,16 +89,16 @@ export function buyerCost(inv: Inv, buyerName: string, today: string, supplierEl
   // Keep the legacy item ID for saved clients and reminder history.
   const fy = fyEnd(today);
   const unpaidValue = round2(inv.subtotal * unpaidShare);
-  const taxEstimate = supplierEligible && open && unpaidValue > 0;
+  const taxEstimate = today >= FIRST_MSE_DEDUCTION_YEAR && supplierEligible && open && unpaidValue > 0;
   items.push({
     id: "s43bh",
     label: deductionNote(today),
-    amount: taxEstimate ? Math.round(unpaidValue * CORPORATE_TAX_RATE * 100) / 100 : null,
+    amount: taxEstimate ? round2(unpaidValue * CORPORATE_TAX_RATE) : null,
     date: fy,
     status: !taxEstimate ? "not_applicable" : overdue ? "now" : "upcoming",
     basis: taxEstimate
       ? `Illustrative tax timing effect at ${Math.round(CORPORATE_TAX_RATE * 10000) / 100}% of ₹${unpaidValue.toLocaleString("en-IN")} (unpaid share before GST, allocated proportionally). Check the year ending ${fy}.`
-      : "No estimate for a closed invoice or an unconfirmed supplier.",
+      : "No estimate for this tax year, supplier or balance.",
   });
 
   // GST rule 37
@@ -144,9 +144,11 @@ export function buyerDeadlines(inv: Inv, buyerName: string, today: string) {
   const list: { id: DeadlineId; date: string; label: string }[] = [
     { id: "due", date: inv.due_date, label: "Statutory due date (s.15); interest starts the next day" },
     { id: "day45", date: day45, label: "45 days from acceptance or deemed acceptance. The s.15 deadline may be earlier." },
-    { id: "fy_end", date: fyEnd(today), label: `Year end. Check whether late payment defers the deduction to the year of actual payment (${taxReference(today)}).` },
     { id: "gst_180", date: addDays(inv.invoice_date, 180), label: "180 days from invoice; GST input credit must be reversed" },
   ];
+  if (today >= FIRST_MSE_DEDUCTION_YEAR) {
+    list.push({ id: "fy_end", date: fyEnd(today), label: `Year end. Check whether late payment defers the deduction to the year of actual payment (${taxReference(today)}).` });
+  }
   if (isCompany(buyerName)) {
     const f = formIFiling(day45, today);
     list.push({ id: "form_i", date: f.filing_due, label: `Check MSME-1 filing for ${f.period} if a specified company` });

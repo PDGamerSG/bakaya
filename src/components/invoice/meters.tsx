@@ -36,8 +36,7 @@ export function Meters({ d }: { d: InvoiceDetail }) {
           {i.daysOverdue > 0 ? (
             <>
               {i.daysOverdue} days past due: {i.monthlyRests} monthly {i.monthlyRests === 1 ? "rest" : "rests"} and{" "}
-              {i.extraDays} {i.extraDays === 1 ? "day" : "days"} at {i.monthlyRatePct}% a month, three times the RBI bank rate of{" "}
-              {i.bankRatePct}%.
+              {i.extraDays} {i.extraDays === 1 ? "day" : "days"} at {i.monthlyRatePct}% a month. The annual rate is {i.annualRatePct}%, three times the RBI Bank Rate of {i.bankRatePct}%.
             </>
           ) : (
             <>Interest starts on the day after {fmtDate(i.dueDate)} at {i.annualRatePct}% a year, compounded monthly.</>
