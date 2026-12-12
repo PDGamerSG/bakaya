@@ -4,6 +4,7 @@ import { checkExtraction, extractInvoice } from "@/lib/agent";
 import { statutoryDueDate } from "@/lib/legal";
 import { audit, businessToday, HttpError, listBuyers } from "@/lib/repo";
 import { addDays } from "@/lib/legal";
+import { secondOpinion } from "@/lib/featherless";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -28,6 +29,7 @@ export const POST = route(async (req, { biz }) => {
   const agreed = x.agreed_due_date ?? (x.agreed_credit_days ? addDays(acceptance, x.agreed_credit_days) : null);
   const due = statutoryDueDate(acceptance, agreed);
   const gst = biz.gstin ? (x.gst_rate ?? 5) : 0;
+  const second = await secondOpinion({ businessId: biz.id }, input.transcript, today, x);
   await audit(biz.id, null, "agent", "voice_note.extracted", { items: checks.items.length, issues: checks.issues.length });
   return json({
     extracted: x,
@@ -47,5 +49,6 @@ export const POST = route(async (req, { biz }) => {
     },
     issues: checks.issues,
     clarifying_question: x.clarifying_question,
+    second_opinion: second,
   });
 });
