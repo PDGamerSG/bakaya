@@ -74,6 +74,8 @@ export type Invoice = {
   proposal: (Proposal & { made_on: string; channel: string }) | null;
   interest_settled: { received: number; waived: number; on: string; option: string } | null;
   plan: PlanItem[] | null;
+  irn: string | null;
+  irn_date: string | null;
   gateway_link_id: string | null;
   gateway_link_url: string | null;
   created_at: string;
