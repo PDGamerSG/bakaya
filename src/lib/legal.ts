@@ -179,3 +179,56 @@ function round4(n: number) {
 export function fmt(n: number) {
   return n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
+
+export type Payment = { amount: number; date: string; method?: string; reference?: string };
+
+export type InterestWithPayments = InterestResult & {
+  invoice_total: number;
+  paid: number;
+  outstanding_principal: number;
+  tranches: { amount: number; until: string; interest: number }[];
+};
+
+/**
+ * s.16 interest when the buyer pays in parts. Each rupee accrues interest from
+ * the day after the due date until the day it is paid: a payment of p on date d
+ * is a tranche that stops accruing on d; the unpaid remainder accrues to asOf.
+ * Payments go to principal first; the interest earned stays owed.
+ */
+export function interestWithPayments(total: number, dueDate: string, asOf: string, payments: Payment[] = [], bankRatePct = BANK_RATE_PCT): InterestWithPayments {
+  let remaining = total;
+  let interest = 0;
+  let paid = 0;
+  const tranches: InterestWithPayments["tranches"] = [];
+  for (const p of [...payments].filter((p) => p.date <= asOf).sort((a, b) => a.date.localeCompare(b.date))) {
+    const portion = Math.min(p.amount, remaining);
+    if (portion <= 0) continue;
+    const i = statutoryInterest(portion, dueDate, p.date, bankRatePct).interest;
+    tranches.push({ amount: round2(portion), until: p.date, interest: i });
+    interest += i;
+    remaining -= portion;
+    paid += p.amount;
+  }
+  const rest = statutoryInterest(Math.max(0, remaining), dueDate, asOf, bankRatePct);
+  if (remaining > 0) tranches.push({ amount: round2(remaining), until: asOf, interest: rest.interest });
+  interest = round2(interest + rest.interest);
+  const outstanding = round2(Math.max(0, remaining));
+  return {
+    ...rest,
+    principal: outstanding,
+    interest,
+    totalDue: round2(outstanding + interest),
+    invoice_total: round2(total),
+    paid: round2(paid),
+    outstanding_principal: outstanding,
+    tranches,
+    workings: payments.length
+      ? `${tranches.length} tranche(s): each part of ₹${fmt(total)} accrues at ${rest.annualRatePct}% p.a. (3 × ${bankRatePct}% bank rate), compounded monthly from ${addDays(dueDate, 1)} until the day it was paid`
+      : rest.workings,
+  };
+}
+
+/** Interest for an invoice row (uses its recorded payments). */
+export function invoiceInterest(inv: { total: number; due_date: string; payments?: Payment[] | null }, asOf: string) {
+  return interestWithPayments(inv.total, inv.due_date, asOf, inv.payments ?? []);
+}

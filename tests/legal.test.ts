@@ -136,3 +136,31 @@ describe("month-end rests", () => {
     expect(monthsBetween("2026-01-31", "2026-02-27")).toEqual({ months: 0, extraDays: 27 });
   });
 });
+
+import { interestWithPayments } from "@/lib/legal";
+describe("interest with part payments", () => {
+  it("equals plain interest when nothing is paid", () => {
+    const a = interestWithPayments(100000, "2026-01-31", "2026-07-31", [], 6.25);
+    expect(a.interest).toBeCloseTo(9750, -2);
+    expect(a.outstanding_principal).toBe(100000);
+  });
+  it("stops interest on each paid part from the day it is paid", () => {
+    const none = interestWithPayments(100000, "2026-01-31", "2026-07-31", [], 6.25).interest;
+    const half = interestWithPayments(100000, "2026-01-31", "2026-07-31", [{ amount: 50000, date: "2026-03-31" }], 6.25);
+    expect(half.outstanding_principal).toBe(50000);
+    expect(half.paid).toBe(50000);
+    expect(half.interest).toBeLessThan(none);
+    expect(half.interest).toBeGreaterThan(none / 2);
+    expect(half.tranches).toHaveLength(2);
+  });
+  it("keeps interest owed after the principal is paid in full", () => {
+    const r = interestWithPayments(100000, "2026-01-31", "2026-07-31", [{ amount: 100000, date: "2026-04-30" }], 6.25);
+    expect(r.outstanding_principal).toBe(0);
+    expect(r.interest).toBeGreaterThan(0);
+    expect(r.totalDue).toBe(r.interest);
+  });
+  it("ignores payments dated after the as-of date", () => {
+    const r = interestWithPayments(100000, "2026-01-31", "2026-03-31", [{ amount: 100000, date: "2026-05-01" }], 6.25);
+    expect(r.outstanding_principal).toBe(100000);
+  });
+});

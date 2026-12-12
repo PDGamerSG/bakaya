@@ -1,7 +1,7 @@
 import "server-only";
 import { callTurn } from "./agent";
 import { one, q } from "./db";
-import { daysBetween, statutoryInterest, checkEligibility } from "./legal";
+import { daysBetween, statutoryInterest, checkEligibility, invoiceInterest } from "./legal";
 import { buyerCost } from "./insights";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, setStepStatus, type Business } from "./repo";
 import { callOpening, normLang } from "./templates";
@@ -64,7 +64,7 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
     total: inv.total,
     dueDate: inv.due_date,
     daysOverdue: Math.max(0, daysBetween(inv.due_date, today)),
-    interest: statutoryInterest(inv.total, inv.due_date, today).interest,
+    interest: invoiceInterest(inv, today).interest,
     history,
     utterance,
     leverage: buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible)

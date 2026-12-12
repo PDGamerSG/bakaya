@@ -1,7 +1,7 @@
 import "server-only";
 import { draftReminder } from "./agent";
 import { one, q } from "./db";
-import { addDays, checkEligibility, daysBetween, isValidGstin, statutoryDueDate, statutoryInterest } from "./legal";
+import { addDays, checkEligibility, daysBetween, isValidGstin, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
 import { buyerCost, buyerDeadlines, cashForecast, financingHint, scoreBuyer, settlementBand, type BuyerScore } from "./insights";
 import { ladderFor, LADDER, STAGE_LABEL, type Stage } from "./ladder";
 import { normLang, type Lang } from "./templates";
@@ -60,8 +60,11 @@ export type Invoice = {
   promise_date: string | null;
   paid_at: string | null;
   paid_amount: number | null;
+  payments: Payment[];
+  plan: PlanItem[] | null;
   created_at: string;
 };
+export type PlanItem = { amount: number; date: string; paid_target: number; broken?: boolean };
 export type Step = { id: string; invoice_id: string; stage: Stage; seq: number; trigger_date: string; status: string; payload: unknown; done_at: string | null };
 
 /** "Today" for a business: real date shifted by its demo clock. */
@@ -102,8 +105,10 @@ export async function createBuyer(businessId: string, b: { name: string; contact
 function summarize(inv: Invoice, today: string) {
   const open = !["paid"].includes(inv.status);
   const daysOverdue = open ? Math.max(0, daysBetween(inv.due_date, today)) : 0;
-  const interest = open && daysOverdue > 0 ? statutoryInterest(inv.total, inv.due_date, today) : null;
-  return { days_overdue: daysOverdue, days_to_due: daysBetween(today, inv.due_date), interest_accrued: interest?.interest ?? 0, total_due_now: interest?.totalDue ?? (open ? inv.total : 0) };
+  const amountPaid = Math.round((inv.payments ?? []).reduce((s, p) => s + p.amount, 0) * 100) / 100;
+  const balance = open ? Math.max(0, Math.round((inv.total - amountPaid) * 100) / 100) : 0;
+  const interest = open && daysOverdue > 0 ? invoiceInterest(inv, today) : null;
+  return { amount_paid: amountPaid, balance, days_overdue: daysOverdue, days_to_due: daysBetween(today, inv.due_date), interest_accrued: interest?.interest ?? 0, total_due_now: interest?.totalDue ?? balance };
 }
 
 export async function listInvoices(biz: Business) {
@@ -149,7 +154,7 @@ export async function invoiceDetail(biz: Business, invoiceId: string) {
     buyer,
     today,
     due_rule: due.rule,
-    interest: statutoryInterest(inv.total, inv.due_date, interestAsOf),
+    interest: invoiceInterest(inv, interestAsOf),
     eligibility: checkEligibility(biz),
     buyer_cost: buyerCost(inv, buyer?.name ?? "", today, checkEligibility(biz).eligible),
     buyer_deadlines: buyerDeadlines(inv, buyer?.name ?? "", today),
@@ -224,9 +229,13 @@ export async function tickInvoice(biz: Business, invoiceId: string) {
   const today = businessToday(biz);
   const ran: string[] = [];
   if (inv.status === "paid" || inv.status === "stopped") return { ran };
+  if (inv.plan?.length && (await checkPlan(biz, inv, today))) {
+    inv.status = "unpaid";
+    ran.push("instalment_missed");
+  }
   // A promise date that has passed without payment is a broken promise: log it,
   // count it against the buyer's score, and resume the ladder.
-  if (inv.status === "promised" && inv.promise_date && today > inv.promise_date) {
+  if (inv.status === "promised" && !inv.plan?.length && inv.promise_date && today > inv.promise_date) {
     await q(`UPDATE invoices SET status = 'unpaid' WHERE id = $1 AND business_id = $2`, [inv.id, biz.id]);
     await audit(biz.id, inv.id, "agent", "promise.broken", { promised: inv.promise_date, buyer_id: inv.buyer_id });
     inv.status = "unpaid";
@@ -240,7 +249,7 @@ export async function tickInvoice(biz: Business, invoiceId: string) {
     const kind = LADDER.find((l) => l.stage === step.stage)?.kind;
     if (kind === "message") {
       const prev = await q<{ body: string }>(`SELECT body FROM messages WHERE invoice_id = $1 AND direction = 'out' ORDER BY created_at`, [inv.id]);
-      const interest = step.stage === "firm_reminder" ? statutoryInterest(inv.total, inv.due_date, today) : null;
+      const interest = step.stage === "firm_reminder" ? invoiceInterest(inv, today) : null;
       const cost = step.stage === "firm_reminder" ? buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible) : null;
       const leverage = cost?.applies ? `Note: ${cost.headline} (MSMED Act s.16/s.23, Income-tax s.43B(h)${cost.items.some((i) => i.id === "msme_form_1" && i.status !== "not_applicable") ? ", MSME Form I" : ""}).` : null;
       const draft = await draftReminder(
@@ -279,14 +288,85 @@ export async function setStepStatus(businessId: string, invoiceId: string, stage
   ]);
 }
 
-export async function markPaid(businessId: string, invoiceId: string, amount: number | null, actor: string, paidOn: string) {
+/**
+ * Record a payment (full or part). The invoice is paid once its principal is
+ * covered; any statutory interest earned stays visible as a claim.
+ */
+export async function recordPayment(
+  businessId: string,
+  invoiceId: string,
+  amount: number | null,
+  actor: string,
+  paidOn: string,
+  method: string,
+  reference?: string,
+) {
   const inv = await getInvoice(businessId, invoiceId);
   if (!inv) throw new HttpError(404, "Invoice not found");
   if (inv.status === "paid") return inv;
-  await q(`UPDATE invoices SET status = 'paid', paid_at = $3, paid_amount = $4 WHERE business_id = $1 AND id = $2`, [businessId, invoiceId, paidOn, amount ?? inv.total]);
-  await q(`UPDATE ladder_steps SET status = 'skipped' WHERE business_id = $1 AND invoice_id = $2 AND status IN ('pending','ready')`, [businessId, invoiceId]);
-  await audit(businessId, invoiceId, actor, "invoice.paid", { amount: amount ?? inv.total, mode: "test" });
+  const paidSoFar = (inv.payments ?? []).reduce((s, p) => s + p.amount, 0);
+  const balance = Math.round((inv.total - paidSoFar) * 100) / 100;
+  const amt = Math.round(Math.min(amount ?? balance, balance) * 100) / 100;
+  if (!(amt > 0)) throw new HttpError(400, "Nothing left to pay on this invoice");
+  const payments: Payment[] = [...(inv.payments ?? []), { amount: amt, date: paidOn, method, reference }];
+  const full = amt >= balance - 0.5;
+  await q(
+    `UPDATE invoices SET payments = $3, status = $4, paid_at = $5, paid_amount = $6 WHERE business_id = $1 AND id = $2`,
+    [businessId, invoiceId, JSON.stringify(payments), full ? "paid" : inv.status, full ? paidOn : null, Math.round((paidSoFar + amt) * 100) / 100],
+  );
+  if (full) await q(`UPDATE ladder_steps SET status = 'skipped' WHERE business_id = $1 AND invoice_id = $2 AND status IN ('pending','ready')`, [businessId, invoiceId]);
+  await audit(businessId, invoiceId, actor, full ? "invoice.paid" : "invoice.part_paid", { amount: amt, balance_after: Math.max(0, balance - amt), method, mode: "test" });
   return getInvoice(businessId, invoiceId);
+}
+
+/** Kept for existing callers: full payment. */
+export async function markPaid(businessId: string, invoiceId: string, amount: number | null, actor: string, paidOn: string) {
+  return recordPayment(businessId, invoiceId, amount, actor, paidOn, actor === "payment_webhook" ? "upi_test" : "recorded_by_owner");
+}
+
+/** Instalment plan agreed with the buyer. Amounts must add up to the balance. */
+export async function setPlan(biz: Business, invoiceId: string, instalments: { amount: number; date: string }[]) {
+  const inv = await getInvoice(biz.id, invoiceId);
+  if (!inv) throw new HttpError(404, "Invoice not found");
+  if (inv.status === "paid") throw new HttpError(409, "Invoice is already paid");
+  const today = businessToday(biz);
+  const paid = (inv.payments ?? []).reduce((s, p) => s + p.amount, 0);
+  const balance = Math.round((inv.total - paid) * 100) / 100;
+  const sorted = [...instalments].sort((a, b) => a.date.localeCompare(b.date));
+  const sum = sorted.reduce((s, i) => s + i.amount, 0);
+  if (Math.abs(sum - balance) > 1) throw new HttpError(400, `Instalments add up to ₹${sum}, but the balance is ₹${balance}`);
+  if (sorted[0].date < today) throw new HttpError(400, "Instalment dates must be today or later");
+  if (sorted[sorted.length - 1].date > addDays(today, 180)) throw new HttpError(400, "Keep the plan within 180 days");
+  // paid_target = total that must have been paid by each date, counting earlier payments.
+  let target = paid;
+  const plan: PlanItem[] = sorted.map((it) => ({ ...it, paid_target: Math.round((target += it.amount) * 100) / 100 }));
+  await q(`UPDATE invoices SET plan = $3, status = 'promised', promise_date = $4 WHERE business_id = $1 AND id = $2`, [biz.id, invoiceId, JSON.stringify(plan), plan[0].date]);
+  await audit(biz.id, invoiceId, "owner", "plan.agreed", { instalments: sorted });
+  return getInvoice(biz.id, invoiceId);
+}
+
+/** Mark instalments whose date passed while the paid total is short. */
+async function checkPlan(biz: Business, inv: Invoice, today: string): Promise<boolean> {
+  if (!inv.plan?.length) return false;
+  const paid = (inv.payments ?? []).reduce((s, p) => s + p.amount, 0);
+  let brokeNow = false;
+  const plan = inv.plan.map((it) => {
+    if (!it.broken && it.date < today && paid + 0.5 < it.paid_target) {
+      brokeNow = true;
+      return { ...it, broken: true };
+    }
+    return it;
+  });
+  const next = plan.find((it) => it.paid_target > paid + 0.5 && it.date >= today);
+  await q(`UPDATE invoices SET plan = $3, promise_date = $4, status = $5 WHERE business_id = $1 AND id = $2`, [
+    biz.id,
+    inv.id,
+    JSON.stringify(plan),
+    next?.date ?? inv.promise_date,
+    brokeNow ? "unpaid" : inv.status,
+  ]);
+  if (brokeNow) await audit(biz.id, inv.id, "agent", "promise.broken", { kind: "instalment", buyer_id: inv.buyer_id, paid });
+  return brokeNow;
 }
 
 export async function dashboard(biz: Business) {
@@ -299,7 +379,7 @@ export async function dashboard(biz: Business) {
   const byBuyer = new Map<string, { buyer_id: string; buyer_name: string; outstanding: number; max_days_overdue: number; invoices: number }>();
   for (const i of open) {
     const cur = byBuyer.get(i.buyer_id) ?? { buyer_id: i.buyer_id, buyer_name: i.buyer_name, outstanding: 0, max_days_overdue: 0, invoices: 0 };
-    cur.outstanding += i.total;
+    cur.outstanding += i.balance;
     cur.max_days_overdue = Math.max(cur.max_days_overdue, i.days_overdue);
     cur.invoices += 1;
     byBuyer.set(i.buyer_id, cur);
@@ -312,11 +392,12 @@ export async function dashboard(biz: Business) {
     clock_offset_days: biz.clock_offset_days,
     eligibility: checkEligibility(biz),
     kpis: {
-      outstanding: round(open.reduce((s, i) => s + i.total, 0)),
-      overdue: round(open.filter((i) => i.days_overdue > 0).reduce((s, i) => s + i.total, 0)),
+      outstanding: round(open.reduce((s, i) => s + i.balance, 0)),
+      overdue: round(open.filter((i) => i.days_overdue > 0).reduce((s, i) => s + i.balance, 0)),
       overdue_count: open.filter((i) => i.days_overdue > 0).length,
       interest_accrued: round(open.reduce((s, i) => s + i.interest_accrued, 0)),
-      recovered: round(paid.reduce((s, i) => s + Number(i.paid_amount ?? i.total), 0)),
+      recovered: round(invoices.reduce((s, i) => s + (i.status === "paid" ? Number(i.paid_amount ?? i.total) : i.amount_paid), 0)),
+      part_paid_count: open.filter((i) => i.amount_paid > 0).length,
       recovered_count: paid.length,
       ai_cost_usd: Number(costRow?.usd ?? 0),
       ai_cost_inr: Number(costRow?.usd ?? 0) * usdInr(),

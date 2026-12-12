@@ -3,7 +3,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { one } from "./db";
 import { addDays } from "./legal";
 import { todayIso } from "./util";
-import { markPaid, type Invoice } from "./repo";
+import { recordPayment, type Invoice } from "./repo";
 
 /**
  * Test-mode payment rail shaped like a gateway webhook: the event is signed
@@ -30,7 +30,7 @@ export function verifySignature(raw: string, signature: string | null): boolean 
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export type PaymentEvent = { event: "payment_link.paid"; pay_token: string; amount: number; mode: "test"; reference: string };
+export type PaymentEvent = { event: "payment_link.paid" | "payment_link.partially_paid"; pay_token: string; amount: number; mode: "test"; reference: string };
 
 export async function applyPaymentEvent(ev: PaymentEvent) {
   const inv = await one<Invoice & { clock_offset_days: number }>(
@@ -39,5 +39,5 @@ export async function applyPaymentEvent(ev: PaymentEvent) {
   );
   if (!inv) return null;
   const paidOn = addDays(todayIso(), Number(inv.clock_offset_days || 0));
-  return markPaid(inv.business_id, inv.id, ev.amount, "payment_webhook", paidOn);
+  return recordPayment(inv.business_id, inv.id, ev.amount, "payment_webhook", paidOn, "upi_test", ev.reference);
 }
