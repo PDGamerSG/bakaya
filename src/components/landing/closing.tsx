@@ -58,6 +58,7 @@ export function Closing() {
             <a href="/api/evals" className="hover:text-[#fbf6f2]">Evals</a>
             <a href="/api/openapi" className="hover:text-[#fbf6f2]">API spec</a>
             <a href="/lab" className="hover:text-[#fbf6f2]">Guard lab</a>
+            <a href="/simulate" className="hover:text-[#fbf6f2]">Outcome simulation</a>
           </nav>
           <p>Built at HackOdisha 6.0. Bakaya means &ldquo;dues&rdquo; in Hindi and Odia.</p>
         </div>
