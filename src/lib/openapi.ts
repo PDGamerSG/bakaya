@@ -53,6 +53,8 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/invoices/{id}", tag: "Invoices", summary: "Invoice detail: interest, ladder, messages, calls, buyer cost and deadlines", auth: "session" },
   { method: "get", path: "/api/invoices/{id}/print", tag: "Documents", summary: "Printable tax invoice with MSMED Act payment terms (HTML)", auth: "session" },
   { method: "get", path: "/api/invoices/{id}/letter/print", tag: "Documents", summary: "Printable demand letter on letterhead (HTML; DRAFT watermark until approved)", auth: "session" },
+  { method: "get", path: "/api/buyers/{id}/odr-case", tag: "Buyers", summary: "ODR / MSEFC case with its clock (2026 amendment time limits, as reported)", auth: "session" },
+  { method: "post", path: "/api/buyers/{id}/odr-case", tag: "Buyers", summary: "Record filing or a later case event; fields merge", auth: "session", body: S.OdrCaseBody },
   { method: "get", path: "/api/buyers/{id}/odr-application/print", tag: "Documents", summary: "Printable ODR application, items a–h (HTML)", auth: "session" },
   { method: "get", path: "/api/pay/{token}/invoice", tag: "Documents", summary: "Buyer's printable copy of the invoice (HTML)", auth: "token" },
   { method: "post", path: "/api/invoices/{id}/tick", tag: "Invoices", summary: "Run due ladder steps for one invoice", auth: "session" },

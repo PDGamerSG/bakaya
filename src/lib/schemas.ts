@@ -119,3 +119,15 @@ export const NegotiationBody = z.object({
   latest_days: z.number().int().min(7).max(180),
   min_today_pct: z.number().int().min(0).max(100),
 });
+
+const optDate = isoDate.nullish();
+export const OdrCaseBody = z.object({
+  filed_on: isoDate.optional(),
+  mediation_ended_on: optDate,
+  settled_on: optDate,
+  arbitration_referred_on: optDate,
+  pleadings_completed_on: optDate,
+  award_on: optDate,
+  award_amount: z.number().positive().max(1e11).nullish(),
+  challenged_on: optDate,
+});

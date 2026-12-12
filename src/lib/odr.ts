@@ -105,9 +105,12 @@ export async function buildOdrApplication(biz: Business, buyerId: string, onlyIn
     msefc: {
       steps: [
         { step: "Conciliation: first date within 7 days of the conciliator's appointment" },
-        { step: "Conciliation target: 90 days" },
-        { step: "Arbitration if conciliation fails: 90 days" },
+        { step: "Mediation: 90 days from the reference (s.18(3A), MSMED Amendment Act 2026, as reported)" },
+        { step: "If mediation fails: referral to arbitration within 30 days (s.18(4))" },
+        { step: "Arbitral award within 90 days of completion of pleadings (s.18(4A))" },
+        { step: "Unpaid award or settlement: recovery as arrears of land revenue (new s.18A); a challenge needs a 75% deposit (s.19)" },
       ],
+      note: "Time limits as reported for the MSMED (Amendment) Act 2026, assent 13 Aug 2026. Sources differ on commencement; the mediation timelines may apply only once Mediation Act 2023 s.62 is operationalised. Track the case with the case clock.",
     },
     estimates_from: "ODR Scheme Guidelines §12.3–12.5, counted from the filing date shown",
   };

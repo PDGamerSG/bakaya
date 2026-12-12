@@ -283,6 +283,18 @@ The ODR packet now includes `annexures.balance_confirmations`, `settlement_offer
 
 The invoice packet (`GET /api/invoices/:id/packet`) now also includes `odr_application` for that single invoice. Render it as a form-style page with sections a–h so the owner can copy fields into the portal.
 
+## Case clock (MSMED Amendment Act 2026, as reported)
+
+- **GET `/api/buyers/:id/odr-case`** 🔒 → `{ case: { id, events } | null, clock }`. **POST** with any of `{ filed_on, mediation_ended_on, settled_on, arbitration_referred_on, pleadings_completed_on, award_on, award_amount, challenged_on }` (dates YYYY-MM-DD; fields merge; `filed_on` first).
+- `clock` = `{ filed_on, stage, milestones: [{ id, label, section, due, done_on, status: "done" | "overdue" | "due_soon" | "upcoming" | "waiting", days_left }], next, caveat, sources }`:
+  - mediation ends within 90 days of the reference (s.18(3A))
+  - referral to arbitration within 30 days of a failed mediation (s.18(4))
+  - award within 90 days of completion of pleadings (s.18(4A))
+  - a challenge needs a 75% deposit (s.19), with a release review at 6 months
+  - unpaid awards are recovered as arrears of land revenue (s.18A)
+- Always show `caveat`: commencement of the 2026 amendment is reported differently by different sources (two linked in `sources`), so these are targets, not settled deadlines.
+- Shown as "Case clock" on the ODR application page. The ODR application's MSEFC timeline now uses these section numbers with the same caveat.
+
 ## Razorpay payment links (test mode)
 
 - **POST `/api/invoices/:id/payment-link`** 🔒 → `201 { id, short_url, reused }`. Creates a Razorpay test-mode standard link for the balance, or reuses the existing one. It accepts part payments (minimum ₹100). Returns `503` when Razorpay keys are not set. Test mode allows only 30 links per business, so create links on demand from a button.

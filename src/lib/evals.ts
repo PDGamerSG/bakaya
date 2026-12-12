@@ -4,6 +4,7 @@
  * code applies the MSMED Act the way the statute reads. Pure; the unit tests
  * require every case to pass.
  */
+import { caseClock } from "./case-clock";
 import { checkEligibility, interestWithPayments, isValidGstin, statutoryDueDate, statutoryInterest } from "./legal";
 
 export type EvalCase = { id: string; group: string; rule: string; input: string; expected: string | number | boolean; got: string | number | boolean; working: string; pass: boolean };
@@ -41,6 +42,13 @@ export function legalEvals(): EvalCase[] {
 
   cases.push({ id: "gstin-ok", group: "Validation", rule: "GSTIN check digit (mod 36)", input: "21ABCDE1234F1ZC", expected: true, got: isValidGstin("21ABCDE1234F1ZC"), working: "check character C matches" });
   cases.push({ id: "gstin-bad", group: "Validation", rule: "A wrong check digit is rejected", input: "21ABCDE1234F1ZX", expected: false, got: isValidGstin("21ABCDE1234F1ZX"), working: "expected C, got X" });
+
+  const g = "Case clock (2026 amendment, as reported)";
+  const clock = caseClock({ filed_on: "2026-12-12", mediation_ended_on: "2027-02-01", pleadings_completed_on: "2027-03-10" }, "2026-12-12");
+  const dueOf = (id: string) => clock.milestones.find((m) => m.id === id)?.due ?? "-";
+  cases.push({ id: "case-mediation", group: g, rule: "Mediation within 90 days of the reference, s.18(3A)", input: "filed 12 Dec 2026", expected: "2027-03-12", got: dueOf("mediation"), working: "12 Dec + 90 days" });
+  cases.push({ id: "case-referral", group: g, rule: "Referral to arbitration within 30 days of mediation ending, s.18(4)", input: "mediation ended 1 Feb 2027", expected: "2027-03-03", got: dueOf("referral"), working: "1 Feb + 30 days" });
+  cases.push({ id: "case-award", group: g, rule: "Award within 90 days of completion of pleadings, s.18(4A)", input: "pleadings completed 10 Mar 2027", expected: "2027-06-08", got: dueOf("award"), working: "10 Mar + 90 days" });
 
   return cases.map((c) => ({ ...c, pass: typeof c.expected === "number" ? close(c.expected, Number(c.got)) : c.expected === c.got }));
 }

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { useShell } from "@/components/app/shell";
 import { api, fmtDate, inr } from "@/lib/client";
+import { CaseClockView } from "./case-clock-view";
 import { CheckRow, CopyButton, DocSection, DocState, Fields, PrintButton } from "./doc-bits";
 
 type Person = {
@@ -65,14 +66,14 @@ type OdrApplication = {
   };
   timeline: {
     pre_msefc: { voluntary?: boolean; steps: { step: string; by?: string; extendable_to?: string }[]; advice: string };
-    msefc: { steps: { step: string; by?: string }[] };
+    msefc: { steps: { step: string; by?: string }[]; note?: string };
     estimates_from?: string;
   };
   disclaimer: string;
 };
 
 export function OdrView({ buyerId }: { buyerId: string }) {
-  const { version } = useShell();
+  const { version, today } = useShell();
   const [d, setD] = useState<OdrApplication | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -332,10 +333,13 @@ export function OdrView({ buyerId }: { buyerId: string }) {
             <Timeline title="Facilitation Council (MSEFC)" steps={d.timeline.msefc.steps} />
           </div>
           <Note>{d.timeline.pre_msefc.advice}</Note>
+          {d.timeline.msefc.note && <p className="mt-2 text-[12px] leading-[1.6] text-ink-soft print:text-[9px]">{d.timeline.msefc.note}</p>}
           {d.timeline.estimates_from && (
             <p className="mt-2 text-[12px] text-ink-soft print:text-[9px]">Dates estimated from {d.timeline.estimates_from}.</p>
           )}
         </DocSection>
+
+        <CaseClockView buyerId={buyerId} today={today} />
 
         <footer className="mt-4 border-t border-ink/15 pt-5 text-[13px] leading-[1.6] text-ink-soft print:text-[9.5px]">
           {d.disclaimer}
