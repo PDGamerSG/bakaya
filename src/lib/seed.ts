@@ -1,8 +1,9 @@
+import { consentScope } from "./cluster";
 import { entryHash } from "./audit-chain";
 import { normDays, variantFor, variantLine } from "./experiments";
 import { buyerCost } from "./insights";
 import { ladderFor, type StepStatus } from "./ladder";
-import { addDays, checkEligibility, invoiceInterest, round2 } from "./legal";
+import { addDays, checkEligibility, invoiceInterest, round2, statutoryDueDate } from "./legal";
 import { businesses, buyers, demoInvoices, type SandboxTemplate } from "./seed-data";
 import { callOpening, templateMessage, type Lang } from "./templates";
 import { id, inr, payLink, todayIso, token } from "./util";
@@ -31,14 +32,17 @@ async function historyLog(run: Run, business_id: string, events: Event[], boot: 
   }
   // Initial boot is inside db.ready. Calling audit() here would wait on
   // this very seed. Start each empty ledger with the same canonical hashes.
+  await insert(run, "audit_log", initialHistory(business_id, events));
+}
+
+function initialHistory(business_id: string, events: Event[]) {
   let previous: string | null = null;
-  const rows = events.map((event) => {
+  return events.map((event) => {
     const prev_hash = previous;
     const hash = entryHash(prev_hash, { business_id, ...event });
     previous = hash;
     return { business_id, ...event, created_at: event.at, prev_hash, hash };
   });
-  await insert(run, "audit_log", rows);
 }
 
 function callReply(lang: Lang, promise: string | null, reason?: string) {
@@ -173,6 +177,63 @@ export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: st
     await insert(run, "ladder_steps", steps);
     await insert(run, "messages", messages);
     await insert(run, "calls", calls);
+    if (biz.id === "biz_utkal") await seedCluster(run, business_id, today, events);
     await historyLog(run, business_id, events, !opts.only);
   }
+}
+
+// Each demo gets a fresh capability and four private ledgers. No synthetic
+// business is a sign-in template or a standalone sandbox for quota/expiry.
+async function seedCluster(run: Run, owner: string, today: string, events: Event[]) {
+  const cluster_id = id("cluster");
+  const at = new Date().toISOString();
+  const consent = { at, invoice_id: null, actor: "system", action: "cluster.consent", detail: { cluster_id, scope: consentScope, demo: true } };
+  events.push({ at, invoice_id: null, actor: "system", action: "cluster.created", detail: { cluster_id } }, consent);
+  const weavers = ["Nuapatna Ikat Studio", "Maniabandha Looms", "Athagarh Cotton Weavers", "Banki Handwoven"].map((name) => ({
+    id: id("weaver"), name, owner_name: name, city: "Cuttack", state: "Odisha", category: "micro",
+    sandbox_of: owner, synthetic_cluster_id: cluster_id,
+  }));
+  const customers: Row[] = [];
+  const invoices: Row[] = [];
+  const logs: Row[] = [];
+  const [textiles, garments, puri, mahanadi, sutra] = buyers.biz_utkal;
+  for (const [index, { id: business_id }] of weavers.entries()) {
+    const history: Event[] = [{ at, invoice_id: null, actor: "system", action: "business.created", detail: { cluster_id } }];
+    const clients = [textiles, index < 2 ? garments : sutra, index === 0 ? puri : mahanadi].map(({ name, gstin }) => {
+      const buyerId = id("buy");
+      customers.push({ id: buyerId, business_id, name, gstin });
+      history.push({ at, invoice_id: null, actor: "system", action: "buyer.created", detail: { buyerId, name } });
+      return buyerId;
+    });
+    for (const [n, age] of [98, 83, 66, 49, 31, 12].entries()) {
+      const invoice_id = id("inv");
+      const number = `CHC/${index + 1}/0${n + 1}`;
+      const invoice_date = addDays(today, -age + index * 3);
+      const agreed_due_date = addDays(invoice_date, 30);
+      const { dueDate: due_date } = statutoryDueDate(invoice_date, agreed_due_date);
+      const qty = 10 + 3 * index + n;
+      const subtotal = qty * 1250;
+      const gst_amount = round2(subtotal * 0.05);
+      const total = subtotal + gst_amount;
+      const paid_at = n === 0 ? addDays(due_date, 6 + index * 4) : null;
+      invoices.push({
+        id: invoice_id, business_id, buyer_id: clients[n % clients.length], number, pay_token: token(), source: "seed",
+        items: [{ description: "Handwoven cotton sarees", qty, unit: "pcs", rate: 1250, amount: subtotal }],
+        subtotal, gst_rate: 5, gst_amount, total, invoice_date, acceptance_date: invoice_date, agreed_due_date, due_date,
+        status: paid_at ? "paid" : "unpaid", paid_at, paid_amount: paid_at ? total : null,
+        payments: paid_at ? [{ date: paid_at, amount: total, method: "upi_test" }] : [],
+      });
+      history.push({ at, invoice_id, actor: "system", action: "invoice.created", detail: { number, total, due_date, source: "seed" } });
+      if (paid_at) history.push({ at, invoice_id, actor: "system", action: "invoice.paid", detail: { amount: total, date: paid_at } });
+    }
+    logs.push(...initialHistory(business_id, [...history, consent]));
+  }
+  await insert(run, "clusters", [{ id: cluster_id, name: "Cuttack Handloom Cluster", kind: "weavers_society", district: "Cuttack", token: token(), demo_owner_id: owner }]);
+  await insert(run, "businesses", weavers);
+  await insert(run, "buyers", customers);
+  await insert(run, "invoices", invoices);
+  await insert(run, "audit_log", logs);
+  await insert(run, "cluster_members", [owner, ...weavers.map((w) => w.id)].map((business_id) => ({
+    cluster_id, business_id, consent_at: at, consent_scope: consentScope,
+  })));
 }

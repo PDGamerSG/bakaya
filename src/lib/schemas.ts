@@ -13,6 +13,8 @@ export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("YYYY-MM
 export const language = z.enum(["hi-IN", "od-IN", "bn-IN", "en-IN"]);
 export const voiceProvider = z.enum(["sarvam", "gnani"]);
 
+export const ClusterConsentBody = z.strictObject({ share: z.boolean() });
+
 export const SessionBody = z.object({ business_id: z.enum(DEMO_BUSINESSES) });
 
 export const ActivityQuery = z.object({

@@ -29,6 +29,9 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/demo/start", tag: "Session", summary: "One-click private demo sandbox (signs the visitor in)", auth: "public", body: S.DemoStartBody },
   { method: "post", path: "/api/demo/reset", tag: "Session", summary: "Reseed this business or sandbox only", auth: "session" },
   // Dashboard
+  { method: "get", path: "/api/settings/cluster", tag: "Dashboard", summary: "Your association, consent and read-only link", auth: "session" },
+  { method: "post", path: "/api/settings/cluster", tag: "Dashboard", summary: "Opt in to association reporting or withdraw consent", auth: "session", body: S.ClusterConsentBody },
+  { method: "get", path: "/api/cluster/{token}", tag: "Cluster", summary: "Read-only totals for consenting members with small buyer groups anonymised", auth: "token" },
   { method: "get", path: "/api/activity", tag: "Dashboard", summary: "Recent ledger activity, newest first", auth: "session", query: { since: "After this ISO timestamp", kind: "Messages, Calls, Payments, Promises, Disputes or Legal", limit: "1–250 entries (default 50)", offset: "Entries to skip", buyer: "Buyer ID" } },
   { method: "get", path: "/api/settings/voice", tag: "Dashboard", summary: "Voice availability and enrolment status", auth: "session" },
   { method: "post", path: "/api/settings/voice", tag: "Dashboard", summary: "Save the owner's voice after spoken consent", auth: "session", body: { multipart: {

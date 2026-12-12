@@ -1,5 +1,6 @@
 import "server-only";
 import { buyerProfile, buyerTimeline, paymentSeries, type ProfileAudit, type ProfileCall, type ProfileInvoice, type ProfileMessage } from "./buyer-profile";
+import { buyerNetworkSignal } from "./cluster-data";
 import { q } from "./db";
 import { buyerState } from "./gstr1";
 import { businessToday, getBuyer, HttpError, listBuyers, type Business } from "./repo";
@@ -52,12 +53,13 @@ export async function listBuyerProfiles(biz: Business) {
 export async function buyerOverview(biz: Business, id: string) {
   const buyer = await getBuyer(biz.id, id);
   if (!buyer) throw new HttpError(404, "Buyer not found");
-  const history = (await histories(biz.id, id))(id);
   const today = businessToday(biz);
+  const [lookup, network_signal] = await Promise.all([histories(biz.id, id), buyerNetworkSignal(biz.id, buyer.gstin, today)]);
+  const history = lookup(id);
   const { profile, invoices } = buyerProfile(buyer, history, today);
   return {
     buyer: { ...buyer, state: buyerState(buyer.gstin, buyer.address) },
-    profile: { ...profile, series: paymentSeries(invoices, today) },
+    profile: { ...profile, network_signal, series: paymentSeries(invoices, today) },
     invoices,
     timeline: buyerTimeline(history),
   };

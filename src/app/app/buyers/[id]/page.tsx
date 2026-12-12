@@ -88,7 +88,7 @@ export default function BuyerPage() {
             </dl>
           </section>
           <BuyerCredit key={`${buyer.id}:${profile.as_of}`} buyerId={buyer.id}
-            initialCredit={{ ...profile.credit, credit_days: buyer.credit_days }} />
+            initialCredit={{ ...profile.credit, network_signal: profile.network_signal, credit_days: buyer.credit_days }} />
         </div>
       </div>
       <Timeline entries={timeline} />
