@@ -13,7 +13,16 @@ const inv = {
 const languages = ["en-IN", "hi-IN", "od-IN", "bn-IN"] as const;
 
 describe("buyer deduction timing", () => {
+  it("does not apply the deduction rule before FY 2023–24", () => {
+    const today = "2023-03-31";
+    expect(deductionNote(today)).toContain("predates");
+    expect(buyerDeadlines(inv, "Buyer", today).some((x) => x.id === "fy_end")).toBe(false);
+    expect(buyerCost(inv, "Buyer", today, true).items.find((x) => x.id === "s43bh")?.amount).toBeNull();
+    expect(variantLine("loss_frame", "en-IN", { today, owner: "", supplier: "", normDays: null, taxCost: 100 })).toBeNull();
+  });
+
   it.each([
+    ["2023-04-01", "Income-tax Act, 1961, s.43B(h)"],
     ["2026-03-31", "Income-tax Act, 1961, s.43B(h)"],
     ["2026-04-01", "Income-tax Act, 2025, s.37(2)(g) read with s.37(1) and (3)"],
   ])("uses the tax year under review on %s, even on a carried invoice", (today, ref) => {
