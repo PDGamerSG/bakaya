@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { extractInvoice, type Extracted } from "./agent";
 import { claudeEnabled, MODELS } from "./claude";
 import { EVON, evonEnabled } from "./evon";
+import { sarvamLlmEnabled, sarvamLlmModel } from "./sarvam";
 import { extractByRules } from "./extract-rules";
 import { accuracy, FIELDS, percentile, renderReport, scoreExtraction, wilson, type IntakeRecord, type Scored } from "./intake-score";
 
@@ -14,10 +15,10 @@ export const EVAL_BUSINESS_ID = "biz_eval";
 
 /**
  * The extraction models this service would try, in order: Claude when a key is
- * set, then Gnani's Evon. Empty when neither is configured.
+ * set, then Gnani's Evon, then Sarvam. Empty when none is configured.
  */
 export function extractionModels(): string[] {
-  return [...(claudeEnabled() ? [MODELS.extract] : []), ...(evonEnabled() ? [EVON] : [])];
+  return [...(claudeEnabled() ? [MODELS.extract] : []), ...(evonEnabled() ? [EVON] : []), ...(sarvamLlmEnabled() ? [sarvamLlmModel()] : [])];
 }
 
 export async function loadHeldOut(limit = Infinity): Promise<IntakeRecord[]> {
@@ -103,6 +104,6 @@ export function summarise(results: Scored[]) {
     fields: Object.fromEntries(FIELDS.map((f) => [f, accuracy(results, f)])),
     errors: results.filter((r) => !r.score).length,
     latency_ms: { p50: percentile(ms, 50), p95: percentile(ms, 95) },
-    answered_by: { claude: by("claude"), evon: by("evon"), rules: by("rules") },
+    answered_by: { claude: by("claude"), evon: by("evon"), sarvam: by("sarvam"), rules: by("rules") },
   };
 }

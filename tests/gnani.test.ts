@@ -18,6 +18,7 @@ const failed = () => new Response(null, { status: 503 });
 beforeEach(() => {
   vi.stubGlobal("fetch", post.mockReset());
   vi.stubGlobal("gnaniCloneDeniedUntil", undefined);
+  vi.stubGlobal("gnaniDownUntil", undefined);
   vi.stubEnv("GNANI_API_KEY", "test-key");
   vi.stubEnv("GNANI_VOICE", "");
   vi.stubEnv("GNANI_LLM", "");
@@ -138,6 +139,7 @@ describe("Gnani speech", () => {
   it("uses Sarvam on network and API failures", async () => {
     post.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce(Response.json({ transcript: "500", language_code: "hi-IN" }));
     expect(await transcribe(audio)).toMatchObject({ provider: "sarvam", language: "hi-IN" });
+    vi.stubGlobal("gnaniDownUntil", undefined);
     post.mockResolvedValueOnce(failed()).mockResolvedValueOnce(Response.json({ audios: ["backup"] }));
     expect(await synthesize("Hello", "en-IN")).toMatchObject({ audioBase64: "backup", provider: "sarvam" });
   });

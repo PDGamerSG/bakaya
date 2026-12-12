@@ -21,7 +21,7 @@ const STOPS: Stop[] = [
 ];
 
 type Providers = Record<string, boolean | string>;
-const PROVIDER_LABEL: Record<string, string> = { claude: "Claude", sarvam: "Sarvam voice", gnani_stt: "Gnani Prisma STT", gnani_tts: "Gnani Timbre TTS", gnani_llm: "Gnani Evon", gnani_voice_clone: "Gnani voice cloning", featherless: "Featherless", razorpay: "Razorpay", whatsapp: "WhatsApp" };
+const PROVIDER_LABEL: Record<string, string> = { claude: "Claude", sarvam: "Sarvam voice", gnani_stt: "Gnani Prisma STT", gnani_tts: "Gnani Timbre TTS", gnani_llm: "Gnani Evon", sarvam_llm: "Sarvam LLM", gnani_voice_clone: "Gnani voice cloning", featherless: "Featherless", razorpay: "Razorpay", whatsapp: "WhatsApp" };
 
 export function JudgeStrip() {
   const router = useRouter();

@@ -5,7 +5,8 @@ import { LADDER } from "@/lib/ladder";
 import { CALL_POLICY } from "@/lib/calls";
 import { LANGS } from "@/lib/templates";
 import { gnaniEnabled, sarvamEnabled } from "@/lib/voice";
-import { cloneEnabled } from "@/lib/gnani";
+import { cloneEnabled, gnaniLlmQuotaOk, gnaniRetryAt, gnaniUp } from "@/lib/gnani";
+import { sarvamLlmEnabled, sarvamLlmModel } from "@/lib/sarvam";
 import { evonEnabled } from "@/lib/evon";
 import { featherlessEnabled } from "@/lib/featherless";
 import { razorpayEnabled } from "@/lib/razorpay";
@@ -25,11 +26,21 @@ export const GET = publicRoute(async () =>
       gnani_tts: gnaniEnabled(),
       gnani_llm: evonEnabled(),
       gnani_voice_clone: cloneEnabled(),
+      sarvam_llm: sarvamLlmEnabled(),
       featherless: featherlessEnabled(),
       razorpay: razorpayEnabled(),
       whatsapp: whatsappEnabled(),
     },
-    models: MODELS,
+    models: { ...MODELS, backup_llm: sarvamLlmEnabled() ? sarvamLlmModel() : null },
+    // What answers when a provider fails. Each step is skipped when it is not configured.
+    fallbacks: {
+      gnani_up: gnaniEnabled() ? gnaniUp() : null,
+      gnani_retry_at: gnaniRetryAt(),
+      gnani_llm_quota_ok: gnaniEnabled() ? gnaniLlmQuotaOk() : null,
+      speech_to_text: ["gnani", "sarvam"],
+      text_to_speech: ["gnani", "sarvam", "text without audio"],
+      structured_text: ["claude", "gnani evon", "sarvam", "rules and templates"],
+    },
     languages: LANGS,
     ladder: LADDER.map((l) => ({ stage: l.stage, offset_days_from_due: Number.isNaN(l.offset) ? null : l.offset, label: l.label, kind: l.kind })),
     legal: {

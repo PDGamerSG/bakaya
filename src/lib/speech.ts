@@ -1,15 +1,21 @@
-import { cloneEnabled, gnaniEnabled, gnaniPost, supportsSpeech, voices, type Embedding } from "./gnani";
+import { cloneEnabled, gnaniEnabled, gnaniPost, gnaniUp, supportsSpeech, voices, type Embedding } from "./gnani";
 
 export type VoiceProvider = "sarvam" | "gnani";
 export type SttResult = { transcript: string; language: string | null; confidence: number | null; provider: VoiceProvider };
 export type TtsResult = { audioBase64: string; mime: string; provider: VoiceProvider; cloned: boolean };
 
 export function sarvamEnabled() {
-  return Boolean(process.env.SARVAM_API_KEY);
+  return Boolean(process.env.SARVAM_API_KEY?.trim());
 }
 
+/**
+ * Gnani first when it is configured and can handle the language. While Gnani is
+ * in an outage cooldown, Sarvam takes the request directly; Gnani is still tried
+ * when Sarvam is not configured, since there is nothing else to use.
+ */
 export function preferGnani(provider?: VoiceProvider, language?: string | null) {
-  return provider !== "sarvam" && gnaniEnabled() && (!language || language === "unknown" || language === "indic-auto" || supportsSpeech(language));
+  return provider !== "sarvam" && gnaniEnabled() && (gnaniUp() || !sarvamEnabled()) &&
+    (!language || language === "unknown" || language === "indic-auto" || supportsSpeech(language));
 }
 
 export function keyterms(terms: string[]) {
@@ -41,7 +47,7 @@ export async function transcribe(audio: Blob, language?: string | null, provider
   form.append("mode", "transcribe");
   form.append("language_code", lang || "unknown");
   const res = await fetch("https://api.sarvam.ai/speech-to-text", {
-    method: "POST", headers: { "api-subscription-key": process.env.SARVAM_API_KEY! },
+    method: "POST", headers: { "api-subscription-key": process.env.SARVAM_API_KEY!.trim() },
     body: form, signal: AbortSignal.timeout(45_000),
   });
   if (!res.ok) throw new Error("Speech recognition failed");
@@ -79,7 +85,7 @@ export async function synthesize(text: string, lang: string, opts: SpeechOptions
       : lang === "en-IN" ? process.env.SARVAM_SPEAKER_EN || "simran_en_customer" : undefined;
     const attempt = (field: string, voice?: string) => fetch("https://api.sarvam.ai/text-to-speech", {
       method: "POST",
-      headers: { "api-subscription-key": process.env.SARVAM_API_KEY!, "Content-Type": "application/json" },
+      headers: { "api-subscription-key": process.env.SARVAM_API_KEY!.trim(), "Content-Type": "application/json" },
       body: JSON.stringify({ text, [field]: lang, model: "bulbul:v4-flash", speaker: voice }),
       signal: AbortSignal.timeout(45_000),
     });

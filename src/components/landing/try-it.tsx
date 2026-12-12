@@ -9,9 +9,16 @@ import { TRY_SAMPLES } from "@/lib/try-samples";
 
 type Item = { description: string; qty: number; unit: string; rate: number };
 type Result = {
-  extractor: "claude" | "rules";
+  extractor: "claude" | "evon" | "sarvam" | "rules";
   extracted: { buyer_name: string; items: Item[]; gst_rate: number | null; agreed_credit_days: number | null; clarifying_question: string | null };
   preview: SalePreview | null;
+};
+
+const READ_BY: Record<Result["extractor"], string> = {
+  claude: "Read by Claude, checked by code",
+  evon: "Read by Gnani Evon, checked by code",
+  sarvam: "Read by Sarvam, checked by code",
+  rules: "Read by built-in rules (no AI model answered)",
 };
 
 const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -128,7 +135,7 @@ export function TryIt() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[15px] font-semibold text-ink">{result.extracted.buyer_name || "Buyer not named"}</p>
                 <span className="rounded-full bg-ink/[0.06] px-2.5 py-1 text-[11px] text-ink-soft">
-                  {result.extractor === "claude" ? "Read by Claude, checked by code" : "Read by built-in rules (no AI key set)"}
+                  {READ_BY[result.extractor] ?? READ_BY.rules}
                 </span>
               </div>
 

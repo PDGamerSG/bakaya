@@ -4,7 +4,8 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 import { q } from "./db";
 import { id } from "./util";
-import { evonJson } from "./evon";
+import { evonJson, type EvonEvent } from "./evon";
+import { sarvamJson, type SarvamEvent } from "./sarvam";
 
 /** Model per job (PROJECT_PLAN.md §6). */
 export const MODELS = {
@@ -112,27 +113,30 @@ export async function claudeJson<S extends z.ZodType>(
   return null;
 }
 
-/** Only the structured text jobs opt in. Images, tools and legal drafting stay separate. */
+/**
+ * Structured text jobs: Claude, then Gnani's Evon, then Sarvam's chat model.
+ * Images, tools and legal drafting stay separate. A null value means every
+ * provider failed and the caller's rules or template answer.
+ */
 export async function agentJson<S extends z.ZodType>(
   ctx: Ctx,
   opts: { model: string; system: string; user: string; schema: S; maxTokens?: number; effort?: Effort },
-) {
+): Promise<{ value: z.infer<S> | null; source: "claude" | "evon" | "sarvam" }> {
   const first = await claudeJson(ctx, opts);
-  if (first) return { value: first, source: "claude" as const };
-  const value = await evonJson({
-    ...opts,
-    wording: ctx.feature.startsWith("reminder."),
-    ctx: {
-      async record(e) {
-        await q(
-          `INSERT INTO ai_events (id,business_id,invoice_id,feature,provider,model,input_tokens,output_tokens,cost_usd,via_gateway)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'direct')`,
-          [id("ai"), ctx.businessId, ctx.invoiceId ?? null, ctx.feature, e.provider, e.model, e.input, e.output, e.cost],
-        );
-      },
+  if (first) return { value: first, source: "claude" };
+  const record = {
+    async record(e: EvonEvent | SarvamEvent) {
+      await q(
+        `INSERT INTO ai_events (id,business_id,invoice_id,feature,provider,model,input_tokens,output_tokens,cost_usd,via_gateway)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'direct')`,
+        [id("ai"), ctx.businessId, ctx.invoiceId ?? null, ctx.feature, e.provider, e.model, e.input, e.output, e.cost],
+      );
     },
-  });
-  return { value, source: "evon" as const };
+  };
+  const job = { ...opts, wording: ctx.feature.startsWith("reminder."), ctx: record };
+  const evon = await evonJson(job);
+  if (evon) return { value: evon, source: "evon" };
+  return { value: await sarvamJson(job), source: "sarvam" };
 }
 
 /** Plain text call (long-form drafting). Streams to avoid HTTP timeouts. */
