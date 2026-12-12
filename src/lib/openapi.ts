@@ -9,7 +9,7 @@ import * as S from "./schemas";
 
 type Auth = "session" | "public" | "token" | "webhook" | "oidc";
 type Body = z.ZodType | { multipart: Record<string, { type: "string" | "file"; description: string; required?: boolean }> };
-export type Op = { method: "get" | "post" | "patch" | "delete"; path: string; tag: string; summary: string; auth: Auth; body?: Body; query?: Record<string, string> };
+export type Op = { method: "get" | "post" | "patch" | "delete"; path: string; tag: string; summary: string; auth: Auth; body?: Body; query?: Record<string, string>; requiredQuery?: string[] };
 
 const audio = { type: "file" as const, description: "Recorded audio (WebM/WAV/MP3), up to 30 s / 6 MB" };
 
@@ -38,6 +38,7 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/audit/verify", tag: "Dashboard", summary: "Re-compute the audit log's hash chain; reports where it breaks", auth: "session" },
   { method: "get", path: "/api/digest", tag: "Dashboard", summary: "Owner briefing in the owner's language", auth: "session", query: { audio: "1 to include spoken audio", provider: "sarvam (default) or gnani" } },
   { method: "get", path: "/api/export", tag: "Dashboard", summary: "Invoices as CSV", auth: "session" },
+  { method: "get", path: "/api/export/tally", tag: "Dashboard", summary: "Sales and receipts as Tally import XML", auth: "session", query: { from: "First date, inclusive (YYYY-MM-DD)", to: "Last date, inclusive (YYYY-MM-DD)" }, requiredQuery: ["from", "to"] },
   // Intake
   { method: "post", path: "/api/intake/transcribe", tag: "Intake", summary: "Speech to text for a voice note", auth: "session", body: { multipart: { audio: { ...audio, required: true }, language: { type: "string", description: "BCP-47 code, or omit to auto-detect" }, provider: { type: "string", description: "sarvam (default) or gnani" } } } },
   { method: "post", path: "/api/intake/extract", tag: "Intake", summary: "Invoice fields from a transcript, with a second-model cross-check when configured", auth: "session", body: S.ExtractBody },
@@ -46,6 +47,7 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/buyers", tag: "Buyers", summary: "List buyers", auth: "session" },
   { method: "post", path: "/api/buyers", tag: "Buyers", summary: "Add a buyer (GSTIN checksum validated)", auth: "session", body: S.BuyerBody },
   { method: "get", path: "/api/buyers/{id}/statement", tag: "Buyers", summary: "Statements of account sent to this buyer", auth: "session" },
+  { method: "get", path: "/api/buyers/{id}/msme1", tag: "Buyers", summary: "Supplier statement for Form MSME-1", auth: "session", query: { period: "YYYY-H1 (Apr–Sep) or YYYY-H2 (Oct–Mar), defaults to the last completed half-year", format: "html (default) or csv" } },
   { method: "post", path: "/api/buyers/{id}/statement", tag: "Buyers", summary: "Create a balance-confirmation statement with a buyer link", auth: "session" },
   { method: "get", path: "/api/buyers/{id}/portal", tag: "Buyers", summary: "Buyer portal link (all open invoices in one place)", auth: "session" },
   { method: "post", path: "/api/buyers/{id}/portal", tag: "Buyers", summary: "Get or rotate the buyer portal link", auth: "session", body: S.PortalLinkBody },
@@ -131,7 +133,7 @@ export function openApiDocument(serverUrl: string) {
   const paths: Record<string, Record<string, object>> = {};
   for (const op of OPERATIONS) {
     const params = [...op.path.matchAll(/\{(\w+)\}/g)].map((m) => ({ name: m[1], in: "path", required: true, schema: { type: "string" } }));
-    const query = Object.entries(op.query ?? {}).map(([name, description]) => ({ name, in: "query", required: false, description, schema: { type: "string" } }));
+    const query = Object.entries(op.query ?? {}).map(([name, description]) => ({ name, in: "query", required: op.requiredQuery?.includes(name) ?? false, description, schema: { type: "string" } }));
     (paths[op.path] ??= {})[op.method] = {
       tags: [op.tag],
       summary: op.summary,
