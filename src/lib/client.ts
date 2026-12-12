@@ -156,4 +156,5 @@ export type Dashboard = {
   audit: { id: string; invoice_id: string | null; actor: string; action: string; detail: unknown; created_at: string }[];
   cash_forecast?: CashForecast;
   ageing?: import("@/components/app/dashboard-extras").Ageing;
+  worklist?: import("@/lib/worklist").Worklist;
 };

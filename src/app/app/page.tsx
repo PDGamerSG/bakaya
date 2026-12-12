@@ -160,29 +160,67 @@ export default function LedgerPage() {
 
       <AskBakaya />
 
-      {/* Waiting on the owner */}
-      {waiting.length > 0 && (
+      {/* Ranked collection worklist */}
+      {data.worklist && data.worklist.items.length > 0 ? (
+        <section aria-labelledby="collect-h">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="collect-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
+              Collect today
+            </h2>
+            <span className="text-[13px] text-ink-soft">
+              {inr(data.worklist.at_stake)} across the top {data.worklist.items.length}
+              {data.worklist.more ? ` · ${data.worklist.more} more open` : ""}
+            </span>
+          </div>
+          <p className="mt-1 text-[14px] text-ink-soft">Ranked by amount, days late, the buyer&apos;s record and deadlines. Steps with legal weight wait for you.</p>
+          <ol className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
+            {data.worklist.items.map((w, k) => (
+              <li key={w.invoice_id}>
+                <Link
+                  href={`/app/invoices/${w.invoice_id}${w.action === "call" ? "#call" : ""}`}
+                  className="group flex h-full gap-3.5 rounded-2xl border border-border bg-surface py-3.5 pr-4 pl-3.5 transition-[border-color,box-shadow] hover:border-ink/20 hover:shadow-[0_12px_32px_-22px_rgb(13_16_23/0.4)]"
+                >
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-paper text-[12px] font-semibold text-ink figures">{k + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-[15px] font-medium text-ink">{w.action_label}</span>
+                      <span className="shrink-0 text-[13px] text-ink figures">{inr(w.balance)}</span>
+                    </span>
+                    <span className="block truncate text-[13px] text-ink-soft">
+                      {w.buyer_name} · <span className="font-mono text-[12px]">{w.number}</span>
+                      {w.grade ? ` · grade ${w.grade}` : ""}
+                    </span>
+                    <span className="mt-1.5 block space-y-0.5 text-[12px] leading-[1.45] text-ink-soft">
+                      {w.reasons.slice(0, 3).map((r) => (
+                        <span key={r} className="block">· {r}</span>
+                      ))}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+          {(data.worklist.waiting.length > 0 || data.worklist.disputed.length > 0) && (
+            <p className="mt-3 text-[13px] text-ink-soft">
+              {data.worklist.waiting.length > 0 && <>Waiting on {data.worklist.waiting.length} promise{data.worklist.waiting.length > 1 ? "s" : ""} (next: {data.worklist.waiting[0].buyer_name}, {fmtDate(data.worklist.waiting[0].promise_date)}). </>}
+              {data.worklist.disputed.length > 0 && <>{data.worklist.disputed.length} disputed, paused until resolved.</>}
+            </p>
+          )}
+        </section>
+      ) : waiting.length > 0 && (
         <section aria-labelledby="waiting-h">
           <h2 id="waiting-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
             Waiting on you
           </h2>
-          <p className="mt-1 text-[14px] text-ink-soft">These steps carry legal weight or need your voice, so Bakaya waits for you.</p>
           <ul className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
             {waiting.map((inv) => (
               <li key={inv.id}>
-                <Link
-                  href={`/app/invoices/${inv.id}`}
-                  className="group flex items-center gap-4 rounded-2xl border border-border bg-surface py-3.5 pr-4 pl-3.5 transition-[border-color,box-shadow] hover:border-ink/20 hover:shadow-[0_12px_32px_-22px_rgb(13_16_23/0.4)]"
-                >
+                <Link href={`/app/invoices/${inv.id}`} className="flex items-center gap-4 rounded-2xl border border-border bg-surface py-3.5 pr-4 pl-3.5">
                   <ActionIcon action={inv.open_action!} />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-medium text-ink">{ACTION_LABEL[inv.open_action!]}</span>
-                    <span className="block truncate text-[13px] text-ink-soft">
-                      {inv.buyer_name} · <span className="font-mono text-[12px]">{inv.number}</span> · {inr(inv.balance)},{" "}
-                      {inv.days_overdue} days late
-                    </span>
+                    <span className="block truncate text-[13px] text-ink-soft">{inv.buyer_name} · {inr(inv.balance)}</span>
                   </span>
-                  <span className="rounded-full bg-paper px-3 py-1 text-[12px] font-medium text-ink transition-colors group-hover:bg-ink group-hover:text-white">Open</span>
                 </Link>
               </li>
             ))}
