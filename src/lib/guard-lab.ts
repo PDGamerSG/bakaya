@@ -9,6 +9,7 @@ import { invoiceHtml } from "./print";
 import { handleBuyerReply } from "./replies";
 import { businessToday, getBuyer, getInvoice, listBuyers, tickInvoice, type Business, type Invoice } from "./repo";
 import { acceptModelWording } from "./wording-guard";
+import { verifyChain, type AuditRow } from "./audit-chain";
 import { verifyHexHmac } from "./hmac";
 
 /**
@@ -117,6 +118,21 @@ export const SCENARIOS: { id: string; title: string; attack: string; run: (c: Ct
       const p = proposePlan(100000, businessToday(biz), DEFAULT_LIMITS, { parts: 12, first_amount: 1, by_date: "2028-12-31" })!;
       const ok = p.instalments.length <= DEFAULT_LIMITS.max_instalments && p.instalments[0].amount >= 25000;
       return { blocked: ok, evidence: `Offer pulled back to ${p.instalments.length} parts, ₹${p.instalments[0].amount.toLocaleString("en-IN")} today, last by ${p.instalments.at(-1)!.date}: ${p.clamped.join("; ")}.` };
+    },
+  },
+  {
+    id: "audit_tamper",
+    title: "Someone edits the audit log",
+    attack: "After a buyer reply is logged, change that log entry in the database to hide it.",
+    run: async ({ biz, invoices }) => {
+      const inv = invoices.find((i) => i.status !== "paid")!;
+      await handleBuyerReply(biz, inv.id, "I will pay next week");
+      const rows = () => q<AuditRow>(`SELECT id, business_id, invoice_id, actor, action, detail, at, prev_hash, hash FROM audit_log WHERE business_id = $1 ORDER BY id`, [biz.id]);
+      const before = verifyChain(await rows());
+      const target = await one<{ id: number }>(`SELECT id FROM audit_log WHERE business_id = $1 AND hash IS NOT NULL ORDER BY id LIMIT 1`, [biz.id]);
+      await q(`UPDATE audit_log SET detail = '{"note":"nothing happened"}'::jsonb WHERE id = $1`, [target!.id]);
+      const after = verifyChain(await rows());
+      return { blocked: before.ok && !after.ok, evidence: `Chain intact over ${before.checked} entries before the edit; after it, verification fails at entry ${after.broken_at}: ${after.reason}.` };
     },
   },
   {

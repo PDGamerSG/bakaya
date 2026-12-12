@@ -15,7 +15,7 @@ type Stop = { n: number; title: string; body: string; go: "tour" | "call" | "eva
 const STOPS: Stop[] = [
   { n: 1, title: "Run the guided demo", body: "Seven clicks: a spoken sale to a filed case and a paid invoice.", go: "tour" },
   { n: 2, title: "Get paid on a call", body: "Start the AI call, send the pay link, pay as the buyer, hear it confirm.", go: "call" },
-  { n: 3, title: "Watch it say no", body: "Prompt injection, forged webhooks, other tenants: each attack blocked, live.", go: "lab" },
+  { n: 3, title: "Watch it say no", body: "Prompt injection, forged webhooks, a tampered audit log: each attack blocked, live.", go: "lab" },
   { n: 4, title: "Check the law", body: "Due dates and interest computed live against hand-worked values.", go: "evals" },
   { n: 5, title: "Be the buyer", body: "One page with every open invoice, interest so far and a one-tap payment.", go: "portal" },
 ];
