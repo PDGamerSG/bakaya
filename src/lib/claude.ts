@@ -7,7 +7,7 @@ import { id } from "./util";
 
 /** Model per job (PROJECT_PLAN.md §6). */
 export const MODELS = {
-  extract: "claude-haiku-5-5", // extraction, reply classification, reminder wording
+  extract: process.env.EXTRACT_MODEL || "claude-haiku-5-5", // extraction, reply classification, reminder wording
   agent: "claude-sonnet-5-5", // live voice call turns
   legal: "claude-opus-5-5", // demand letter
 } as const;
