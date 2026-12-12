@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { json, publicRoute, rateLimit } from "@/lib/api";
-import { q } from "@/lib/db";
+import { pruneSandboxes, q } from "@/lib/db";
 import { verifyGithubOidc } from "@/lib/oidc";
 import { audit, businessToday, tickAll, type Business } from "@/lib/repo";
 
@@ -37,7 +37,7 @@ export const POST = publicRoute(
       }
       caller = `github:${v.claims.workflow_ref ?? v.claims.repository}`;
     }
-    const businesses = await q<Business>(`SELECT * FROM businesses ORDER BY id`);
+    const businesses = await q<Business>(`SELECT * FROM businesses WHERE sandbox_of IS NULL ORDER BY id`);
     const results = [];
     for (const biz of businesses) {
       const ran = await tickAll(biz);
@@ -45,7 +45,8 @@ export const POST = publicRoute(
       if (steps) await audit(biz.id, null, "agent", "cron.tick", { caller, steps });
       results.push({ business_id: biz.id, today: businessToday(biz), invoices: Object.keys(ran).length, steps, ran });
     }
-    return json({ ok: true, at: new Date().toISOString(), caller, businesses: results });
+    const pruned = await pruneSandboxes(48);
+    return json({ ok: true, at: new Date().toISOString(), caller, sandboxes_pruned: pruned, businesses: results });
   },
   { checkOrigin: false },
 );

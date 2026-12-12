@@ -1,6 +1,7 @@
 import "server-only";
 import { SCHEMA_SQL } from "./schema";
-import { seed } from "./seed";
+import { randomBytes } from "node:crypto";
+import { SANDBOX_TEMPLATES, seed, type SandboxTemplate } from "./seed";
 
 /**
  * Tiny database adapter.
@@ -83,10 +84,50 @@ export async function one<T = Row>(sql: string, params: unknown[] = []): Promise
 }
 
 /** Drop all data and reseed. Used by the demo reset endpoint. */
-export async function resetDemo(): Promise<void> {
+const TENANT_TABLES = ["statements", "audit_log", "ai_events", "letters", "calls", "messages", "ladder_steps", "invoices", "buyers"];
+
+async function wipeBusiness(run: DbState["run"], businessId: string) {
+  for (const t of TENANT_TABLES) await run(`DELETE FROM ${t} WHERE business_id = $1`, [businessId]);
+  await run(`DELETE FROM businesses WHERE id = $1`, [businessId]);
+}
+
+/**
+ * Restores one business to its seeded state. A sandbox is reseeded under the
+ * same id, so the visitor's session keeps working; other businesses and other
+ * visitors' sandboxes are untouched.
+ */
+export async function resetDemo(businessId: string): Promise<void> {
   const s = state();
   await s.ready;
-  const tables = ["webhook_events", "statements", "audit_log", "ai_events", "letters", "calls", "messages", "ladder_steps", "invoices", "buyers", "businesses"];
-  for (const t of tables) await s.run(`DELETE FROM ${t}`);
-  await seed(s.run);
+  const row = (await s.run(`SELECT id, sandbox_of FROM businesses WHERE id = $1`, [businessId]))[0] as { id: string; sandbox_of: string | null } | undefined;
+  const template = (row?.sandbox_of ?? businessId) as SandboxTemplate;
+  if (!SANDBOX_TEMPLATES.includes(template)) return;
+  const suffix = row?.sandbox_of ? businessId.slice(template.length + 1) : undefined;
+  await wipeBusiness(s.run, businessId);
+  await seed(s.run, { only: template, suffix });
+}
+
+/** A private copy of a demo business for one visitor. Returns its id. */
+export async function createSandbox(template: SandboxTemplate): Promise<string> {
+  const s = state();
+  await s.ready;
+  const suffix = randomBytes(6).toString("base64url").replace(/[^A-Za-z0-9]/g, "x");
+  await seed(s.run, { only: template, suffix });
+  return `${template}_${suffix}`;
+}
+
+/** Drops sandboxes older than `hours` (called by the daily tick). */
+export async function pruneSandboxes(hours = 48): Promise<number> {
+  const s = state();
+  await s.ready;
+  const old = (await s.run(`SELECT id FROM businesses WHERE sandbox_of IS NOT NULL AND created_at < now() - ($1::int * interval '1 hour')`, [hours])) as { id: string }[];
+  for (const b of old) await wipeBusiness(s.run, b.id);
+  return old.length;
+}
+
+export async function sandboxCount(): Promise<number> {
+  const s = state();
+  await s.ready;
+  const r = (await s.run(`SELECT count(*)::int AS n FROM businesses WHERE sandbox_of IS NOT NULL`)) as { n: number }[];
+  return Number(r[0]?.n ?? 0);
 }

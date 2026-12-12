@@ -3,9 +3,9 @@ import { resetDemo } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
-/** Restore the seeded demo data for every demo account. */
-export const POST = route(async (req) => {
+/** Restore this business (or this visitor's sandbox) to its seeded demo state. Other businesses are untouched. */
+export const POST = route(async (req, { biz }) => {
   rateLimit(req, "reset", 5);
-  await resetDemo();
+  await resetDemo(biz.id);
   return json({ ok: true });
 });

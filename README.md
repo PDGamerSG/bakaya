@@ -112,6 +112,8 @@ Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 o
 
 ## Security
 
+- Each visitor who clicks "Try the demo" gets a private sandbox copy of the demo business, so judges never collide. A GitHub Actions job pings the free Render instance every 10 minutes so it does not cold-start during judging.
+
 - OpenAPI 3.1 at `/api/openapi`, generated from the request validators; a test fails if any route is missing from it.
 
 - Signed, httpOnly, SameSite session cookie. The business is always resolved from the cookie, never from the request. Each query filters on `business_id`; another tenant's invoice returns 404.
