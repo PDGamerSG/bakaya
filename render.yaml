@@ -3,7 +3,15 @@ databases:
     plan: free
     databaseName: bakaya
     user: bakaya
-    ipAllowList: [] # private network only
+    region: oregon
+    # The web service runs in Singapore and the free database landed in Oregon.
+    # Internal hostnames only resolve inside one region, so the app connects to
+    # the external TLS endpoint, allowed only from Render Singapore's outbound ranges.
+    ipAllowList:
+      - source: 74.220.52.0/24
+        description: Render Singapore outbound
+      - source: 74.220.60.0/24
+        description: Render Singapore outbound
 
 services:
   - type: web
@@ -22,10 +30,28 @@ services:
         value: "22"
       - key: APP_URL
         value: https://bakaya.pallabdas.me
-      - key: DATABASE_URL
+      - key: PGHOST
         fromDatabase:
           name: bakaya-db
-          property: connectionString
+          property: host
+      - key: PGPORT
+        fromDatabase:
+          name: bakaya-db
+          property: port
+      - key: PGUSER
+        fromDatabase:
+          name: bakaya-db
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: bakaya-db
+          property: password
+      - key: PGDATABASE
+        fromDatabase:
+          name: bakaya-db
+          property: database
+      - key: PGHOST_SUFFIX
+        value: .oregon-postgres.render.com
       - key: SESSION_SECRET
         generateValue: true
       - key: PAYMENT_WEBHOOK_SECRET
