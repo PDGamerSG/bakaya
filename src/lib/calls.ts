@@ -10,11 +10,11 @@ import { callOpening, normLang } from "./templates";
 import { id, inr, payLink } from "./util";
 import { speechToText, textToSpeech, type VoiceProvider } from "./voice";
 
-export type Turn = { role: "agent" | "buyer"; text: string; english?: string | null; intent?: string; at: string };
+export type Turn = { cloned?: boolean; role: "agent" | "buyer"; text: string; english?: string | null; intent?: string; at: string };
 type CallRow = { id: string; invoice_id: string; language: string; turns: Turn[]; status: string; outcome: string | null; promise_date: string | null };
 
 /** Start a browser voice call to the buyer. The judge or tester plays the buyer. */
-export async function startCall(biz: Business, invoiceId: string, provider: VoiceProvider) {
+export async function startCall(biz: Business, invoiceId: string, provider?: VoiceProvider) {
   const inv = await getInvoice(biz.id, invoiceId);
   if (!inv) throw new HttpError(404, "Invoice not found");
   if (inv.status === "paid") throw new HttpError(409, "Invoice is already paid");
@@ -22,12 +22,15 @@ export async function startCall(biz: Business, invoiceId: string, provider: Voic
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
   await assertCallAllowed(biz, inv.id);
   const lang = normLang(buyer.language);
-  const opening = callOpening(lang, { buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, amount: inr(inv.total), due: inv.due_date });
+  const details = { buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, amount: inr(inv.total), due: inv.due_date };
+  const normal = callOpening(lang, details);
+  const cloneText = callOpening(lang, { ...details, owner: biz.owner_name });
+  const audio = await textToSpeech({ feature: "call.tts", businessId: biz.id, invoiceId: inv.id }, normal, lang, { provider, useClone: true, cloneText });
+  const opening = audio?.cloned ? cloneText : normal;
   const callId = id("call");
-  const turns: Turn[] = [{ role: "agent", text: opening, at: new Date().toISOString() }];
+  const turns: Turn[] = [{ role: "agent", text: opening, cloned: audio?.cloned ?? false, at: new Date().toISOString() }];
   await q(`INSERT INTO calls (id,business_id,invoice_id,language,turns) VALUES ($1,$2,$3,$4,$5)`, [callId, biz.id, inv.id, lang, JSON.stringify(turns)]);
   await audit(biz.id, inv.id, "agent", "call.started", { call_id: callId, language: lang, simulated: "browser call" });
-  const audio = await textToSpeech({ feature: "call.tts", businessId: biz.id, invoiceId: inv.id }, opening, lang, { provider });
   return { call_id: callId, language: lang, agent_text: opening, audio };
 }
 
@@ -37,7 +40,7 @@ export async function getCall(biz: Business, invoiceId: string, callId: string) 
   return c;
 }
 
-export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId: string, input: { audio?: Blob | null; text?: string | null; provider: VoiceProvider }) {
+export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId: string, input: { audio?: Blob | null; text?: string | null; provider?: VoiceProvider }) {
   const call = await getCall(biz, invoiceId, callId);
   if (call.status !== "live") throw new HttpError(409, "Call has ended");
   const inv = (await getInvoice(biz.id, invoiceId))!;
@@ -49,7 +52,7 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
   let heardLanguage: string | null = lang;
   if (!utterance && input.audio) {
     // Buyers code-mix; let the recogniser auto-detect rather than forcing the call language.
-    const stt = await speechToText({ ...ctx, feature: "call.stt" }, input.audio, { language: null, provider: input.provider });
+    const stt = await speechToText({ ...ctx, feature: "call.stt" }, input.audio, { language: lang === "od-IN" ? lang : null, provider: input.provider });
     utterance = stt.transcript.trim();
     heardLanguage = stt.language;
   }
@@ -60,8 +63,9 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
   if (agreed) {
     const at = new Date().toISOString();
     const turns: Turn[] = [...call.turns, { role: "buyer", text: utterance, intent: "plan_agreed", at }, { role: "agent", text: agreed.reply, english: agreed.english, at }];
-    await q(`UPDATE calls SET turns = $2, outcome = 'plan_agreed' WHERE id = $1`, [callId, JSON.stringify(turns)]);
-    const audio = await textToSpeech({ ...ctx, feature: "call.tts" }, agreed.reply, lang, { provider: input.provider });
+    await q(`UPDATE calls SET turns = $2, outcome = 'plan_agreed' WHERE id = $1 AND business_id = $3`, [callId, JSON.stringify(turns), biz.id]);
+    await audit(biz.id, invoiceId, "buyer", "call.turn", { call_id: callId, intent: "plan_agreed" });
+    const audio = await textToSpeech({ ...ctx, feature: "call.tts" }, agreed.reply, lang, { provider: input.provider, useClone: call.turns[0]?.cloned });
     return { heard: utterance, heard_language: heardLanguage, intent: "plan_agreed", promise_date: null, promise_amount: null, document_requested: null, dispute_reason: null, reply: agreed.reply, reply_english: agreed.english, end_call: false, call_status: "live", audio };
   }
 
@@ -96,13 +100,15 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
   const turns: Turn[] = [...call.turns, { role: "buyer", text: utterance, intent: turn.intent, at: now }, { role: "agent", text: turn.reply, english: turn.reply_english, at: now }];
   const ended = turn.end_call || turns.length >= 14;
   const promise = turn.intent === "promise_to_pay" && turn.promise_date ? turn.promise_date : call.promise_date;
-  await q(`UPDATE calls SET turns = $2, outcome = $3, promise_date = $4, status = $5, ended_at = CASE WHEN $5::text = 'ended' THEN now() ELSE ended_at END WHERE id = $1`, [
+  await q(`UPDATE calls SET turns = $2, outcome = $3, promise_date = $4, status = $5, ended_at = CASE WHEN $5::text = 'ended' THEN now() ELSE ended_at END WHERE id = $1 AND business_id = $6`, [
     callId,
     JSON.stringify(turns),
     turn.intent,
     promise,
     ended ? "ended" : "live",
+    biz.id,
   ]);
+  await audit(biz.id, invoiceId, "buyer", "call.turn", { call_id: callId, intent: turn.intent });
   if (turn.intent === "promise_to_pay" && turn.promise_date) {
     await q(`UPDATE invoices SET status = 'promised', promise_date = $3 WHERE id = $1 AND business_id = $2 AND status <> 'paid'`, [invoiceId, biz.id, turn.promise_date]);
     await audit(biz.id, invoiceId, "buyer", "promise_to_pay", { date: turn.promise_date, amount: turn.promise_amount, via: "voice_call" });
@@ -115,13 +121,13 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
     await audit(biz.id, invoiceId, "buyer", "human_callback_requested", { via: "voice_call" });
   }
   if (ended) await finishCall(biz, invoiceId, callId);
-  const audio = await textToSpeech({ ...ctx, feature: "call.tts" }, turn.reply, lang, { provider: input.provider });
+  const audio = await textToSpeech({ ...ctx, feature: "call.tts" }, turn.reply, lang, { provider: input.provider, useClone: call.turns[0]?.cloned });
   return { heard: utterance, heard_language: heardLanguage, ...turn, call_status: ended ? "ended" : "live", audio };
 }
 
 export async function finishCall(biz: Business, invoiceId: string, callId: string) {
   const call = await getCall(biz, invoiceId, callId);
-  if (call.status === "live") await q(`UPDATE calls SET status = 'ended', ended_at = now() WHERE id = $1`, [callId]);
+  if (call.status === "live") await q(`UPDATE calls SET status = 'ended', ended_at = now() WHERE id = $1 AND business_id = $2`, [callId, biz.id]);
   await setStepStatus(biz.id, invoiceId, "voice_call", "done", { call_id: callId, outcome: call.outcome, promise_date: call.promise_date });
   await audit(biz.id, invoiceId, "agent", "call.ended", { call_id: callId, outcome: call.outcome, promise_date: call.promise_date, turns: call.turns.length });
   return getCall(biz, invoiceId, callId);
@@ -172,7 +178,7 @@ const EN_PAY_LINK = (amount: string) => PAY_LINK_LINE["en-IN"]({ buyer: "", amou
  * on the line, then confirms the moment the signed payment event lands.
  * The amount is the balance from the ledger, never a model's number.
  */
-export async function sendPayLinkDuringCall(biz: Business, invoiceId: string, callId: string, provider: VoiceProvider) {
+export async function sendPayLinkDuringCall(biz: Business, invoiceId: string, callId: string, provider?: VoiceProvider) {
   const call = await getCall(biz, invoiceId, callId);
   if (call.status !== "live") throw new HttpError(409, "Call has ended");
   const inv = (await getInvoice(biz.id, invoiceId))!;
@@ -193,9 +199,9 @@ export async function sendPayLinkDuringCall(biz: Business, invoiceId: string, ca
     `${biz.name}: ${amount} for invoice ${inv.number}. Pay here: ${link}`,
   ]);
   const turns: Turn[] = [...call.turns, { role: "agent", text, english: lang === "en-IN" ? null : EN_PAY_LINK(amount), intent: "pay_link_sent", at: new Date().toISOString() }];
-  await q(`UPDATE calls SET turns = $2 WHERE id = $1`, [callId, JSON.stringify(turns)]);
+  await q(`UPDATE calls SET turns = $2 WHERE id = $1 AND business_id = $3`, [callId, JSON.stringify(turns), biz.id]);
   await audit(biz.id, inv.id, "agent", "call.pay_link_sent", { call_id: callId, amount: balance });
-  const audio = await textToSpeech({ feature: "call.tts", businessId: biz.id, invoiceId: inv.id }, text, lang, { provider });
+  const audio = await textToSpeech({ feature: "call.tts", businessId: biz.id, invoiceId: inv.id }, text, lang, { provider, useClone: call.turns[0]?.cloned });
   return { agent_text: text, agent_english: lang === "en-IN" ? null : EN_PAY_LINK(amount), pay_url: link, amount: balance, audio };
 }
 
@@ -204,7 +210,7 @@ export async function sendPayLinkDuringCall(biz: Business, invoiceId: string, ca
  * live, the agent thanks the buyer once, in their language, and records the
  * outcome as paid on the call.
  */
-export async function callStatus(biz: Business, invoiceId: string, callId: string, provider: VoiceProvider) {
+export async function callStatus(biz: Business, invoiceId: string, callId: string, provider?: VoiceProvider) {
   const call = await getCall(biz, invoiceId, callId);
   const inv = (await getInvoice(biz.id, invoiceId))!;
   const acked = call.turns.some((t) => t.intent === "paid_on_call");
@@ -218,8 +224,8 @@ export async function callStatus(biz: Business, invoiceId: string, callId: strin
   const text = (PAID_LINE[lang] ?? PAID_LINE["en-IN"])(v);
   const english = lang === "en-IN" ? null : PAID_LINE["en-IN"](v);
   const turns: Turn[] = [...call.turns, { role: "agent", text, english, intent: "paid_on_call", at: new Date().toISOString() }];
-  await q(`UPDATE calls SET turns = $2, outcome = 'paid_on_call' WHERE id = $1`, [callId, JSON.stringify(turns)]);
+  await q(`UPDATE calls SET turns = $2, outcome = 'paid_on_call' WHERE id = $1 AND business_id = $3`, [callId, JSON.stringify(turns), biz.id]);
   await audit(biz.id, inv.id, "agent", "call.paid_during_call", { call_id: callId, amount: inv.paid_amount });
-  const audio = await textToSpeech({ feature: "call.tts", businessId: biz.id, invoiceId: inv.id }, text, lang, { provider });
+  const audio = await textToSpeech({ feature: "call.tts", businessId: biz.id, invoiceId: inv.id }, text, lang, { provider, useClone: call.turns[0]?.cloned });
   return { call_status: call.status, invoice_status: inv.status, paid_on_call: true, ack: { agent_text: text, agent_english: english, audio } };
 }

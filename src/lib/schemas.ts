@@ -61,7 +61,7 @@ export const EinvoiceBody = z.object({ qr_text: z.string().min(1).max(4000) });
 
 export const ReplyBody = z.object({ text: z.string().min(1).max(1000) });
 
-export const CallStartBody = z.object({ provider: voiceProvider.default("sarvam") });
+export const CallStartBody = z.object({ provider: voiceProvider.optional() });
 
 export const LetterEditBody = z.object({ letter_id: z.string(), body: z.string().min(50).max(20000) });
 
@@ -71,10 +71,13 @@ export const PaidBody = z.object({ amount: z.number().positive().max(1e10).nulli
 
 export const PlanBody = z.object({ instalments: z.array(z.object({ amount: z.number().positive(), date: isoDate })).min(1).max(6) });
 
+export const VoiceForm = z.object({ language });
+
 export const TtsBody = z.object({
   text: z.string().min(1).max(1500),
-  language,
-  provider: voiceProvider.default("sarvam"),
+  language: z.enum([...language.options, "gu-IN", "kn-IN", "ml-IN", "mr-IN", "pa-IN", "ta-IN", "te-IN"]),
+  provider: voiceProvider.optional(),
+  use_clone: z.boolean().optional(),
   invoice_id: z.string().nullish(),
 });
 
@@ -92,7 +95,7 @@ export const AskBody = z.object({
   question: z.string().min(2).max(500),
   language: language.nullish(),
   speak: z.boolean().default(false),
-  provider: voiceProvider.default("sarvam"),
+  provider: voiceProvider.optional(),
 });
 
 export const disputeCategory = z.enum(["quality", "short_supply", "price_mismatch", "not_received", "duplicate_invoice", "other"]);

@@ -29,6 +29,12 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/demo/start", tag: "Session", summary: "One-click private demo sandbox (signs the visitor in)", auth: "public", body: S.DemoStartBody },
   { method: "post", path: "/api/demo/reset", tag: "Session", summary: "Reseed this business or sandbox only", auth: "session" },
   // Dashboard
+  { method: "get", path: "/api/settings/voice", tag: "Dashboard", summary: "Voice availability and enrolment status", auth: "session" },
+  { method: "post", path: "/api/settings/voice", tag: "Dashboard", summary: "Save the owner's voice after spoken consent", auth: "session", body: { multipart: {
+    audio_file: { type: "file", description: "Owner reading the consent sentence, mono PCM16 WAV, 5–30 s, up to 6 MB", required: true },
+    language: { type: "string", description: "Language of the consent sentence (en-IN, hi-IN, bn-IN or od-IN)", required: true },
+  } } },
+  { method: "delete", path: "/api/settings/voice", tag: "Dashboard", summary: "Remove the owner's voice", auth: "session" },
   { method: "get", path: "/api/dashboard", tag: "Dashboard", summary: "KPIs, invoices, buyer scores, cash forecast", auth: "session", query: { tick: "1 to run due ladder steps first" } },
   { method: "post", path: "/api/clock", tag: "Dashboard", summary: "Move the demo clock and run what came due", auth: "session", body: S.ClockBody },
   { method: "post", path: "/api/ask", tag: "Dashboard", summary: "Ask Bakaya: a question by text or voice, answered in the owner's language from read-only tools", auth: "session", body: S.AskBody },
@@ -36,12 +42,12 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/settings/negotiation", tag: "Dashboard", summary: "The owner's negotiation limits", auth: "session" },
   { method: "post", path: "/api/settings/negotiation", tag: "Dashboard", summary: "Set what the agent may offer without asking (parts, latest date, minimum today)", auth: "session", body: S.NegotiationBody },
   { method: "get", path: "/api/audit/verify", tag: "Dashboard", summary: "Re-compute the audit log's hash chain; reports where it breaks", auth: "session" },
-  { method: "get", path: "/api/digest", tag: "Dashboard", summary: "Owner briefing in the owner's language", auth: "session", query: { audio: "1 to include spoken audio", provider: "sarvam (default) or gnani" } },
+  { method: "get", path: "/api/digest", tag: "Dashboard", summary: "Owner briefing in the owner's language", auth: "session", query: { audio: "1 to include spoken audio", provider: "gnani (default when supported and configured) or sarvam" } },
   { method: "get", path: "/api/export", tag: "Dashboard", summary: "Invoices as CSV", auth: "session" },
   { method: "get", path: "/api/export/tally", tag: "Dashboard", summary: "Sales and receipts as Tally import XML", auth: "session", query: { from: "First date, inclusive (YYYY-MM-DD)", to: "Last date, inclusive (YYYY-MM-DD)" }, requiredQuery: ["from", "to"] },
   { method: "get", path: "/api/export/gstr1", tag: "Dashboard", summary: "Prepare GSTR-1 data for the accountant", auth: "session", query: { period: "Invoice month (YYYY-MM)", format: "json (default) or csv (B2B only)" }, requiredQuery: ["period"] },
   // Intake
-  { method: "post", path: "/api/intake/transcribe", tag: "Intake", summary: "Speech to text for a voice note", auth: "session", body: { multipart: { audio: { ...audio, required: true }, language: { type: "string", description: "BCP-47 code, or omit to auto-detect" }, provider: { type: "string", description: "sarvam (default) or gnani" } } } },
+  { method: "post", path: "/api/intake/transcribe", tag: "Intake", summary: "Speech to text for a voice note", auth: "session", body: { multipart: { audio: { ...audio, required: true }, language: { type: "string", description: "BCP-47 code, or omit to auto-detect" }, provider: { type: "string", description: "gnani (default when supported and configured) or sarvam" } } } },
   { method: "post", path: "/api/intake/extract", tag: "Intake", summary: "Invoice fields from a transcript, with a second-model cross-check when configured", auth: "session", body: S.ExtractBody },
   { method: "post", path: "/api/intake/photo", tag: "Intake", summary: "Invoice fields from a photo of a handwritten bill", auth: "session", body: { multipart: { image: { type: "file", description: "JPEG, PNG, WebP or GIF, up to 5 MB", required: true }, note: { type: "string", description: "Optional hint" } } } },
   // Buyers
@@ -81,11 +87,11 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/invoices/{id}/packet", tag: "Invoices", summary: "ODR filing packet", auth: "session" },
   // Calls
   { method: "post", path: "/api/invoices/{id}/call", tag: "Calls", summary: "Start an AI voice call (discloses it is automated)", auth: "session", body: S.CallStartBody },
-  { method: "post", path: "/api/invoices/{id}/call/{callId}/turn", tag: "Calls", summary: "One buyer turn: audio or text in, intent and spoken reply out", auth: "session", body: { multipart: { audio, text: { type: "string", description: "Typed fallback when there is no audio" }, provider: { type: "string", description: "sarvam (default) or gnani" } } } },
-  { method: "post", path: "/api/invoices/{id}/call/{callId}/pay-link", tag: "Calls", summary: "During a live call: send the pay link and say so", auth: "session", query: { provider: "sarvam (default) or gnani" } },
-  { method: "get", path: "/api/invoices/{id}/call/{callId}/status", tag: "Calls", summary: "Poll during a call; the agent thanks the buyer once when the invoice is paid mid-call", auth: "session", query: { provider: "sarvam (default) or gnani" } },
+  { method: "post", path: "/api/invoices/{id}/call/{callId}/turn", tag: "Calls", summary: "One buyer turn: audio or text in, intent and spoken reply out", auth: "session", body: { multipart: { audio, text: { type: "string", description: "Typed fallback when there is no audio" }, provider: { type: "string", description: "gnani (default when supported and configured) or sarvam" } } } },
+  { method: "post", path: "/api/invoices/{id}/call/{callId}/pay-link", tag: "Calls", summary: "During a live call: send the pay link and say so", auth: "session", query: { provider: "gnani (default when supported and configured) or sarvam" } },
+  { method: "get", path: "/api/invoices/{id}/call/{callId}/status", tag: "Calls", summary: "Poll during a call; the agent thanks the buyer once when the invoice is paid mid-call", auth: "session", query: { provider: "gnani (default when supported and configured) or sarvam" } },
   { method: "post", path: "/api/invoices/{id}/call/{callId}/end", tag: "Calls", summary: "End the call and store the summary", auth: "session" },
-  { method: "post", path: "/api/tts", tag: "Calls", summary: "Speak text in a supported language (base64 WAV)", auth: "session", body: S.TtsBody },
+  { method: "post", path: "/api/tts", tag: "Calls", summary: "Speak text (base64 WAV). use_clone is limited to saved reminders and the settings preview", auth: "session", body: S.TtsBody },
   // Letters
   { method: "get", path: "/api/invoices/{id}/letter", tag: "Letters", summary: "Latest demand letter", auth: "session" },
   { method: "post", path: "/api/invoices/{id}/letter", tag: "Letters", summary: "Draft a demand letter (slow: Claude Opus)", auth: "session" },

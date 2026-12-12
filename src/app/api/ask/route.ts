@@ -1,7 +1,7 @@
 import { audioFromForm, body, json, rateLimit, route } from "@/lib/api";
 import { askBakaya } from "@/lib/ask";
 import { HttpError } from "@/lib/repo";
-import { AskBody, language as Language } from "@/lib/schemas";
+import { AskBody, language as Language, voiceProvider } from "@/lib/schemas";
 import { speechToText, textToSpeech, type VoiceProvider } from "@/lib/voice";
 
 export const dynamic = "force-dynamic";
@@ -18,14 +18,14 @@ export const POST = route(async (req, { biz }) => {
   let question: string;
   let lang: string | null = null;
   let speak = false;
-  let provider: VoiceProvider = "sarvam";
+  let provider: VoiceProvider | undefined;
   let heard: { transcript: string; language: string | null } | null = null;
   if ((req.headers.get("content-type") || "").startsWith("multipart/form-data")) {
     const { audio, form } = await audioFromForm(req);
     const langField = Language.safeParse(form.get("language"));
     lang = langField.success ? langField.data : null;
     speak = form.get("speak") === "true" || form.get("speak") === "1";
-    provider = form.get("provider") === "gnani" ? "gnani" : "sarvam";
+    provider = voiceProvider.safeParse(form.get("provider")).data;
     const typed = (form.get("question") as string | null)?.slice(0, 500) ?? null;
     if (audio) {
       const stt = await speechToText({ feature: "ask.stt", businessId: biz.id }, audio, { language: lang, provider });

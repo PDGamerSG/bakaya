@@ -34,8 +34,8 @@ Using the law takes legal language, paperwork and an English web portal. A weave
 ## What Bakaya does
 
 1. **Speak the sale.** The owner records a voice note in Odia, Hindi, Bengali or English: who bought, what, how much, when it is due.
-2. **Invoice.** Sarvam transcribes it. Claude extracts the fields. Code checks the arithmetic, applies the statutory due date and creates a GST invoice (or bill of supply) with a UPI payment link and QR.
-3. **Reminder ladder.** Code decides when each step runs. Claude writes the words in the buyer's language:
+2. **Invoice.** Gnani or Sarvam transcribes it. Claude, Evon or built-in rules extract the fields. Code checks the arithmetic, applies the statutory due date and creates a GST invoice (or bill of supply) with a UPI payment link and QR.
+3. **Reminder ladder.** Code decides when each step runs. Claude, Evon or a template supplies the words in the buyer's language.
    - 3 days before due: polite reminder
    - due day: reminder
    - +3 days: firm reminder citing sections 15–16 and the interest so far
@@ -64,11 +64,11 @@ Using the law takes legal language, paperwork and an English web portal. A weave
 ```mermaid
 flowchart LR
   V[Voice note / photo / Tally CSV] --> STT[Sarvam or Gnani STT<br/>Claude Haiku vision]
-  STT --> X[Claude extracts fields<br/>Featherless cross-checks]
+  STT --> X[Claude or Evon extracts fields<br/>Featherless cross-checks]
   X --> L[Legal engine in code<br/>s.15 due date · s.16 interest<br/>part payments · credit notes]
   L --> D[(Postgres ledger)]
   D --> T{Daily tick<br/>GitHub OIDC cron}
-  T --> R[Reminders<br/>Claude wording + placeholders<br/>code fills every number]
+  T --> R[Reminders<br/>Claude or Evon wording + placeholders<br/>code fills every number]
   T --> N[Deadline nudges<br/>43B(h) · Form I · GST 180]
   R --> W[WhatsApp utility templates<br/>opt-in · STOP]
   T --> C[AI voice call<br/>pay during call · negotiation in limits]
@@ -107,7 +107,7 @@ flowchart LR
 ### Design rules
 
 - **Code decides when; the model decides wording.** Ladder timing, due dates, interest and eligibility are deterministic code.
-- **Numbers never come from the model.** Claude writes `{AMOUNT}`, `{LINK}`, `{INVOICE}`, `{DUE}`, `{INTEREST}` placeholders. Code fills them from the database and rejects any output that drops one.
+- **Numbers never come from the model.** The model writes `{AMOUNT}`, `{LINK}`, `{INVOICE}`, `{DUE}`, `{INTEREST}` placeholders. Code fills them from the database and rejects any output that drops one.
 - **Untrusted input stays data.** Voice transcripts and buyer replies are wrapped as untrusted in every prompt. Extraction calls have no tools.
 - **Owner approval for anything with legal weight.** The demand letter needs an explicit approve call.
 - **Append-only audit log.** Every agent action is logged. The same log becomes the packet's annexure.
@@ -132,18 +132,34 @@ Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 o
 
 | Job | Provider | Model |
 |---|---|---|
-| Speech to text (owner and buyer) | Sarvam | `saaras:v4`, auto language detect, Odia included |
-| Text to speech (call, reminders) | Sarvam | `bulbul:v4-flash` |
-| Alternative voice (Hindi, Bengali, English) | **Gnani** Vachana | `prisma-v3.0` STT, `timbre-v3.0` TTS |
+| Speech to text | Gnani, then Sarvam | `prisma-v3.0`, `saaras:v4` |
+| Text to speech | Gnani, then Sarvam | `timbre-v3.0`, `bulbul:v4-flash` |
+| Owner voice for reminders and calls | Gnani | `vachana-vc-v1` |
+| Text fallback for extraction, reminders, reply classification and call turns | Gnani | `evon-v3.5` |
 | Voice note to invoice, reminder wording, reply classification | Claude | `claude-haiku-5-5` |
 | Live call turns | Claude | `claude-sonnet-5-5` |
 | Demand letter | Claude | `claude-opus-5-5` |
 | LLM gateway, cost receipts | **Prune** | all Claude calls |
 
+## Gnani
+
+Set `GNANI_API_KEY` on the server. Bakaya sends it as `X-API-Key-ID` to `https://api.vachana.ai`. The four flags `gnani_stt`, `gnani_tts`, `gnani_llm` and `gnani_voice_clone` in `/api/config` show configuration. They do not probe the service. A cloning access denial disables that flag for five minutes.
+
+| Model | Where Bakaya uses it | Fallback |
+|---|---|---|
+| [Prisma](https://docs.gnani.ai/api/STT/speech-to-text.md) `prisma-v3.0` | Invoice notes, owner questions, buyer call audio and spoken consent. Unknown languages use `indic-auto`. The transcript includes the detected language when available. `transcribe` requests digits. Buyer names and recent item descriptions from the same business guide spelling. | Sarvam `saaras:v4` on failure or for Odia. Type the input if speech is unavailable. Consent requires audio. |
+| [Timbre](https://docs.gnani.ai/api/TTS/tts-inference.md) `timbre-v3.0` | Reminders, browser calls, answers and daily briefings. The server chooses a [catalog voice](https://docs.gnani.ai/api/TTS/available-voices.md) per language unless `GNANI_VOICE` overrides it. Browser playback uses 24 kHz WAV. | Sarvam `bulbul:v4-flash` on failure or for Odia, then text only. |
+| [Vachana](https://docs.gnani.ai/api/VC/vc-inference.md) `vachana-vc-v1` | Saved reminders, the dashboard preview and automated buyer calls with the owner's consent. The opening identifies the automated assistant and names the owner when a clone speaks. | Standard Timbre voice, then Sarvam. Odia audio always uses Sarvam. |
+| [Evon](https://docs.gnani.ai/api/LLM/chat-completions.md) `evon-v3.5` | After Claude via Prune or Anthropic, Evon handles text invoice extraction, reply classification, call turns and reminder wording including Odia. JSON is validated with Zod and gets one repair attempt. | Rules and templates. Code validates wording and inserts amounts, links and dates. |
+
+Set `GNANI_LLM=off` to disable Evon independently. `GNANI_LLM_USD_PER_1K_TOKENS` sets the estimated cost per thousand combined input and output tokens in `ai_events` (default USD 0.0002). Each completion, including a repair, records usage separately. Selecting `provider: "sarvam"` overrides automatic speech routing.
+
+In a private demo, open **Your voice**, read the named consent sentence for 5–30 seconds and select **Agree and save my voice**. Browser recordings are converted to mono PCM16 WAV. Bakaya compares the transcript with the sentence before requesting an [embedding](https://docs.gnani.ai/api/VC/voice-clone-embeddings.md). This checks the words only and cannot verify speaker identity. Odia consent requires Sarvam. Bakaya stores the embedding and consent details, discards the recording and keeps the embedding out of API responses. **Delete my voice** removes it even if Gnani is offline. Shared demo accounts cannot enrol a voice.
+
 ## Sponsor integrations
 
 - **Prune.** Every Claude call goes through the Prune gateway when `PRUNE_API_KEY` is set, tagged with `X-Prune-Customer-Id` (business), `X-Prune-Feature-Id` (step) and `X-Prune-Run-Id` (invoice), with an optional per-invoice budget. The `prune_metadata` receipt is stored beside each AI event. The dashboard turns this into **cost of recovery per invoice**, the unit economics of a success-fee business.
-- **Gnani.ai.** Selectable voice provider for the intake note and the buyer call (`provider: "gnani"`). Odia stays on Sarvam because Gnani's public docs do not list it.
+- **[Gnani](#gnani).** Speech recognition, speech synthesis, owner voice cloning and structured text generation.
 - **ArgosX (Most Secure Build).** A product that handles money and legal claims must be secure. See below.
 
 ## Security
@@ -236,9 +252,11 @@ src/lib/
   legal.ts      MSMED Act rules: due date, interest, eligibility
   ladder.ts     reminder ladder timing
   templates.ts  fallback wording in Odia, Hindi, Bengali, English
-  agent.ts      Claude steps: extraction, reminders, call turns, demand letter
+  agent.ts      Model steps: extraction, reminders, call turns, demand letter
   claude.ts     Claude client, Prune gateway, cost ledger
-  voice.ts      Sarvam and Gnani STT/TTS
+  voice.ts      Speech routing, business vocabulary and cost records
+  evon.ts       Structured text generation and validation
+  gnani.ts      Gnani requests, voice catalog and embeddings
   calls.ts      browser voice call loop
   repo.ts       tenant-scoped data access, ladder tick, dashboard
   payments.ts   signed test-mode payment events

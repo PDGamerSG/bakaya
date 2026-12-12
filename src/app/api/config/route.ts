@@ -5,6 +5,8 @@ import { LADDER } from "@/lib/ladder";
 import { CALL_POLICY } from "@/lib/calls";
 import { LANGS } from "@/lib/templates";
 import { gnaniEnabled, sarvamEnabled } from "@/lib/voice";
+import { cloneEnabled } from "@/lib/gnani";
+import { evonEnabled } from "@/lib/evon";
 import { featherlessEnabled } from "@/lib/featherless";
 import { razorpayEnabled } from "@/lib/razorpay";
 import { TEMPLATE_FOR, whatsappEnabled } from "@/lib/whatsapp";
@@ -19,6 +21,10 @@ export const GET = publicRoute(async () =>
       llm_gateway: gatewayName(),
       sarvam: sarvamEnabled(),
       gnani: gnaniEnabled(),
+      gnani_stt: gnaniEnabled(),
+      gnani_tts: gnaniEnabled(),
+      gnani_llm: evonEnabled(),
+      gnani_voice_clone: cloneEnabled(),
       featherless: featherlessEnabled(),
       razorpay: razorpayEnabled(),
       whatsapp: whatsappEnabled(),
