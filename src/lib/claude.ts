@@ -114,9 +114,9 @@ export async function claudeJson<S extends z.ZodType>(
 /** Plain text call (long-form drafting). Streams to avoid HTTP timeouts. */
 export async function claudeText(
   ctx: Ctx,
-  opts: { model: string; system: string; user: string; maxTokens?: number; effort?: Effort },
+  opts: { model: string; system: string; user: string; maxTokens?: number; effort?: Effort; tools?: Anthropic.ToolUnion[]; directOnly?: boolean },
 ): Promise<string | null> {
-  for (const conn of connections()) {
+  for (const conn of connections().filter((c) => !opts.directOnly || c.gateway === "direct")) {
     try {
       const stream = conn.client.messages.stream(
         {
@@ -125,6 +125,7 @@ export async function claudeText(
           system: opts.system,
           messages: [{ role: "user", content: opts.user }],
           output_config: { effort: opts.effort ?? "medium" },
+          ...(opts.tools ? { tools: opts.tools } : {}),
         },
         { headers: headersFor(ctx, conn.gateway) },
       );
