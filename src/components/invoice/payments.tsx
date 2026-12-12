@@ -89,6 +89,15 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
         </div>
       )}
 
+      {inv.proposal && !inv.plan?.length && (
+        <div className="rounded-[4px] border border-carbon/25 bg-carbon/[0.05] px-3 py-2.5 text-[13px]">
+          <p className="font-medium text-ink">Plan offered to the buyer, waiting for a yes</p>
+          <p className="mt-1 text-ink-soft">
+            {inv.proposal.instalments.map((x) => `${inr(x.amount)} on ${fmtDate(x.date)}`).join(" · ")}
+          </p>
+          {inv.proposal.clamped.length > 0 && <p className="mt-1 text-[12px] text-ink-soft">Kept inside your limits: {inv.proposal.clamped.join("; ")}.</p>}
+        </div>
+      )}
       {open && (
         <div>
           <div className="flex items-center justify-between gap-2">

@@ -165,5 +165,7 @@ ALTER TABLE invoices ADD COLUMN IF NOT EXISTS offer JSONB;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS interest_settled JSONB;
 ALTER TABLE buyers ADD COLUMN IF NOT EXISTS portal_token TEXT;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS sandbox_of TEXT;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS negotiation JSONB;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS proposal JSONB;
 CREATE UNIQUE INDEX IF NOT EXISTS buyers_portal_token ON buyers(portal_token);
 `;

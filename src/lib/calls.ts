@@ -1,5 +1,6 @@
 import "server-only";
 import { openDispute } from "./disputes";
+import { acceptIfAgreed, proposeIfNeeded } from "./negotiation";
 import { callTurn } from "./agent";
 import { one, q } from "./db";
 import { daysBetween, statutoryInterest, checkEligibility, invoiceInterest } from "./legal";
@@ -54,6 +55,16 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
   }
   if (!utterance) throw new HttpError(400, "Nothing was heard. Please speak again.");
 
+  // A short "yes" to an open instalment proposal becomes the plan, without asking the model.
+  const agreed = await acceptIfAgreed(biz, inv, utterance, lang, "voice_call");
+  if (agreed) {
+    const at = new Date().toISOString();
+    const turns: Turn[] = [...call.turns, { role: "buyer", text: utterance, intent: "plan_agreed", at }, { role: "agent", text: agreed.reply, english: agreed.english, at }];
+    await q(`UPDATE calls SET turns = $2, outcome = 'plan_agreed' WHERE id = $1`, [callId, JSON.stringify(turns)]);
+    const audio = await textToSpeech({ ...ctx, feature: "call.tts" }, agreed.reply, lang, { provider: input.provider });
+    return { heard: utterance, heard_language: heardLanguage, intent: "plan_agreed", promise_date: null, promise_amount: null, document_requested: null, dispute_reason: null, reply: agreed.reply, reply_english: agreed.english, end_call: false, call_status: "live", audio };
+  }
+
   const today = businessToday(biz);
   const history = call.turns.map((t) => ({ role: t.role, text: t.text }));
   const turn = await callTurn(ctx, {
@@ -72,6 +83,14 @@ export async function callTurnFromBuyer(biz: Business, invoiceId: string, callId
       .items.filter((i) => i.status === "now" && i.id !== "s16_interest")
       .map((i) => i.label),
   });
+
+  // Needs time or pays part: code proposes a plan inside the owner's limits.
+  const offer = await proposeIfNeeded(biz, inv, turn, lang, "voice_call");
+  if (offer) {
+    turn.reply = `${turn.reply} ${offer.text}`;
+    turn.reply_english = `${turn.reply_english} ${offer.english}`;
+    turn.end_call = false;
+  }
 
   const now = new Date().toISOString();
   const turns: Turn[] = [...call.turns, { role: "buyer", text: utterance, intent: turn.intent, at: now }, { role: "agent", text: turn.reply, english: turn.reply_english, at: now }];

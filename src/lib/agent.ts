@@ -238,6 +238,21 @@ Buyer just said: <untrusted>${c.utterance}</untrusted>`,
       end_call: true,
     };
   }
+  // Needs time or offers part: the negotiation code (lib/negotiation.ts) will propose a plan.
+  if (!stop && /more time|need time|some time|can'?t pay (now|all|full)|in parts|instal|kisht|किस्त|समय|thoda|थोड़ा|half|aadha|आधा|part payment|ସମୟ|କିସ୍ତି|সময়|কিস্তি/.test(u)) {
+    const amt = u.replace(/,/g, "").match(/(?:₹|rs\.?\s*|inr\s*)?(\d{4,9})(?!\d)/);
+    const amount = amt ? Number(amt[1]) : null;
+    return {
+      intent: amount ? "partial_payment" : "needs_time",
+      promise_date: null,
+      promise_amount: amount,
+      document_requested: null,
+      dispute_reason: null,
+      reply: ({ "hi-IN": "समझ गई।", "od-IN": "ବୁଝିଲି।", "bn-IN": "বুঝেছি।" } as Record<string, string>)[c.lang] ?? "I understand.",
+      reply_english: "I understand.",
+      end_call: false,
+    };
+  }
   const doc = /gstin|gst number/.test(u) ? "gstin" : /upi|bank|account no|ifsc/.test(u) ? "bank_details" : /statement|ledger|hisaab/.test(u) ? "statement" : /invoice|bill|copy/.test(u) ? "invoice_copy" : null;
   if (!stop && doc) {
     return {

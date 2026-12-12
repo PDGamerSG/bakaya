@@ -136,6 +136,13 @@ The tester plays the buyer.
 
 `intent`: `promise_to_pay` · `already_paid` · `dispute` · `needs_time` · `request_human` · `refuse` · `stop` · `unclear` · `other`.
 
+## Negotiation within the owner's limits
+
+- **GET/POST `/api/settings/negotiation`** 🔒 `{ max_instalments (1–6), latest_days (7–180), min_today_pct (0–100) }` → `{ limits }`. Defaults: 3 parts, 60 days, 25% today.
+- When a buyer's reply or call turn is classified `needs_time` or `partial_payment`, code builds an instalment plan **inside these limits** (the model only reads what the buyer asked: amount now, finish date). The agent's reply offers it in the buyer's language. `invoice.proposal` = `{ instalments: [{ amount, date }], clamped: [string], made_on, channel }`; `clamped` lists every place the buyer's ask was pulled back to the limits.
+- A short yes ("yes", "ok", "हाँ", "ठीक है", "ହଁ", "হ্যাঁ", …) on the next reply or call turn turns the proposal into the instalment plan (`intent: "plan_agreed"`), with no model involved. Audit: `negotiation.proposed`, `negotiation.accepted`, `plan.agreed` (actor buyer).
+- UI: a "What the agent may offer" card on the dashboard; the invoice Payments panel shows a pending proposal.
+
 ## Pay during the call
 
 - **POST `/api/invoices/:id/call/:callId/pay-link`** 🔒 (`?provider=gnani` optional) → `{ agent_text, agent_english, pay_url, amount, audio }`. The agent tells the buyer the link is on their WhatsApp; the link message is stored with `stage: "call_pay_link"`. The amount is the ledger balance.
