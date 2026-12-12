@@ -154,7 +154,7 @@ export default function LedgerPage() {
           <Total
             label="Interest built up (s.16)"
             value={kpis.interest_accrued}
-            note="18.75% a year, monthly rests"
+            note="Single-rate estimate, monthly rests"
             accent
           />
           <Total label="Recovered" value={kpis.recovered} note={`${kpis.recovered_count} paid${kpis.part_paid_count ? `, ${kpis.part_paid_count} part paid` : ""}`} />
@@ -273,7 +273,7 @@ export default function LedgerPage() {
         )}
       </section>
 
-      {data.ageing && <AgeingBar a={data.ageing} />}
+      {data.ageing && <AgeingBar a={data.ageing} today={data.today} />}
 
       <YourVoice key={data.business.id} />
 

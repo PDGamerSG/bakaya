@@ -15,7 +15,7 @@ describe("deadline nudges", () => {
     const sent = new Set([nudgeKey("day45", "2026-12-17")]);
     expect(pickNudge(inv, "Shree Ram Textiles", "2026-12-15", true, sent)).toBeNull();
   });
-  it("nudges before the financial year end with the 43B(h) estimate", () => {
+  it("nudges before the financial year end with the tax timing estimate", () => {
     const n = pickNudge(inv, "Shree Ram Textiles", "2027-03-15", true, none);
     expect(n?.id).toBe("fy_end");
     expect(n?.amount).toBeCloseTo(84000 * 0.2517, 0);
@@ -42,7 +42,8 @@ describe("deadline nudges", () => {
       const m = nudgeMessage(n, lang, { buyer: "Ramesh", supplier: "Utkal", number: "UHW-1", link: "https://x/pay/t" }, part);
       expect(m.body).toContain("68,200");
       expect(m.body).toContain("2026-12-17");
-      expect(m.english).toContain("s.43B(h)");
+      expect(m.english).toContain("s.15");
+      expect(m.body).not.toMatch(/43B|37\(2\)|MSME Form I|MSME-1/);
     }
   });
 });

@@ -124,3 +124,26 @@ export function DocState({ error }: { error?: string | null }) {
     </div>
   );
 }
+
+/** Working notes belong to this printout only. Never infer an attestation from them. */
+export function OwnerReview({ fields }: { fields: string[] }) {
+  return (
+    <DocSection title="Owner review before filing">
+      <p className="mb-3 text-[13px] text-ink-soft print:hidden">Notes appear on this printout only. Leaving or refreshing clears them.</p>
+      <div className="space-y-3">
+        {fields.map((field) => (
+          <div key={field} className="break-inside-avoid">
+            <p className="text-[14px] text-ink print:text-[11px]">{field}</p>
+            <div
+              role="textbox"
+              aria-label={field}
+              aria-multiline="true"
+              contentEditable="plaintext-only"
+              className="mt-1 min-h-8 rounded border border-border bg-paper-2 px-2 py-1 text-[14px] whitespace-pre-wrap text-ink focus:outline-khata print:border-black/30 print:bg-white print:text-[11px]"
+            />
+          </div>
+        ))}
+      </div>
+    </DocSection>
+  );
+}
