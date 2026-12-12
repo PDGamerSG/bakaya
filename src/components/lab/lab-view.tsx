@@ -95,7 +95,7 @@ export function LabView() {
               <li key={s.id} className={cn("rounded-2xl border p-5 md:p-6", r ? (r.blocked ? "border-stamp/30 bg-surface" : "border-danger/30 bg-surface") : "border-border bg-surface")}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="eyebrow">Attack 0{i + 1}</p>
+                    <p className="eyebrow">Attack {String(i + 1).padStart(2, "0")}</p>
                     <p className="mt-1.5 text-[15px] font-medium text-ink">{s.title}</p>
                   </div>
                   <button type="button" onClick={() => run([s.id])} disabled={running !== null} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25 disabled:opacity-60">

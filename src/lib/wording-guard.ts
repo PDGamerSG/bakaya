@@ -1,4 +1,4 @@
-import { interestNotice, templateMessage, type Lang, type Vars } from "./templates";
+import { interestNotice, spokenDate, templateMessage, type Lang, type Vars } from "./templates";
 import type { Stage } from "./ladder";
 
 const scripts = {
@@ -42,7 +42,7 @@ export function renderReminder(
   draft: { message: string; english: string } | null, stage: Stage, lang: Lang, vars: Vars,
 ) {
   const values: Record<string, string> = {
-    "{AMOUNT}": vars.amount, "{LINK}": vars.link, "{INVOICE}": vars.number, "{DUE}": vars.due,
+    "{AMOUNT}": vars.amount, "{LINK}": vars.link, "{INVOICE}": vars.number, "{DUE}": spokenDate(vars.due, lang),
   };
   const required = Object.keys(values);
   if (stage === "firm_reminder") required.push("{INTEREST}");
