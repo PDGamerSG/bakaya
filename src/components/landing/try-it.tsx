@@ -53,10 +53,10 @@ export function TryIt() {
   const reminder = p?.reminders.find((r) => r.lang === lang) ?? p?.reminders[0];
 
   return (
-    <section id="try" aria-labelledby="try-h" className="border-t border-ink/10 py-16 md:py-20">
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-5 md:px-8 lg:grid-cols-[0.9fr_1.1fr]">
+    <section id="try" aria-labelledby="try-h" className="border-t border-border py-16 md:py-20">
+      <div className="mx-auto grid max-w-[1240px] gap-10 px-5 md:px-8 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
-          <h2 id="try-h" className="font-display text-[30px] leading-[1.1] text-ink md:text-[38px]">
+          <h2 id="try-h" className="text-[30px] font-medium tracking-[-0.035em] leading-[1.1] text-ink md:text-[38px]">
             Say a sale. See what the buyer gets.
           </h2>
           <p className="mt-4 max-w-[30rem] text-[16px] leading-[1.6] text-ink-soft">
@@ -74,7 +74,7 @@ export function TryIt() {
                 disabled={busy}
                 className={cn(
                   "rounded-full border px-3 py-1.5 text-[13px] transition-colors disabled:opacity-60",
-                  text === s.text ? "border-khata bg-khata/10 text-khata" : "border-ink/15 text-ink hover:border-ink/40",
+                  text === s.text ? "border-ink bg-ink text-white" : "border-border bg-surface text-ink hover:border-ink/25",
                 )}
               >
                 {s.label}
@@ -91,24 +91,24 @@ export function TryIt() {
             onChange={(e) => setText(e.target.value)}
             maxLength={400}
             rows={3}
-            className="mt-4 w-full resize-none rounded-md border border-ink/15 bg-[#fbfcf7] px-4 py-3 text-[16px] leading-[1.5] text-ink outline-none focus:border-ink/40"
+            className="mt-4 w-full resize-none rounded-2xl border border-border bg-surface px-4 py-3 text-[16px] leading-[1.5] text-ink outline-none focus:border-ink/40"
           />
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={() => run()}
               disabled={busy || text.trim().length < 3}
-              className="inline-flex h-11 items-center gap-2 rounded-md bg-khata px-5 text-[15px] font-medium text-[#fbf6f2] transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97] disabled:opacity-60"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-medium text-white transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97] disabled:opacity-60"
             >
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
               Read it
             </button>
             <span className="text-[12px] text-ink-soft">Odia, Hindi, Bengali or English digits all work.</span>
           </div>
-          {error && <p className="mt-3 text-[14px] text-khata">{error}</p>}
+          {error && <p className="mt-3 text-[14px] text-danger">{error}</p>}
         </div>
 
-        <div aria-live="polite" className="min-h-[320px] rounded-[6px] bg-paper-2/60 p-5 sm:p-6">
+        <div aria-live="polite" className="min-h-[320px] rounded-[20px] border border-border bg-surface p-5 sm:p-6">
           {!result && (
             <div className="flex h-full min-h-[280px] items-center justify-center text-center text-[14px] text-ink-soft">
               Press &ldquo;Read it&rdquo; or pick a sample to see the invoice, the due date and the reminder.
@@ -159,20 +159,20 @@ export function TryIt() {
               </table>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div className="rounded-[4px] bg-[#fbfcf7] p-3">
+                <div className="rounded-xl bg-paper p-3">
                   <p className="text-[12px] text-ink-soft">Due under s.15</p>
                   <p className="mt-1 text-[18px] font-semibold text-ink figures">{day(p.due_date)}</p>
                   <p className="mt-1 text-[12px] leading-[1.5] text-ink-soft">
                     {p.capped ? "The agreed credit is longer than the law allows, so it is capped at 45 days." : p.due_rule}
                   </p>
                 </div>
-                <div className="rounded-[4px] bg-[#fbfcf7] p-3">
+                <div className="rounded-xl bg-paper p-3">
                   <p className="text-[12px] text-ink-soft">Interest the buyer owes if late (s.16)</p>
                   <ul className="mt-1 space-y-0.5 text-[13px] figures">
                     {p.interest.map((i) => (
                       <li key={i.days_late} className="flex justify-between gap-2">
                         <span className="text-ink-soft">{i.days_late} days late</span>
-                        <span className="text-khata">{rupees(i.interest)}</span>
+                        <span className="text-danger">{rupees(i.interest)}</span>
                       </li>
                     ))}
                   </ul>
@@ -198,14 +198,14 @@ export function TryIt() {
                     </button>
                   ))}
                 </div>
-                <p lang={reminder?.lang.slice(0, 2) === "od" ? "or" : reminder?.lang.slice(0, 2)} className="mt-2 rounded-[4px] bg-[#e7f3e4] p-3 text-[14px] leading-[1.55] text-ink">
+                <p lang={reminder?.lang.slice(0, 2) === "od" ? "or" : reminder?.lang.slice(0, 2)} className="mt-2 rounded-2xl rounded-tl-md bg-stamp/10 p-3 text-[14px] leading-[1.55] text-ink">
                   {reminder?.text}
                 </p>
               </div>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[12px] text-ink-soft">
                 <span>Sample supplier and invoice number. Interest at 3× the RBI bank rate, compounded monthly.</span>
-                <Link href="/login" className="font-medium text-khata hover:underline">
+                <Link href="/login" className="font-medium text-carbon hover:underline">
                   Make it a real invoice in the demo →
                 </Link>
               </div>

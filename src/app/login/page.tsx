@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/logo";
 import { api, LANG_NAME } from "@/lib/client";
@@ -13,9 +15,9 @@ const TRADE: Record<string, string> = {
   biz_kalinga: "Steel fabrication in Jagatpur, supplying structures to builders in Jharkhand and Odisha.",
 };
 
-const COVER: Record<string, string> = {
-  biz_utkal: "cloth",
-  biz_kalinga: "bg-carbon",
+const TILE: Record<string, string> = {
+  biz_utkal: "bg-khata",
+  biz_kalinga: "bg-ink",
 };
 
 export default function LoginPage() {
@@ -49,19 +51,19 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="mx-auto flex h-16 w-full max-w-[1100px] items-center px-5 md:px-8">
+      <header className="mx-auto flex h-16 w-full max-w-[1100px] items-center justify-between px-5 md:px-8">
         <Logo />
+        <Link href="/" className="text-[14px] text-ink-soft transition-colors hover:text-ink">Back to home</Link>
       </header>
       <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col justify-center px-5 pb-20 md:px-8">
-        <h1 className="max-w-[34rem] font-display text-[38px] leading-[1.08] tracking-[-0.015em] text-ink md:text-[48px]">
-          Pick a ledger to open.
-        </h1>
-        <p className="mt-4 max-w-[32rem] text-[17px] leading-[1.6] text-ink-soft">
-          Two demo businesses from Cuttack district, with buyers who are late. You get your own private copy: move
-          the demo clock, take payments and reset it without affecting anyone else. Payments are in test mode.
+        <p className="eyebrow">Demo ledgers</p>
+        <h1 className="mt-3 max-w-[34rem] text-[40px] leading-[1.03] tracking-[-0.045em] text-ink md:text-[56px]">Pick a ledger to open.</h1>
+        <p className="mt-4 max-w-[34rem] text-[17px] leading-[1.6] text-ink-soft">
+          Two demo businesses from Cuttack district, with buyers who are late. You get your own private copy: move the
+          demo clock, take payments and reset it without affecting anyone else. Payments are in test mode.
         </p>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
+        <div className="mt-12 grid gap-4 md:grid-cols-2">
           {(demos ?? [null, null]).map((d, i) =>
             d ? (
               <button
@@ -69,26 +71,26 @@ export default function LoginPage() {
                 type="button"
                 onClick={() => open(d.id)}
                 disabled={!!opening}
-                className="group relative flex min-h-[260px] flex-col overflow-hidden rounded-[6px] text-left text-[#fbf6f2] shadow-[0_30px_60px_-36px_rgb(28_35_64/0.7)] transition-transform duration-300 ease-out hover:-translate-y-1 active:scale-[0.99] disabled:opacity-70"
+                className="group flex min-h-[240px] flex-col rounded-[20px] border border-border bg-surface p-6 text-left transition-[border-color,box-shadow,transform] duration-200 hover:border-ink/20 hover:shadow-[0_24px_48px_-28px_rgb(13_16_23/0.4)] active:scale-[0.99] disabled:opacity-70"
               >
-                <span className={`absolute inset-0 ${COVER[d.id] ?? "cloth"}`} aria-hidden />
-                {/* spine */}
-                <span aria-hidden className="absolute inset-y-0 left-0 w-7 bg-black/20" />
-                <span aria-hidden className="absolute inset-y-0 left-7 w-px bg-white/15" />
-                <span className="relative flex flex-1 flex-col py-7 pr-7 pl-12">
-                  <span className="text-[13px] text-[#fbf6f2]/70">
-                    {d.city} · writes in {LANG_NAME[d.language] ?? d.language}
+                <span className="flex items-center justify-between">
+                  <span className={`flex size-11 items-center justify-center rounded-2xl text-[18px] font-medium text-white ${TILE[d.id] ?? "bg-khata"}`}>
+                    {d.name.slice(0, 1)}
                   </span>
-                  <span className="mt-3 font-display text-[30px] leading-[1.1]">{d.name}</span>
-                  <span className="mt-1 text-[15px] text-[#fbf6f2]/85">{d.owner_name}</span>
-                  <span className="mt-6 max-w-[26rem] text-[14px] leading-[1.6] text-[#fbf6f2]/75">{TRADE[d.id]}</span>
-                  <span className="mt-auto pt-6 text-[14px] font-medium">
-                    {opening === d.id ? "Opening…" : "Open this ledger"}
+                  <span className="rounded-full bg-paper px-2.5 py-1 text-[12px] text-ink-soft">
+                    {d.city} · {LANG_NAME[d.language] ?? d.language}
                   </span>
+                </span>
+                <span className="mt-6 text-[24px] leading-[1.15] font-medium tracking-[-0.03em] text-ink">{d.name}</span>
+                <span className="mt-1 text-[14px] text-ink-soft">{d.owner_name}</span>
+                <span className="mt-4 max-w-[26rem] text-[14px] leading-[1.6] text-ink-soft">{TRADE[d.id]}</span>
+                <span className="mt-auto flex items-center gap-1.5 pt-6 text-[14px] font-medium text-ink">
+                  {opening === d.id ? "Opening…" : "Open this ledger"}
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </span>
               </button>
             ) : (
-              <div key={i} className="min-h-[260px] animate-pulse rounded-[6px] bg-paper-2" />
+              <div key={i} className="min-h-[240px] animate-pulse rounded-[20px] bg-paper-2" />
             ),
           )}
         </div>

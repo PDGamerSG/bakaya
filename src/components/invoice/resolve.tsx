@@ -24,9 +24,9 @@ export function OfferPanel({ d, busy, run }: { d: InvoiceDetail; busy: string | 
   const live = offer?.status === "open" && offer.pay_by >= d.today;
   if (inv.status === "paid" && !inv.interest_settled) return null;
   return (
-    <div>
-      <h3 className="flex items-center gap-2 font-display text-[20px] text-ink">
-        <Handshake className="size-4" aria-hidden /> Settlement offer
+    <div className="rounded-2xl border border-border bg-surface p-5 md:p-6">
+      <h3 className="flex items-center gap-2 text-[15px] font-medium text-ink">
+        <Handshake className="size-4 text-ink-soft" aria-hidden /> Settlement offer
       </h3>
       {inv.interest_settled && (
         <p className="mt-2 text-[13px] text-stamp">
@@ -34,7 +34,7 @@ export function OfferPanel({ d, busy, run }: { d: InvoiceDetail; busy: string | 
         </p>
       )}
       {live && offer && (
-        <div className="mt-3 rounded-[4px] border border-stamp/30 bg-stamp/[0.06] px-3 py-2.5">
+        <div className="mt-3 rounded-xl border border-stamp/20 bg-stamp/[0.05] px-3.5 py-3">
           <p className="text-[14px] text-ink">
             Offered {inr(offer.amount)} by {fmtDate(offer.pay_by)}, waiving {inr(offer.interest_waived)}.
           </p>
@@ -52,10 +52,10 @@ export function OfferPanel({ d, busy, run }: { d: InvoiceDetail; busy: string | 
             {d.settlement.options
               .filter((o) => o.id !== "full")
               .map((o) => (
-                <li key={o.id} className="rounded-[4px] bg-[#fbfcf7] px-3 py-2.5 shadow-[0_0_0_1px_rgb(28_35_64/0.08)]">
+                <li key={o.id} className="rounded-xl border border-border bg-surface px-3.5 py-3 transition-colors hover:border-ink/20">
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="text-[13px] text-ink">{o.label}</p>
-                    <p className="text-[14px] font-semibold text-ink figures">{inr(o.amount)}</p>
+                    <p className="text-[14px] font-medium tracking-[-0.01em] text-ink figures">{inr(o.amount)}</p>
                   </div>
                   <p className="mt-0.5 text-[12px] text-ink-soft">
                     {o.pay_by ? `Pay by ${fmtDate(o.pay_by)} · ` : ""}You give up {o.waives}
@@ -92,13 +92,13 @@ export function DisputePanel({ d, busy, run }: { d: InvoiceDetail; busy: string 
   const post = (key: string, body: object, msg: string) => run(key, () => api(`/api/invoices/${inv.id}/dispute`, { body }), msg);
 
   return (
-    <div>
-      <h3 className="flex items-center gap-2 font-display text-[20px] text-ink">
-        <ShieldAlert className="size-4" aria-hidden /> Dispute
+    <div className="rounded-2xl border border-border bg-surface p-5 md:p-6">
+      <h3 className="flex items-center gap-2 text-[15px] font-medium text-ink">
+        <ShieldAlert className="size-4 text-ink-soft" aria-hidden /> Dispute
       </h3>
       {inv.status === "disputed" ? (
         <div className="mt-3 space-y-3">
-          <div className="rounded-[4px] border border-haldi/40 bg-haldi/[0.08] px-3 py-2.5">
+          <div className="rounded-xl border border-haldi/25 bg-haldi/[0.06] px-3.5 py-3">
             <p className="text-[14px] text-ink">
               <Chip tone="haldi">{CATEGORY[dispute?.category ?? "other"] ?? dispute?.category}</Chip>{" "}
               raised {dispute?.raised_on ? fmtDate(dispute.raised_on) : ""} {dispute?.channel ? `via ${dispute.channel.replace("_", " ")}` : ""}
@@ -124,7 +124,7 @@ export function DisputePanel({ d, busy, run }: { d: InvoiceDetail; busy: string 
             <input value={credit} onChange={(e) => setCredit(e.target.value)} inputMode="decimal" placeholder="Credit note ₹" className={fieldClass} aria-label="Credit note amount" />
             <ActionButton
               tone="stamp"
-              className="h-9 shrink-0 text-[13px]"
+              className="h-10 shrink-0 text-[13px]"
               busy={busy === "d-credit"}
               disabled={!(Number(credit) > 0)}
               onClick={() => post("d-credit", { action: "credit_note", amount: Number(credit), note: note || null }, `Credit note of ${inr(Number(credit))} issued. No interest on it.`)}
@@ -144,7 +144,7 @@ export function DisputePanel({ d, busy, run }: { d: InvoiceDetail; busy: string 
           <p className="text-[13px] text-ink-soft">Buyer complained by phone? Record it to pause reminders.</p>
           <div className="mt-2 flex gap-2">
             <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What the buyer said" className={fieldClass} aria-label="Dispute reason" />
-            <ActionButton tone="ghost" className="h-9 shrink-0 text-[13px]" busy={busy === "d-open"} disabled={reason.trim().length < 2} onClick={() => post("d-open", { action: "open", reason }, "Dispute recorded. Reminders paused.")}>
+            <ActionButton tone="ghost" className="h-10 shrink-0 text-[13px]" busy={busy === "d-open"} disabled={reason.trim().length < 2} onClick={() => post("d-open", { action: "open", reason }, "Dispute recorded. Reminders paused.")}>
               Record
             </ActionButton>
           </div>

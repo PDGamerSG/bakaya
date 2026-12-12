@@ -40,7 +40,7 @@ const BADGE: Record<"high" | "check" | "low", { tone: "paid" | "waiting" | "over
 };
 
 /**
- * The draft invoice laid out like a bill-book slip. Every field is editable;
+ * The draft invoice as an editable card. Every field is editable;
  * totals and the s.15 due date update as the owner types.
  */
 export function DraftForm({
@@ -168,7 +168,7 @@ export function DraftForm({
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-6">
       {(issues.length > 0 || question) && (
-        <div role="status" className="rounded-md border-l-2 border-haldi bg-haldi/[0.12] px-5 py-4 text-[14px] leading-[1.6] text-ink">
+        <div role="status" className="rounded-2xl border border-haldi/30 bg-haldi/[0.06] px-5 py-4 text-[14px] leading-[1.6] text-ink">
           <p className="font-medium">Check these before you send</p>
           {question && <p className="mt-1">{question}</p>}
           {issues.length > 0 && (
@@ -181,16 +181,11 @@ export function DraftForm({
         </div>
       )}
 
-      <div className="relative rounded-[4px] bg-[#fbfcf7] px-5 pt-9 pb-7 shadow-[0_1px_0_rgb(28_35_64/0.06),0_30px_60px_-34px_rgb(28_35_64/0.4)] sm:px-8">
-        <div
-          aria-hidden
-          className="absolute inset-x-3 top-3 h-1.5"
-          style={{ backgroundImage: "radial-gradient(circle, var(--paper) 2px, transparent 2.5px)", backgroundSize: "10px 6px" }}
-        />
-
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-ink/15 pb-3">
-          <div>
-            <p className="text-[14px] font-semibold text-ink">{business.name}</p>
+      <div className="rounded-2xl border border-border bg-surface p-5 md:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
+          <div className="min-w-0">
+            <p className="eyebrow">Draft invoice</p>
+            <p className="mt-1.5 text-[15px] font-medium text-ink">{business.name}</p>
             <p className="text-[12px] text-ink-soft">
               {hasGstin ? `Tax invoice · GSTIN ${business.gstin}` : "Bill of supply · no GSTIN on file"}
             </p>
@@ -206,11 +201,11 @@ export function DraftForm({
         </div>
 
         {/* Buyer */}
-        <fieldset className={cn("mt-6 rounded-sm", flags.has("buyer") && "bg-haldi/[0.08] p-3 -m-3 mt-3")}>
+        <fieldset className={cn("mt-6 rounded-xl", flags.has("buyer") && "bg-haldi/[0.08] p-3 -m-3 mt-3")}>
           <legend className="sr-only">Bill to</legend>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p aria-hidden className="text-[13px] font-medium text-ink">Bill to</p>
-            <div className="flex gap-1 text-[13px]" role="radiogroup" aria-label="Buyer">
+            <p aria-hidden className="text-[15px] font-medium text-ink">Bill to</p>
+            <div className="flex gap-1 rounded-full border border-border bg-paper p-0.5 text-[13px]" role="radiogroup" aria-label="Buyer">
               {(["existing", "new"] as const).map((m) => (
                 <button
                   key={m}
@@ -220,8 +215,8 @@ export function DraftForm({
                   onClick={() => setMode(m)}
                   disabled={m === "existing" && !buyers.length}
                   className={cn(
-                    "rounded px-2.5 py-1 transition-colors disabled:opacity-40",
-                    mode === m ? "bg-ink/[0.08] text-ink" : "text-ink-soft hover:text-ink",
+                    "rounded-full px-3 py-1 transition-colors disabled:opacity-40",
+                    mode === m ? "bg-surface text-ink shadow-[0_1px_2px_rgb(13_16_23/0.08)]" : "text-ink-soft hover:text-ink",
                   )}
                 >
                   {m === "existing" ? "A buyer I have" : "A new buyer"}
@@ -240,7 +235,7 @@ export function DraftForm({
                 value={buyerId}
                 onChange={(e) => setBuyerId(e.target.value)}
                 flag={flags.has("buyer")}
-                className="min-w-[16rem]"
+                className="w-full min-w-0 sm:w-auto sm:min-w-[16rem]"
               >
                 <option value="">Choose a buyer…</option>
                 {buyers.map((b) => (
@@ -262,7 +257,7 @@ export function DraftForm({
               )}
             </div>
           ) : (
-            <div className="mt-3 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <FieldLabel htmlFor={ids.nbName}>Business name</FieldLabel>
                 <input id={ids.nbName} className={handInput(flags.has("buyer"))} value={nb.name} onChange={(e) => setNb({ ...nb, name: e.target.value })} autoComplete="off" />
@@ -302,19 +297,19 @@ export function DraftForm({
           <table className="w-full min-w-[620px] border-collapse text-left">
             <caption className="sr-only">Items</caption>
             <thead>
-              <tr className="border-b border-ink/15 text-[12px] text-ink-soft">
+              <tr className="border-b border-border text-[12px] text-ink-soft">
                 <th scope="col" className="pb-2 font-normal">Item</th>
-                <th scope="col" className={cn("w-[84px] pb-2 font-normal", flags.has("quantities") && "text-[#8a5c06]")}>Qty</th>
+                <th scope="col" className={cn("w-[84px] pb-2 font-normal", flags.has("quantities") && "text-haldi")}>Qty</th>
                 <th scope="col" className="w-[72px] pb-2 font-normal">Unit</th>
-                <th scope="col" className={cn("w-[112px] pb-2 font-normal", flags.has("rates") && "text-[#8a5c06]")}>Rate (₹)</th>
+                <th scope="col" className={cn("w-[112px] pb-2 font-normal", flags.has("rates") && "text-haldi")}>Rate (₹)</th>
                 <th scope="col" className="w-[120px] pb-2 text-right font-normal">Amount</th>
                 <th scope="col" className="w-9 pb-2"><span className="sr-only">Remove</span></th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r, i) => (
-                <tr key={r.key} className="align-bottom">
-                  <td className="h-11 pr-3">
+                <tr key={r.key} className="border-b border-border align-middle">
+                  <td className="py-2 pr-3">
                     <input aria-label={`Item ${i + 1} description`} className={handInput()} value={r.description} onChange={(e) => updateRow(r.key, { description: e.target.value })} placeholder="What was sold" />
                   </td>
                   <td className="pr-3">
@@ -326,14 +321,14 @@ export function DraftForm({
                   <td className="pr-3">
                     <input aria-label={`Item ${i + 1} rate in rupees`} inputMode="decimal" className={cn(handInput(flags.has("rates")), "figures")} value={r.rate} onChange={(e) => updateRow(r.key, { rate: e.target.value })} />
                   </td>
-                  <td className="pb-1 text-right text-[15px] text-ink figures">{inr(amounts[i], 2)}</td>
-                  <td className="pb-0.5 text-right">
+                  <td className="py-2 text-right text-[14px] text-ink figures">{inr(amounts[i], 2)}</td>
+                  <td className="py-2 text-right">
                     <button
                       type="button"
                       onClick={() => removeRow(r.key)}
                       disabled={rows.length === 1}
                       aria-label={`Remove item ${i + 1}`}
-                      className="inline-flex size-7 items-center justify-center rounded text-ink-soft transition-colors hover:bg-ink/[0.06] hover:text-khata disabled:opacity-30"
+                      className="inline-flex size-7 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-danger/[0.08] hover:text-danger disabled:opacity-30"
                     >
                       <X className="size-4" />
                     </button>
@@ -343,18 +338,18 @@ export function DraftForm({
             </tbody>
           </table>
         </div>
-        <button type="button" onClick={addRow} className="mt-3 inline-flex items-center gap-1.5 rounded px-1.5 py-1 text-[13px] text-carbon transition-colors hover:bg-carbon/[0.06]">
+        <button type="button" onClick={addRow} className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[13px] text-ink transition-colors hover:border-ink/25">
           <Plus className="size-4" /> Add an item
         </button>
 
         {/* Dates and totals */}
-        <div className="mt-8 grid gap-8 border-t border-ink/15 pt-6 md:grid-cols-[1fr_auto]">
-          <div className="grid gap-x-6 gap-y-5 sm:grid-cols-2">
-            <div className={cn(flags.has("delivery_date") && "rounded-sm bg-haldi/[0.08] p-2 -m-2")}>
+        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 border-t border-border pt-6 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-5 gap-y-5 sm:grid-cols-2">
+            <div className={cn(flags.has("delivery_date") && "rounded-xl bg-haldi/[0.08] p-2 -m-2")}>
               <FieldLabel htmlFor={ids.acceptance}>Goods accepted on</FieldLabel>
               <input id={ids.acceptance} type="date" className={cn(handInput(flags.has("delivery_date")), "figures")} value={acceptance} onChange={(e) => setAcceptance(e.target.value)} />
             </div>
-            <div className={cn(flags.has("credit") && "rounded-sm bg-haldi/[0.08] p-2 -m-2")}>
+            <div className={cn(flags.has("credit") && "rounded-xl bg-haldi/[0.08] p-2 -m-2")}>
               <FieldLabel htmlFor={ids.agreed}>Payment date agreed in writing (optional)</FieldLabel>
               <input id={ids.agreed} type="date" min={acceptance} className={cn(handInput(flags.has("credit")), "figures")} value={agreed} onChange={(e) => setAgreed(e.target.value)} />
             </div>
@@ -363,15 +358,15 @@ export function DraftForm({
               acceptance. An agreed date more than 45 days after acceptance is cut back to 45 days (s.15).
             </p>
             {due && (
-              <div className="rounded-md bg-paper-2/80 px-4 py-3 sm:col-span-2">
-                <p className="text-[13px] text-ink-soft">Due date under s.15</p>
-                <p className="mt-0.5 font-display text-[22px] leading-tight text-ink">{fmtDate(due.dueDate)}</p>
-                <p className={cn("mt-1 text-[13px]", due.capped ? "text-khata" : "text-ink-soft")}>{due.rule}</p>
+              <div className="rounded-xl border border-border bg-paper px-4 py-3 sm:col-span-2">
+                <p className="eyebrow">Due date under s.15</p>
+                <p className="mt-1 text-[22px] leading-tight font-medium tracking-[-0.03em] text-ink figures">{fmtDate(due.dueDate)}</p>
+                <p className={cn("mt-1 text-[13px]", due.capped ? "text-haldi" : "text-ink-soft")}>{due.rule}</p>
               </div>
             )}
           </div>
 
-          <dl className="min-w-[240px] text-[15px] figures">
+          <dl className="min-w-0 text-[14px] figures md:min-w-[240px]">
             <div className="flex justify-between gap-6 py-1.5">
               <dt className="text-ink-soft">Subtotal</dt>
               <dd className="text-ink">{inr(subtotal, 2)}</dd>
@@ -387,7 +382,7 @@ export function DraftForm({
                   disabled={!hasGstin}
                   flag={flags.has("gst")}
                   onChange={(e) => setGst(Number(e.target.value))}
-                  className="ml-1 h-7 px-1.5 text-[13px]"
+                  className="ml-1 h-8 rounded-lg px-2 text-[13px]"
                 >
                   {GST_RATES.map((g) => (
                     <option key={g} value={g}>
@@ -398,9 +393,9 @@ export function DraftForm({
               </dt>
               <dd className="text-ink">{inr(gstAmount, 2)}</dd>
             </div>
-            <div className="mt-2 flex items-baseline justify-between gap-6 border-t border-ink/20 pt-3">
+            <div className="mt-2 flex items-baseline justify-between gap-6 border-t border-border pt-3">
               <dt className="text-ink">Total</dt>
-              <dd className="font-display text-[30px] leading-none text-ink">{inr(total, 2)}</dd>
+              <dd className="text-[30px] leading-none font-medium tracking-[-0.04em] text-ink">{inr(total, 2)}</dd>
             </div>
             {!hasGstin && <p className="mt-2 max-w-[15rem] text-[12px] text-ink-soft">No GST is charged on a bill of supply.</p>}
           </dl>
@@ -408,7 +403,7 @@ export function DraftForm({
       </div>
 
       {errors.length > 0 && (
-        <div role="alert" className="rounded-md border-l-2 border-khata bg-khata/[0.06] px-5 py-3 text-[14px] text-ink">
+        <div role="alert" className="rounded-2xl border border-danger/25 bg-danger/[0.05] px-5 py-3 text-[14px] text-ink">
           <ul className="list-disc space-y-0.5 pl-5">
             {errors.map((e) => (
               <li key={e}>{e}</li>
@@ -425,7 +420,7 @@ export function DraftForm({
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex h-11 items-center rounded-md bg-khata px-6 text-[15px] font-medium text-[#fbf6f2] shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97] disabled:opacity-60"
+          className="inline-flex h-11 items-center rounded-full bg-ink px-6 text-[15px] font-medium text-white figures transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97] disabled:opacity-60"
         >
           {busy ? "Sending…" : `Create and send · ${inr(total)}`}
         </button>

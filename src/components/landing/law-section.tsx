@@ -25,9 +25,9 @@ export function LawSection() {
   );
 
   return (
-    <section id="law" className="border-t border-ink/10 bg-paper-2/60 py-24 md:py-32">
-      <div className="mx-auto max-w-[1200px] px-5 md:px-8">
-        <h2 className="max-w-[40rem] font-display text-[36px] leading-[1.08] tracking-[-0.015em] text-ink md:text-[44px]">
+    <section id="law" className="border-t border-border bg-surface py-24 md:py-32">
+      <div className="mx-auto max-w-[1240px] px-5 md:px-8">
+        <h2 className="max-w-[40rem] text-[36px] leading-[1.04] tracking-[-0.04em] text-ink md:text-[50px]">
           The MSMED Act is already on your side. Bakaya writes it down as code.
         </h2>
 
@@ -35,7 +35,7 @@ export function LawSection() {
           <dl className="divide-y divide-ink/10 border-y border-ink/10">
             {RULES.map((rule) => (
               <div key={rule.ref} className="grid grid-cols-[84px_1fr] gap-4 py-5">
-                <dt className="pt-0.5 font-mono text-[13px] text-khata">{rule.ref}</dt>
+                <dt className="pt-0.5 font-mono text-[13px] text-carbon">{rule.ref}</dt>
                 <dd>
                   <p className="text-[16px] font-semibold text-ink">{rule.title}</p>
                   <p className="mt-1 text-[15px] leading-[1.6] text-ink-soft">{rule.body}</p>
@@ -44,7 +44,7 @@ export function LawSection() {
             ))}
           </dl>
 
-          <div className="margin-rule rounded-[4px] bg-[#fbfcf7] py-7 pr-6 pl-10 shadow-[0_24px_50px_-34px_rgb(28_35_64/0.45)] sm:pr-8 sm:pl-12">
+          <div className="surface-card p-6 sm:p-8">
             <p className="text-[14px] text-ink-soft">Try it with your own invoice</p>
             <p className="mt-3 font-mono text-[15px] text-ink">A = P × (1 + 3r/12)<sup>m</sup></p>
 
@@ -61,7 +61,7 @@ export function LawSection() {
                   step={100}
                   value={amount}
                   onChange={(e) => setAmount(Number(e.target.value))}
-                  className="hand mt-1 w-full border-b border-ink/25 bg-transparent pb-1 text-[24px] text-carbon outline-none focus:border-carbon figures"
+                  className="mt-1.5 h-11 w-full rounded-xl border border-border bg-paper px-3 text-[18px] text-ink outline-none focus:border-carbon figures"
                 />
               </div>
               <div>
@@ -75,14 +75,14 @@ export function LawSection() {
                   max={365}
                   value={days}
                   onChange={(e) => setDays(Number(e.target.value))}
-                  className="mt-4 w-full accent-[var(--khata)]"
+                  className="mt-4 w-full accent-[var(--carbon)]"
                 />
               </div>
             </div>
 
-            <div className="mt-8 border-t border-ink/10 pt-6">
+            <div className="mt-8 border-t border-border pt-6">
               <p className="text-[13px] text-ink-soft">Interest owed to you</p>
-              <p className="mt-1 font-display text-[44px] leading-none text-khata figures">
+              <p className="mt-1 text-[44px] leading-none font-medium tracking-[-0.04em] text-ink figures">
                 <NumberFlow
                   value={r.interest}
                   locales="en-IN"

@@ -23,12 +23,12 @@ export function OfferBanner({ token, offer, onPaid }: { token: string; offer: Pa
     }
   };
   return (
-    <div className="mt-6 rounded-[6px] border border-stamp/35 bg-stamp/[0.07] p-4">
+    <div className="mt-4 rounded-2xl border border-stamp/25 bg-stamp/[0.05] p-5">
       <p className="text-[15px] font-medium text-ink">Offer from the supplier</p>
       <p className="mt-1 text-[14px] leading-[1.6] text-ink">
-        Pay <span className="font-semibold figures">{inr(offer.amount)}</span> by {fmtDate(offer.pay_by)} and {inr(offer.interest_waived)} of statutory interest is waived. After that date the full claim with interest stands.
+        Pay <span className="font-medium figures">{inr(offer.amount)}</span> by {fmtDate(offer.pay_by)} and {inr(offer.interest_waived)} of statutory interest is waived. After that date the full claim with interest stands.
       </p>
-      <button type="button" onClick={accept} disabled={busy} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-stamp text-[15px] font-medium text-[#f4fbf6] disabled:opacity-60">
+      <button type="button" onClick={accept} disabled={busy} className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-stamp text-[15px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60">
         {busy && <Loader2 className="size-4 animate-spin" />} Accept and pay {inr(offer.amount)} (test mode)
       </button>
     </div>
@@ -52,7 +52,7 @@ export function DisputeBox({ token, dispute, onChange }: { token: string; disput
   const [busy, setBusy] = useState(false);
   if (dispute?.status === "open") {
     return (
-      <p className="mt-6 rounded-[4px] border border-haldi/40 bg-haldi/10 px-4 py-3 text-[14px] text-ink">
+      <p className="mt-6 rounded-xl border border-haldi/30 bg-haldi/[0.06] px-4 py-3 text-[14px] text-ink">
         You raised an issue on {fmtDate(dispute.raised_on)}. Reminders are paused until the supplier responds.
       </p>
     );
@@ -77,23 +77,23 @@ export function DisputeBox({ token, dispute, onChange }: { token: string; disput
           Something wrong with this invoice?
         </button>
       ) : (
-        <div className="space-y-2 rounded-[4px] border border-ink/15 p-4">
-          <label className="block text-[14px] text-ink" htmlFor="dispute-cat">
+        <div className="space-y-3 rounded-2xl border border-border bg-surface p-5">
+          <label className="block text-[15px] font-medium text-ink" htmlFor="dispute-cat">
             What is wrong?
           </label>
-          <select id="dispute-cat" value={category} onChange={(e) => setCategory(e.target.value)} className="h-10 w-full rounded-md border border-ink/15 bg-paper px-2 text-[14px]">
+          <select id="dispute-cat" value={category} onChange={(e) => setCategory(e.target.value)} className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-[14px] text-ink outline-none focus:border-carbon">
             {CATEGORIES.map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
               </option>
             ))}
           </select>
-          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Tell the supplier what happened" aria-label="Details" className="w-full rounded-md border border-ink/15 bg-paper p-2 text-[14px]" />
+          <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} placeholder="Tell the supplier what happened" aria-label="Details" className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-[14px] text-ink outline-none focus:border-carbon" />
           <div className="flex gap-2">
-            <button type="button" onClick={send} disabled={busy || reason.trim().length < 5} className="inline-flex h-10 items-center gap-2 rounded-md bg-ink px-4 text-[14px] text-paper disabled:opacity-50">
+            <button type="button" onClick={send} disabled={busy || reason.trim().length < 5} className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-white transition-colors hover:bg-khata-deep disabled:opacity-50">
               {busy && <Loader2 className="size-4 animate-spin" />} Send to supplier
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="h-10 px-3 text-[14px] text-ink-soft">
+            <button type="button" onClick={() => setOpen(false)} className="h-10 rounded-full px-4 text-[14px] text-ink-soft transition-colors hover:text-ink">
               Cancel
             </button>
           </div>
@@ -128,12 +128,12 @@ export function EarlyBanner({ token, early, onPaid }: { token: string; early: Pa
     }
   };
   return (
-    <div className="mt-6 rounded-[6px] border border-carbon/30 bg-carbon/[0.06] p-4">
+    <div className="mt-4 rounded-2xl border border-carbon/25 bg-carbon/[0.05] p-5">
       <p className="text-[15px] font-medium text-ink">Pay early, pay less</p>
       <p className="mt-1 text-[14px] leading-[1.6] text-ink">
-        Pay by {fmtDate(early.pay_by)} and take {early.pct}% off: <span className="font-semibold figures">{inr(early.pay_amount)}</span> instead of {inr(early.pay_amount + early.amount_off)}.
+        Pay by {fmtDate(early.pay_by)} and take {early.pct}% off: <span className="font-medium figures">{inr(early.pay_amount)}</span> instead of {inr(early.pay_amount + early.amount_off)}.
       </p>
-      <button type="button" onClick={take} disabled={busy} className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-carbon text-[15px] font-medium text-white disabled:opacity-60">
+      <button type="button" onClick={take} disabled={busy} className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-carbon text-[15px] font-medium text-white transition-colors hover:bg-khata disabled:opacity-60">
         {busy && <Loader2 className="size-4 animate-spin" />} Pay {inr(early.pay_amount)} now (test mode)
       </button>
     </div>

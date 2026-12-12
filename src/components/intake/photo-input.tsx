@@ -36,7 +36,7 @@ export function PhotoInput({ onSubmit, busy }: { onSubmit: (image: File, note: s
   };
 
   return (
-    <div className="grid gap-6 py-2 sm:grid-cols-[220px_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 py-2 sm:grid-cols-[220px_minmax(0,1fr)]">
       <label
         htmlFor={inputId}
         onDragOver={(e) => e.preventDefault()}
@@ -45,7 +45,7 @@ export function PhotoInput({ onSubmit, busy }: { onSubmit: (image: File, note: s
           pick(e.dataTransfer.files?.[0]);
         }}
         className={cn(
-          "relative flex aspect-[3/4] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-dashed border-ink/25 bg-[#fbfcf7] text-center text-[13px] text-ink-soft transition-colors hover:border-carbon hover:text-ink",
+          "relative flex aspect-[3/4] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed border-ink/20 bg-paper text-center text-[13px] text-ink-soft transition-colors hover:border-carbon hover:text-ink",
           "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-carbon",
         )}
       >
@@ -82,11 +82,11 @@ export function PhotoInput({ onSubmit, busy }: { onSubmit: (image: File, note: s
             maxLength={500}
             rows={3}
             placeholder="For example: payment agreed in 30 days"
-            className="mt-1 w-full resize-none rounded-md border border-input bg-[#fbfcf7] px-3 py-2 text-[15px] text-ink outline-none focus-visible:border-carbon focus-visible:ring-2 focus-visible:ring-carbon/25"
+            className="mt-1 w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-[14px] text-ink outline-none focus:border-carbon focus-visible:outline-none"
           />
         </div>
         {error && (
-          <p role="alert" className="text-[14px] text-khata">
+          <p role="alert" className="text-[14px] text-danger">
             {error}
           </p>
         )}
@@ -95,7 +95,7 @@ export function PhotoInput({ onSubmit, busy }: { onSubmit: (image: File, note: s
             type="button"
             disabled={!file || busy}
             onClick={() => file && onSubmit(file, note)}
-            className="inline-flex h-10 items-center rounded-md bg-ink px-4 text-[14px] font-medium text-paper transition-[background-color,transform] hover:bg-khata active:scale-[0.97] disabled:opacity-50"
+            className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-[14px] font-medium text-white transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97] disabled:opacity-50"
           >
             {busy ? "Reading the bill…" : "Read this bill"}
           </button>

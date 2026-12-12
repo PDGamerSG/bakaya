@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Instrument_Sans, Kalam, Noto_Sans_Oriya, Young_Serif } from "next/font/google";
+import { Geist, Geist_Mono, Noto_Sans_Oriya } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
-const display = Young_Serif({ variable: "--font-young-serif", weight: "400", subsets: ["latin"] });
-const sans = Instrument_Sans({ variable: "--font-instrument", subsets: ["latin"] });
-const hand = Kalam({ variable: "--font-kalam", weight: ["300", "400", "700"], subsets: ["latin", "devanagari"] });
+const sans = Geist({ variable: "--font-geist", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 const oriya = Noto_Sans_Oriya({ variable: "--font-oriya", subsets: ["oriya"] });
 
@@ -24,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${display.variable} ${sans.variable} ${hand.variable} ${mono.variable} ${oriya.variable} h-full`}
+      className={`${sans.variable} ${mono.variable} ${oriya.variable} h-full`}
     >
       <body className="min-h-full flex flex-col">
         {children}

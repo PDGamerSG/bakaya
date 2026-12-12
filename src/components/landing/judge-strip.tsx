@@ -58,13 +58,13 @@ export function JudgeStrip() {
   };
 
   return (
-    <section aria-labelledby="judge-h" className="border-t border-ink/10 bg-ink py-14 text-paper md:py-16">
-      <div className="mx-auto max-w-[1200px] px-5 md:px-8">
+    <section aria-labelledby="judge-h" className="py-20 md:py-24">
+      <div className="mx-auto max-w-[1240px] px-5 md:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 id="judge-h" className="font-display text-[28px] leading-[1.1] md:text-[34px]">
+          <h2 id="judge-h" className="text-[32px] leading-[1.05] tracking-[-0.04em] text-ink md:text-[42px]">
             Judge it in two minutes
           </h2>
-          <p className="text-[13px] text-paper/70">No account. Each visitor gets a private sandbox.</p>
+          <p className="text-[14px] text-ink-soft">No account. Each visitor gets a private sandbox.</p>
         </div>
         <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {STOPS.map((s) => (
@@ -73,29 +73,29 @@ export function JudgeStrip() {
                 type="button"
                 onClick={() => open(s)}
                 disabled={busy !== null}
-                className="group flex h-full w-full flex-col rounded-[6px] bg-paper/[0.07] p-4 text-left transition-[background-color,transform] hover:bg-paper/[0.12] active:scale-[0.98] disabled:opacity-70"
+                className="group flex h-full w-full flex-col rounded-2xl border border-border bg-surface p-5 text-left transition-[border-color,transform,box-shadow] hover:border-ink/20 hover:shadow-[0_12px_32px_-20px_rgb(13_16_23/0.35)] active:scale-[0.98] disabled:opacity-70"
               >
-                <span className="flex items-center gap-2 font-mono text-[12px] text-haldi">
+                <span className="flex items-center gap-2 font-mono text-[12px] text-carbon">
                   {busy === s.n ? <Loader2 className="size-3.5 animate-spin" /> : `0${s.n}`}
                 </span>
-                <span className="mt-2 text-[16px] font-semibold">{s.title}</span>
-                <span className="mt-1 text-[13px] leading-[1.55] text-paper/70">{s.body}</span>
+                <span className="mt-6 text-[16px] font-medium tracking-[-0.01em] text-ink">{s.title}</span>
+                <span className="mt-1 text-[13px] leading-[1.55] text-ink-soft">{s.body}</span>
               </button>
             </li>
           ))}
         </ol>
         {providers && (
           <div className="mt-6 flex flex-wrap items-center gap-2 text-[12px]">
-            <span className="text-paper/60">Right now:</span>
+            <span className="text-ink-soft">Right now:</span>
             {Object.entries(PROVIDER_LABEL).map(([k, label]) => {
               const live = providers[k] === true;
               return (
-                <span key={k} className={cn("rounded-full px-2.5 py-1", live ? "bg-[#1e6b47] text-white" : "bg-paper/10 text-paper/75")} title={live ? "Connected" : "Not connected: the built-in fallback runs instead"}>
+                <span key={k} className={cn("rounded-full px-2.5 py-1", live ? "bg-stamp/10 text-stamp" : "bg-paper-2 text-ink-soft")} title={live ? "Connected" : "Not connected: the built-in fallback runs instead"}>
                   {label}: {live ? "live" : "fallback"}
                 </span>
               );
             })}
-            <span className="text-paper/60">Money and law never depend on these: they are code.</span>
+            <span className="text-ink-soft">Money and law never depend on these: they are code.</span>
           </div>
         )}
       </div>
@@ -114,18 +114,18 @@ const ROWS: { label: string; cells: [string, string, string, string] }[] = [
 
 export function CompareSection() {
   return (
-    <section id="compare" className="border-t border-ink/10 py-24 md:py-28">
-      <div className="mx-auto max-w-[1200px] px-5 md:px-8">
-        <h2 className="max-w-[40rem] font-display text-[36px] leading-[1.08] tracking-[-0.015em] text-ink md:text-[44px]">How small suppliers chase dues today</h2>
+    <section id="compare" className="border-t border-border py-24 md:py-28">
+      <div className="mx-auto max-w-[1240px] px-5 md:px-8">
+        <h2 className="max-w-[40rem] text-[36px] leading-[1.04] tracking-[-0.04em] text-ink md:text-[50px]">How small suppliers chase dues today</h2>
         <div className="mt-10 overflow-x-auto">
           <table className="w-full min-w-[860px] border-collapse text-left text-[14px]">
             <thead>
-              <tr className="border-b border-ink/20 text-[13px] text-ink-soft">
+              <tr className="border-b border-ink/15 text-[13px] text-ink-soft">
                 <th className="py-3 pr-4 font-normal" />
                 <th className="py-3 pr-4 font-normal">Chasing yourself</th>
                 <th className="py-3 pr-4 font-normal">Collection agency</th>
                 <th className="py-3 pr-4 font-normal">Filing on the portal alone</th>
-                <th className="py-3 font-semibold text-khata">Bakaya</th>
+                <th className="py-3 font-semibold text-carbon">Bakaya</th>
               </tr>
             </thead>
             <tbody>

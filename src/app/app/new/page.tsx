@@ -156,10 +156,10 @@ export default function NewInvoicePage() {
 
   return (
     <div className="mx-auto max-w-[920px]">
-      <div className="flex flex-col gap-4 border-b border-ink/10 pb-6 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="font-display text-[34px] leading-[1.1] tracking-[-0.015em] text-ink md:text-[40px]">New invoice</h1>
-          <p className="mt-2 max-w-[34rem] text-[16px] leading-[1.6] text-ink-soft">
+          <h1 className="text-[28px] leading-[1.1] font-medium tracking-[-0.04em] text-ink md:text-[34px]">New invoice</h1>
+          <p className="mt-2 max-w-[34rem] text-[15px] leading-[1.6] text-ink-soft">
             Tell Bakaya about the sale. It fills in the invoice, and you check it before anything goes to the buyer.
           </p>
         </div>
@@ -209,7 +209,7 @@ export default function NewInvoicePage() {
               <p className="-mt-2 text-[13px] text-ink-soft">Gnani does not list Odia. Choose Sarvam for an Odia voice note.</p>
             )}
 
-            <div className="margin-rule rounded-[4px] bg-[#fbfcf7] py-6 pr-5 pl-9 shadow-[0_24px_50px_-36px_rgb(28_35_64/0.45)] sm:pr-8 sm:pl-12">
+            <div className="rounded-2xl border border-border bg-surface p-5 md:p-6">
               <TabsContent value="speak">
                 {heard ? (
                   <div className="flex flex-col gap-4">
@@ -228,7 +228,7 @@ export default function NewInvoicePage() {
                       value={heard.transcript}
                       onChange={(e) => setHeard({ ...heard, transcript: e.target.value })}
                       rows={4}
-                      className="ruled hand w-full resize-none bg-transparent text-[20px] leading-[2rem] text-carbon outline-none"
+                      className="w-full resize-none rounded-xl border border-border bg-surface px-3 py-2.5 text-[15px] leading-[1.6] text-ink outline-none focus:border-carbon focus-visible:outline-none"
                     />
                     <p className="text-[13px] text-ink-soft">Fix any word it got wrong before Bakaya reads the invoice from it.</p>
                     <div className="flex flex-wrap items-center gap-3">
@@ -236,7 +236,7 @@ export default function NewInvoicePage() {
                         type="button"
                         disabled={busy === "extract" || heard.transcript.trim().length < 3}
                         onClick={() => extract(heard.transcript.trim(), "voice", heard.language ?? (language || null))}
-                        className="inline-flex h-10 items-center rounded-md bg-ink px-4 text-[14px] font-medium text-paper transition-[background-color,transform] hover:bg-khata active:scale-[0.97] disabled:opacity-50"
+                        className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-[14px] font-medium text-white transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97] disabled:opacity-50"
                       >
                         {busy === "extract" ? "Reading the invoice…" : "Read the invoice from this"}
                       </button>
@@ -244,7 +244,7 @@ export default function NewInvoicePage() {
                         type="button"
                         disabled={!!busy}
                         onClick={() => setHeard(null)}
-                        className="h-10 rounded-md px-3 text-[14px] text-ink-soft transition-colors hover:text-ink disabled:opacity-50"
+                        className="h-10 rounded-full px-4 text-[14px] text-ink-soft transition-colors hover:text-ink disabled:opacity-50"
                       >
                         Record again
                       </button>
@@ -272,14 +272,14 @@ export default function NewInvoicePage() {
                     rows={4}
                     maxLength={4000}
                     placeholder="Sold 40 Bomkai silk sarees to Puri Saree Emporium at 6400 each, GST 5 percent, payment in 30 days"
-                    className="ruled hand w-full resize-none bg-transparent text-[20px] leading-[2rem] text-carbon outline-none placeholder:text-ink-soft/45"
+                    className="w-full resize-none rounded-xl border border-border bg-surface px-3 py-2.5 text-[15px] leading-[1.6] text-ink outline-none placeholder:text-ink-soft/50 focus:border-carbon focus-visible:outline-none"
                   />
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
                       disabled={busy === "extract" || typed.trim().length < 3}
                       onClick={() => extract(typed.trim(), "typed", language || null)}
-                      className="inline-flex h-10 items-center rounded-md bg-ink px-4 text-[14px] font-medium text-paper transition-[background-color,transform] hover:bg-khata active:scale-[0.97] disabled:opacity-50"
+                      className="inline-flex h-10 items-center rounded-full bg-ink px-5 text-[14px] font-medium text-white transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97] disabled:opacity-50"
                     >
                       {busy === "extract" ? "Reading the invoice…" : "Read the invoice from this"}
                     </button>
@@ -287,7 +287,7 @@ export default function NewInvoicePage() {
                       type="button"
                       onClick={fillByHand}
                       disabled={!!busy}
-                      className="h-10 rounded-md px-3 text-[14px] text-ink-soft transition-colors hover:text-ink disabled:opacity-50"
+                      className="h-10 rounded-full px-4 text-[14px] text-ink-soft transition-colors hover:text-ink disabled:opacity-50"
                     >
                       Fill the invoice by hand
                     </button>
@@ -296,10 +296,10 @@ export default function NewInvoicePage() {
               </TabsContent>
 
               {extractError && (
-                <div role="alert" className="mt-5 rounded-md border-l-2 border-khata bg-khata/[0.06] px-4 py-3 text-[14px] leading-[1.55] text-ink">
+                <div role="alert" className="mt-5 rounded-xl border border-danger/25 bg-danger/[0.05] px-4 py-3 text-[14px] leading-[1.55] text-ink">
                   <p>{extractError}</p>
                   {mode !== "type" && (
-                    <button type="button" onClick={fillByHand} className="mt-2 font-medium text-khata underline underline-offset-4">
+                    <button type="button" onClick={fillByHand} className="mt-2 font-medium text-carbon underline underline-offset-4">
                       Fill the invoice by hand
                     </button>
                   )}
@@ -319,7 +319,7 @@ export default function NewInvoicePage() {
                 {!source && "Filled by hand"}
               </p>
               {source?.transcript && (
-                <p lang={langAttr(source.language)} className="hand mt-1 line-clamp-2 text-[18px] leading-snug text-carbon">
+                <p lang={langAttr(source.language)} className="mt-1 line-clamp-2 text-[15px] leading-snug text-ink">
                   {source.transcript}
                 </p>
               )}
@@ -328,7 +328,7 @@ export default function NewInvoicePage() {
               type="button"
               onClick={startOver}
               disabled={busy === "send"}
-              className="h-9 rounded-md border border-ink/15 px-3 text-[14px] text-ink transition-colors hover:border-ink/40 disabled:opacity-50"
+              className="h-9 rounded-full border border-border bg-surface px-4 text-[14px] text-ink transition-colors hover:border-ink/25 disabled:opacity-50"
             >
               Start over
             </button>
@@ -346,7 +346,7 @@ export default function NewInvoicePage() {
               onSubmit={send}
             />
           ) : (
-            <div className="h-96 animate-pulse rounded-[4px] bg-paper-2" />
+            <div className="h-96 animate-pulse rounded-2xl bg-paper-2" />
           )}
         </section>
       )}

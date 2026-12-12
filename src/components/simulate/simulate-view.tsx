@@ -30,10 +30,10 @@ function Results({ arm, ladder = false }: { arm: ArmResult; ladder?: boolean }) 
   ];
 
   return (
-    <section className="rounded-md border border-ink/15 bg-card p-5 sm:p-6">
-      <h2 className="font-display text-[22px]">{arm.label}</h2>
+    <section className="rounded-[20px] border border-border bg-surface p-5 sm:p-6">
+      <h2 className="text-[22px] font-medium tracking-[-0.035em]">{arm.label}</h2>
       <p className="mt-3 flex flex-wrap items-baseline gap-x-3 text-[14px] text-ink-soft">
-        <span className={`font-display text-[40px] leading-tight figures ${ladder ? "text-stamp" : "text-ink"}`}>
+        <span className={`text-[40px] font-medium tracking-[-0.035em] leading-tight figures ${ladder ? "text-stamp" : "text-ink"}`}>
           {arm.collectedPct}%
         </span>
         of invoice value collected
@@ -57,7 +57,7 @@ function CollectionChart({ manual, bakaya }: { manual: ArmResult; bakaya: ArmRes
   return (
     <figure className="mt-10">
       <figcaption className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-[24px]">Invoice value collected over time</h2>
+        <h2 className="text-[24px] font-medium tracking-[-0.035em]">Invoice value collected over time</h2>
         <div className="flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
           <span className="flex items-center gap-2"><span className="w-7 border-t-2 border-dashed border-ink" />{manual.label}</span>
           <span className="flex items-center gap-2 text-stamp"><span className="w-7 border-t-[3px] border-stamp" />{bakaya.label}</span>
@@ -103,10 +103,10 @@ export function SimulateView() {
       <main className="mx-auto max-w-[1100px] px-5 pb-24 text-ink md:px-8">
         <div className="flex flex-wrap items-end justify-between gap-6 pt-6">
           <div>
-            <p className="mb-3 flex items-center gap-2 font-semibold text-khata">
+            <p className="mb-3 flex items-center gap-2 font-semibold text-carbon">
               <ChartNoAxesCombined className="size-5" aria-hidden /> Simulation, not field results
             </p>
-            <h1 className="font-display text-[38px] leading-[1.08] md:text-[48px]">How quickly do buyers pay?</h1>
+            <h1 className="text-[38px] font-medium tracking-[-0.035em] leading-[1.08] md:text-[48px]">How quickly do buyers pay?</h1>
             <p className="mt-3 max-w-[38rem] text-[16px] leading-[1.65] text-ink-soft">
               Compare chasing by hand with the Bakaya ladder on the same {params.invoices} synthetic invoices over {HORIZON_DAYS} days.
               Every number depends on the <a className="underline underline-offset-4" href="#assumptions">assumptions below</a>.
@@ -124,13 +124,13 @@ export function SimulateView() {
                 value={settings.seed}
                 onChange={(e) => setSettings({ ...settings, seed: e.target.value })}
                 onBlur={() => setSettings({ ...settings, seed: String(params.seed) })}
-                className="h-11 w-32 rounded-md border border-ink/20 bg-card px-3 text-base text-ink figures"
+                className="h-11 w-32 rounded-xl border border-border bg-surface px-3 text-base text-ink figures"
               />
             </label>
             <button
               type="button"
               onClick={() => setSettings({ ...settings, seed: String((params.seed + 1) >>> 0) })}
-              className="inline-flex h-11 items-center gap-2 rounded-md bg-khata px-4 text-[15px] font-medium text-[#fbf6f2] hover:bg-khata-deep"
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[15px] font-medium text-white hover:bg-khata-deep"
             >
               <RefreshCw className="size-4" aria-hidden /> New run
             </button>
@@ -146,7 +146,7 @@ export function SimulateView() {
               <div key={key}>
                 <div className="flex items-baseline justify-between gap-2 text-[14px]">
                   <label htmlFor={key}>{label}</label>
-                  <span className="shrink-0 font-semibold text-khata figures">{value}</span>
+                  <span className="shrink-0 font-semibold text-ink figures">{value}</span>
                 </div>
                 <input
                   id={key}
@@ -182,10 +182,10 @@ export function SimulateView() {
         <CollectionChart manual={manual} bakaya={bakaya} />
 
         <section id="assumptions" className="mt-12">
-          <h2 className="font-display text-[26px]">What the simulation assumes</h2>
+          <h2 className="text-[26px] font-medium tracking-[-0.035em]">What the simulation assumes</h2>
           <ul className="mt-4 grid gap-x-10 sm:grid-cols-2">
             {SIM_ASSUMPTIONS.map((assumption) => (
-              <li key={assumption} className="border-t border-ink/10 py-3 text-[15px] leading-[1.6]">{assumption}</li>
+              <li key={assumption} className="border-t border-border py-3 text-[15px] leading-[1.6]">{assumption}</li>
             ))}
           </ul>
         </section>

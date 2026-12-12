@@ -22,7 +22,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
       type="button"
       onClick={copy}
       aria-label={`Copy ${label}`}
-      className="inline-flex size-7 shrink-0 items-center justify-center rounded text-ink-soft transition-colors hover:bg-ink/[0.07] hover:text-ink print:hidden"
+      className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-paper-2 hover:text-ink print:hidden"
     >
       {done ? <Check className="size-3.5 text-stamp" /> : <Copy className="size-3.5" />}
     </button>
@@ -34,7 +34,7 @@ export function PrintButton({ label = "Print or save as PDF" }: { label?: string
     <button
       type="button"
       onClick={() => window.print()}
-      className="inline-flex h-9 items-center gap-2 rounded-md bg-ink px-4 text-[14px] font-medium text-paper transition-[background-color,transform] hover:bg-khata active:scale-[0.97] print:hidden"
+      className="inline-flex h-9 items-center gap-2 rounded-full bg-ink px-4 text-[14px] font-medium text-white transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97] print:hidden"
     >
       <Printer className="size-4" aria-hidden /> {label}
     </button>
@@ -54,9 +54,9 @@ export function DocSection({
   className?: string;
 }) {
   return (
-    <section className={cn("break-inside-avoid-page border-t border-ink/15 pt-6 pb-8 print:pt-4 print:pb-5", className)}>
-      <h2 className="flex items-baseline gap-3 font-display text-[22px] leading-tight text-ink print:text-[16px]">
-        {marker && <span className="font-mono text-[14px] text-khata print:text-[11px]">{marker}</span>}
+    <section className={cn("break-inside-avoid-page border-t border-border pt-6 pb-8 print:border-black/20 print:pt-4 print:pb-5", className)}>
+      <h2 className="flex items-baseline gap-3 text-[18px] leading-tight font-medium tracking-[-0.025em] text-ink print:text-[15px]">
+        {marker && <span className="font-mono text-[12px] tracking-[0.04em] text-ink-soft print:text-[10px]">{marker}</span>}
         {title}
       </h2>
       <div className="mt-4 print:mt-2">{children}</div>
@@ -73,7 +73,7 @@ export function Fields({
   copy?: boolean;
 }) {
   return (
-    <dl className="divide-y divide-ink/10 border-y border-ink/10">
+    <dl className="divide-y divide-border border-y border-border print:divide-black/15 print:border-black/15">
       {rows.map((r) => {
         const v = r.value === null || r.value === undefined || r.value === "" ? null : String(r.value);
         return (
@@ -81,11 +81,11 @@ export function Fields({
             key={r.label}
             className={cn(
               "grid items-start gap-3 py-2.5 print:py-1.5",
-              copy ? "grid-cols-[minmax(120px,200px)_1fr_auto]" : "grid-cols-[minmax(84px,112px)_1fr]",
+              copy ? "grid-cols-[minmax(96px,200px)_minmax(0,1fr)_auto]" : "grid-cols-[minmax(84px,112px)_minmax(0,1fr)]",
             )}
           >
             <dt className="pt-0.5 text-[13px] text-ink-soft print:text-[10px]">{r.label}</dt>
-            <dd className={cn("text-[15px] leading-[1.5] break-words print:text-[11px]", v ? "text-ink" : "text-ink-soft/70")}>
+            <dd className={cn("text-[14px] leading-[1.5] break-words print:text-[11px]", v ? "text-ink" : "text-ink-soft/70")}>
               {v ?? "Not given"}
             </dd>
             {copy && (v ? <CopyButton value={v} label={r.label} /> : <span className="w-7" />)}
@@ -102,13 +102,13 @@ export function CheckRow({ ok, label, detail }: { ok: boolean; label: string; de
       <span
         className={cn(
           "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
-          ok ? "bg-stamp/12 text-stamp" : "bg-khata/10 text-khata",
+          ok ? "bg-stamp/10 text-stamp" : "bg-danger/10 text-danger",
         )}
         aria-label={ok ? "Done" : "Not done"}
       >
         {ok ? <Check className="size-3" /> : <X className="size-3" />}
       </span>
-      <span className="text-[15px] leading-[1.5] text-ink print:text-[11px]">
+      <span className="text-[14px] leading-[1.5] text-ink print:text-[11px]">
         {label}
         {detail && <span className="block text-[13px] text-ink-soft print:text-[10px]">{detail}</span>}
       </span>

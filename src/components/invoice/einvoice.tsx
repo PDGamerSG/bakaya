@@ -66,7 +66,7 @@ export function EinvoicePanel({ invoice, onSaved }: { invoice: InvoiceDetail["in
   return (
     <Section title="E-invoice (IRN)" note="Check the QR details against this invoice. A match saves the IRN. If an IRP key is configured, the signature must also pass.">
       {invoice.irn && (
-        <div className="mb-4 rounded-md bg-paper-2 px-3 py-2.5">
+        <div className="mb-4 rounded-xl bg-paper px-3 py-2.5">
           <p className="text-[13px] text-ink-soft">Saved IRN{invoice.irn_date && ` · ${invoice.irn_date}`}</p>
           <p className="mt-1 break-all font-mono text-[13px] text-ink">{invoice.irn}</p>
         </div>
@@ -79,7 +79,7 @@ export function EinvoicePanel({ invoice, onSaved }: { invoice: InvoiceDetail["in
         disabled={!!busy}
         value={text}
         onChange={(e) => edit(e.target.value)}
-        className="block w-full rounded-md border border-input bg-[#fbfcf7] px-3 py-2 font-mono text-[13px] text-ink outline-none focus-visible:border-carbon focus-visible:ring-2 focus-visible:ring-carbon/20"
+        className="block w-full rounded-xl border border-border bg-surface px-3 py-2 font-mono text-[13px] text-ink outline-none focus-visible:border-carbon focus-visible:ring-2 focus-visible:ring-carbon/20"
       />
       <div className="mt-2 flex gap-2">
         <ActionButton onClick={check} disabled={!text.trim() || !!busy} busy={busy === "check"}>
@@ -99,7 +99,7 @@ export function EinvoicePanel({ invoice, onSaved }: { invoice: InvoiceDetail["in
         )}
       </div>
       <div aria-live="polite">
-        {error && <p className="mt-3 text-[14px] text-khata">{error}</p>}
+        {error && <p className="mt-3 text-[14px] text-danger">{error}</p>}
         {result && (
           <div className="mt-4 text-[14px]">
             <p className="font-medium text-ink">{result.saved ? "IRN saved." : "IRN not saved."} Signature {result.signature}.</p>
@@ -108,7 +108,7 @@ export function EinvoicePanel({ invoice, onSaved }: { invoice: InvoiceDetail["in
                 const Mark = pass ? Check : X;
                 return (
                   <li key={check} className="flex items-start gap-2 py-2">
-                    <Mark aria-hidden className={`mt-0.5 size-4 shrink-0 ${pass ? "text-stamp" : "text-khata"}`} />
+                    <Mark aria-hidden className={`mt-0.5 size-4 shrink-0 ${pass ? "text-stamp" : "text-danger"}`} />
                     <span className="min-w-0 break-words text-ink">
                       <span className="sr-only">{pass ? "Passed" : "Failed"} </span>
                       {check} <span className="text-[13px] text-ink-soft">· {detail}</span>

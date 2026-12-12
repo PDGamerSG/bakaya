@@ -120,27 +120,31 @@ export function Thread({
               <li key={m.id} className={cn("flex", out ? "justify-end" : "justify-start")}>
                 <div
                   className={cn(
-                    "max-w-[34rem] rounded-[12px] px-4 py-3",
-                    out ? "rounded-tr-[3px] bg-[#fbfcf7] shadow-[0_10px_24px_-20px_rgb(28_35_64/0.6)]" : "rounded-tl-[3px] bg-carbon/[0.08]",
+                    "max-w-[min(34rem,90%)] min-w-0 rounded-2xl px-4 py-3",
+                    out ? "rounded-tr-md bg-khata text-white" : "rounded-tl-md bg-paper text-ink",
                   )}
                 >
-                  <div className="mb-1.5 flex flex-wrap items-center gap-2 text-[12px] text-ink-soft">
-                    <span className="font-medium text-ink">{out ? stageName(m.stage) ?? "Message" : "Buyer"}</span>
-                    <span>{fmtDateTime(m.created_at)}</span>
-                    {out && m.delivery && <Chip tone={DELIVERY[m.delivery.status]?.tone ?? "neutral"}>{DELIVERY[m.delivery.status]?.label ?? m.delivery.status}</Chip>}
+                  <div className={cn("mb-1.5 flex flex-wrap items-center gap-2 text-[12px]", out ? "text-white/70" : "text-ink-soft")}>
+                    <span className={cn("font-medium", out ? "text-white" : "text-ink")}>{out ? stageName(m.stage) ?? "Message" : "Buyer"}</span>
+                    <span className="figures">{fmtDateTime(m.created_at)}</span>
+                    {out && m.delivery && (
+                      <Chip tone={DELIVERY[m.delivery.status]?.tone ?? "neutral"} className="bg-white/15 text-white">
+                        {DELIVERY[m.delivery.status]?.label ?? m.delivery.status}
+                      </Chip>
+                    )}
                   </div>
-                  <p lang={LANG_ATTR[lang]} className="text-[15px] leading-[1.65] whitespace-pre-wrap text-ink">
+                  <p lang={LANG_ATTR[lang]} className="text-[14.5px] leading-[1.65] break-words whitespace-pre-wrap">
                     {m.body}
                   </p>
                   {english && m.body_en && lang !== "en-IN" && (
-                    <p className="mt-2 border-t border-ink/10 pt-2 text-[13px] leading-[1.6] text-ink-soft">{m.body_en}</p>
+                    <p className={cn("mt-2 border-t pt-2 text-[13px] leading-[1.6]", out ? "border-white/20 text-white/75" : "border-border text-ink-soft")}>{m.body_en}</p>
                   )}
                   {out && (
                     <button
                       type="button"
                       onClick={() => play(m)}
                       disabled={!!playing}
-                      className="mt-2 inline-flex items-center gap-1 text-[12px] text-ink-soft transition-colors hover:text-ink disabled:opacity-50"
+                      className="mt-2 inline-flex items-center gap-1 text-[12px] text-white/75 transition-colors hover:text-white disabled:opacity-50"
                     >
                       <Volume2 className="size-3.5" aria-hidden /> {playing === m.id ? "Playing…" : "Play"}
                     </button>
@@ -152,7 +156,7 @@ export function Thread({
         </ol>
       )}
 
-      <div className="mt-6 rounded-[4px] border border-dashed border-ink/20 p-4">
+      <div className="mt-6 rounded-xl bg-paper p-4">
         <p className="text-[14px] font-medium text-ink">Simulate a reply from the buyer</p>
         <p className="mt-0.5 text-[13px] text-ink-soft">
           Type as the buyer. Bakaya reads the intent: a date becomes a promise, STOP ends all contact, a dispute pauses the ladder.
@@ -163,7 +167,7 @@ export function Thread({
               key={c}
               type="button"
               onClick={() => setText(c)}
-              className="rounded-full border border-ink/15 px-3 py-1 text-[12px] text-ink transition-colors hover:border-ink/40"
+              className="max-w-full rounded-full border border-border bg-surface px-3 py-1 text-left text-[12px] text-ink transition-colors hover:border-ink/25"
             >
               {c}
             </button>
@@ -185,7 +189,7 @@ export function Thread({
           </ActionButton>
         </form>
         {result && (
-          <div className="mt-3 rounded-[4px] bg-[#fbfcf7] px-3 py-2.5 text-[13px] text-ink">
+          <div className="mt-3 rounded-xl border border-border bg-surface px-3 py-2.5 text-[13px] text-ink">
             <span className="font-medium">Read as: {INTENT_LABEL[result.intent] ?? result.intent}</span>
             {result.classification?.promise_date && <> · promise for {fmtDate(result.classification.promise_date)}</>}
             {result.classification?.dispute_reason && <> · reason: {result.classification.dispute_reason}</>}

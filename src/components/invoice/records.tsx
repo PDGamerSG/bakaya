@@ -25,7 +25,7 @@ export function CostReceipts({ d }: { d: InvoiceDetail }) {
       note={`Every model call on this invoice, with its tokens and cost. ${c.receipts ? `${c.receipts} carry a Prune gateway receipt.` : ""}`}
       aside={
         <p className="text-right text-[14px] text-ink figures">
-          <span className="font-semibold">{inr(c.total_inr, 2)}</span>
+          <span className="font-medium">{inr(c.total_inr, 2)}</span>
           <span className="text-ink-soft"> · ${c.total_usd.toFixed(4)}</span>
         </p>
       }
@@ -33,26 +33,26 @@ export function CostReceipts({ d }: { d: InvoiceDetail }) {
       {c.events.length === 0 ? (
         <p className="text-[14px] text-ink-soft">No model calls yet on this invoice. Fallback templates cost nothing.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="-mx-5 overflow-x-auto px-5 md:-mx-6 md:px-6">
           <table className="w-full min-w-[560px] text-left text-[13px] figures">
             <thead>
-              <tr className="border-b border-ink/15 text-ink-soft">
-                <th className="py-2 pr-3 font-normal">Step</th>
-                <th className="py-2 pr-3 font-normal">Model</th>
-                <th className="py-2 pr-3 text-right font-normal">Tokens in / out</th>
-                <th className="py-2 pr-3 text-right font-normal">Cost</th>
-                <th className="py-2 font-normal">Route</th>
+              <tr className="border-b border-border text-[12px] text-ink-soft">
+                <th className="pb-2 pr-3 font-normal">Step</th>
+                <th className="pb-2 pr-3 font-normal">Model</th>
+                <th className="pb-2 pr-3 text-right font-normal">Tokens in / out</th>
+                <th className="pb-2 pr-3 text-right font-normal">Cost</th>
+                <th className="pb-2 font-normal">Route</th>
               </tr>
             </thead>
             <tbody>
               {c.events.map((e, i) => (
-                <tr key={i} className="border-b border-ink/8">
-                  <td className="py-2 pr-3 text-ink">
+                <tr key={i} className="border-b border-border last:border-b-0">
+                  <td className="py-3 pr-3 text-ink">
                     {FEATURE[e.feature] ?? e.feature}
                     <span className="block text-[11px] text-ink-soft">{fmtDateTime(e.created_at)}</span>
                   </td>
-                  <td className="py-2 pr-3 font-mono text-[12px] text-ink-soft">{e.model}</td>
-                  <td className="py-2 pr-3 text-right text-ink">
+                  <td className="py-3 pr-3 font-mono text-[12px] text-ink-soft">{e.model}</td>
+                  <td className="py-3 pr-3 text-right text-ink">
                     {e.input_tokens || e.output_tokens
                       ? `${e.input_tokens.toLocaleString("en-IN")} / ${e.output_tokens.toLocaleString("en-IN")}`
                       : e.audio_seconds
@@ -61,8 +61,8 @@ export function CostReceipts({ d }: { d: InvoiceDetail }) {
                           ? `${e.chars} chars`
                           : "–"}
                   </td>
-                  <td className="py-2 pr-3 text-right text-ink">${e.cost_usd.toFixed(5)}</td>
-                  <td className="py-2">
+                  <td className="py-3 pr-3 text-right text-ink">${e.cost_usd.toFixed(5)}</td>
+                  <td className="py-3">
                     {e.via_gateway && e.via_gateway !== "direct" ? <Chip tone="carbon">{e.via_gateway}</Chip> : <Chip>direct</Chip>}
                     {!!e.receipt && <Chip tone="stamp" className="ml-1">receipt</Chip>}
                   </td>
@@ -109,9 +109,9 @@ export function AuditLog({ d }: { d: InvoiceDetail }) {
       {rows.length === 0 ? (
         <p className="text-[14px] text-ink-soft">Nothing logged yet.</p>
       ) : (
-        <ol className="max-h-[460px] divide-y divide-ink/8 overflow-y-auto">
+        <ol className="max-h-[460px] divide-y divide-border overflow-y-auto">
           {rows.map((a) => (
-            <li key={a.id} className="grid grid-cols-[110px_1fr] gap-3 py-2.5 sm:grid-cols-[120px_96px_1fr]">
+            <li key={a.id} className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 py-3 sm:grid-cols-[120px_96px_minmax(0,1fr)]">
               <span className="text-[12px] text-ink-soft figures">{fmtDateTime(a.created_at)}</span>
               <span className="hidden sm:block">
                 <Chip tone={ACTOR_TONE[a.actor] ?? "neutral"} className="max-w-full truncate">

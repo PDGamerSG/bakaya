@@ -92,14 +92,14 @@ export function DemandLetter({ d, busy, run }: { d: InvoiceDetail; busy: string 
       }
     >
       {!letter && (
-        <div className="rounded-[4px] border border-dashed border-ink/20 p-5">
+        <div className="rounded-xl bg-paper p-5">
           {drafting ? (
             <div aria-live="polite">
-              <p className="text-[15px] font-medium text-ink">Claude Opus is drafting the letter. This takes 20 to 60 seconds.</p>
+              <p className="text-[14px] font-medium text-ink">Claude Opus is drafting the letter. This takes 20 to 60 seconds.</p>
               <p className="mt-1 text-[13px] text-ink-soft figures">{elapsed}s so far. The amounts come from your ledger, not from the model.</p>
-              <div className="mt-4 h-1 overflow-hidden rounded-full bg-ink/10">
+              <div className="mt-4 h-1 overflow-hidden rounded-full bg-border">
                 <div
-                  className="h-full rounded-full bg-khata transition-[width] duration-1000 ease-linear"
+                  className="h-full rounded-full bg-carbon transition-[width] duration-1000 ease-linear"
                   style={{ width: `${Math.min(95, (elapsed / 45) * 100)}%` }}
                 />
               </div>
@@ -122,8 +122,8 @@ export function DemandLetter({ d, busy, run }: { d: InvoiceDetail; busy: string 
       )}
 
       {letter && (
-        <div className="relative">
-          <div className="absolute top-5 right-5 z-10">
+        <div>
+          <div className="mb-3 flex items-center gap-2">
             {letter.status === "approved" ? (
               <Stamp tone="paid" className="text-[12px]">
                 Approved
@@ -144,9 +144,9 @@ export function DemandLetter({ d, busy, run }: { d: InvoiceDetail; busy: string 
                 value={draft ?? ""}
                 onChange={(e) => setDraft(e.target.value)}
                 rows={22}
-                className="w-full rounded-[4px] border border-carbon/40 bg-[#fffffb] px-8 py-8 font-serif text-[15px] leading-[1.7] text-ink outline-none focus-visible:ring-2 focus-visible:ring-carbon/20 sm:px-12"
+                className="w-full rounded-xl border border-border bg-surface px-4 py-4 text-[14px] leading-[1.7] text-ink outline-none transition-colors focus:border-carbon focus-visible:ring-3 focus-visible:ring-carbon/15 sm:px-6 sm:py-5"
               />
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <ActionButton busy={busy === "letter-save"} onClick={save} disabled={!draft?.trim() || draft === letter.body}>
                   Save changes
                 </ActionButton>
@@ -159,8 +159,8 @@ export function DemandLetter({ d, busy, run }: { d: InvoiceDetail; busy: string 
               </div>
             </div>
           ) : (
-            <article className="margin-rule max-h-[620px] overflow-y-auto rounded-[4px] bg-[#fffffb] py-10 pr-8 pl-12 shadow-[0_24px_50px_-34px_rgb(28_35_64/0.5)] sm:pr-14 sm:pl-16">
-              <pre className="font-serif text-[15px] leading-[1.75] whitespace-pre-wrap text-ink">{letter.body}</pre>
+            <article className="max-h-[620px] overflow-y-auto rounded-xl border border-border bg-surface px-4 py-5 sm:px-8 sm:py-7">
+              <pre className="font-sans text-[14px] leading-[1.75] break-words whitespace-pre-wrap text-ink">{letter.body}</pre>
             </article>
           )}
           <p className="mt-2 text-[12px] text-ink-soft">

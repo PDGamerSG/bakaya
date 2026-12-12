@@ -8,7 +8,7 @@ import type { InvoiceDetail } from "./types";
 const money = { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 } as const;
 
 /**
- * The page's one big moment: two meters on one ledger sheet.
+ * The page's one big moment: two meters side by side on one card.
  * Left, what the law adds to your claim. Right, what staying unpaid costs the buyer.
  */
 export function Meters({ d }: { d: InvoiceDetail }) {
@@ -22,15 +22,15 @@ export function Meters({ d }: { d: InvoiceDetail }) {
   return (
     <section
       aria-label="Interest and buyer cost"
-      className="margin-rule grid overflow-hidden rounded-[4px] bg-[#fbfcf7] shadow-[0_1px_0_rgb(28_35_64/0.05),0_28px_56px_-36px_rgb(28_35_64/0.45)] md:grid-cols-2"
+      className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-border bg-surface md:grid-cols-2"
     >
-      <div className="py-7 pr-6 pl-10 md:pr-8 md:pl-12">
-        <p className="text-[14px] text-ink-soft">Interest owed to you under s.16</p>
-        <p className="mt-2 font-display text-[48px] leading-none text-khata figures">
+      <div className="min-w-0 p-5 md:p-6">
+        <p className="eyebrow">Interest owed to you · s.16</p>
+        <p className="mt-3 text-[30px] leading-none font-medium tracking-[-0.04em] text-ink figures md:text-[36px]">
           <NumberFlow value={i.interest} locales="en-IN" format={money} />
         </p>
         <p className="mt-3 text-[14px] text-ink figures">
-          Total claim now <span className="font-semibold">{inr(i.totalDue, 2)}</span>
+          Total claim now <span className="font-medium">{inr(i.totalDue, 2)}</span>
           {i.daysOverdue > 0 && d.invoice.status !== "paid" && (
             <span className="text-ink-soft"> · grows about {inr((i.totalDue * i.monthlyRatePct) / 100)} a month</span>
           )}
@@ -55,18 +55,18 @@ export function Meters({ d }: { d: InvoiceDetail }) {
             ))}
           </ul>
         )}
-        <p className="mt-4 font-mono text-[12px] text-ink-soft">{i.formula}</p>
+        <p className="mt-4 rounded-lg bg-paper px-2.5 py-1.5 font-mono text-[11.5px] leading-relaxed break-words text-ink-soft">{i.formula}</p>
       </div>
 
-      <div className="border-t border-ink/10 py-7 pr-6 pl-10 md:border-t-0 md:border-l md:pr-8 md:pl-8">
-        <p className="text-[14px] text-ink-soft">What staying unpaid costs {buyerName}</p>
-        <p className="mt-2 font-display text-[48px] leading-none text-carbon figures">
+      <div className="min-w-0 border-t border-border p-5 md:border-t-0 md:border-l md:p-6">
+        <p className="eyebrow">What staying unpaid costs {buyerName}</p>
+        <p className="mt-3 text-[30px] leading-none font-medium tracking-[-0.04em] text-ink figures md:text-[36px]">
           <NumberFlow value={buyerNow} locales="en-IN" format={money} />
         </p>
         <p className="mt-3 text-[14px] text-ink">{bc.headline}</p>
-        <ul className="mt-4 divide-y divide-ink/8">
+        <ul className="mt-4 divide-y divide-border border-t border-border">
           {bc.items.map((x) => (
-            <li key={x.id} className="grid grid-cols-[1fr_auto] gap-3 py-2">
+            <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5">
               <div className="min-w-0">
                 <p className={cn("text-[13px] leading-snug", x.status === "not_applicable" ? "text-ink-soft/60 line-through" : "text-ink")}>
                   {x.label}
@@ -78,7 +78,7 @@ export function Meters({ d }: { d: InvoiceDetail }) {
                 <p
                   className={cn(
                     "text-[12px]",
-                    x.status === "now" ? "text-khata" : x.status === "upcoming" ? "text-ink-soft" : "text-ink-soft/60",
+                    x.status === "now" ? "text-danger" : x.status === "upcoming" ? "text-ink-soft" : "text-ink-soft/60",
                   )}
                 >
                   {x.status === "now" ? "Now" : x.status === "upcoming" ? `From ${fmtDate(x.date)}` : "Does not apply"}

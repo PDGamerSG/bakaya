@@ -115,16 +115,16 @@ export function DemoTour({ businessId, onChange, onClock }: { businessId: string
   const cur = STEPS[Math.min(s.step, STEPS.length - 1)];
 
   return (
-    <section aria-labelledby="tour-h" className="relative overflow-hidden rounded-[6px] bg-ink p-5 text-paper md:p-6">
-      <button type="button" onClick={() => save({ ...s, hidden: true })} aria-label="Hide the guided demo" className="absolute top-3 right-3 rounded p-1 text-paper/60 hover:text-paper">
+    <section aria-labelledby="tour-h" className="panel relative overflow-hidden rounded-[20px] p-5 text-white md:p-7">
+      <button type="button" onClick={() => save({ ...s, hidden: true })} aria-label="Hide the guided demo" className="absolute top-4 right-4 rounded-full p-1.5 text-white/60 hover:bg-white/10 hover:text-white">
         <X className="size-4" />
       </button>
-      <h2 id="tour-h" className="flex items-center gap-2 font-display text-[22px]">
-        <Sparkles className="size-4 text-haldi" /> Guided demo
+      <h2 id="tour-h" className="flex items-center gap-2 text-[20px] font-medium tracking-[-0.03em]">
+        <Sparkles className="size-4 text-marigold" /> Guided demo
       </h2>
       <ol className="mt-4 flex flex-wrap gap-1.5" aria-label="Steps">
         {STEPS.map((st, i) => (
-          <li key={st.title} className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px]", i < s.step ? "bg-stamp/80 text-[#f4fbf6]" : i === s.step ? "bg-haldi text-ink" : "bg-paper/10 text-paper/70")}>
+          <li key={st.title} className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px]", i < s.step ? "bg-white/15 text-white" : i === s.step ? "bg-white text-ink" : "bg-white/[0.06] text-white/60")}>
             {i < s.step ? <Check className="size-3" /> : <span className="figures">{i + 1}</span>} {st.title}
           </li>
         ))}
@@ -132,7 +132,7 @@ export function DemoTour({ businessId, onChange, onClock }: { businessId: string
       {done ? (
         <div className="mt-5">
           <p className="text-[16px]">That is the whole story: a spoken sale became an invoice, the law set the clock, the agent chased politely, then firmly, and the case was ready to file.</p>
-          <p className="mt-4 text-[14px] text-paper/70">More to try:</p>
+          <p className="mt-4 text-[14px] text-white/70">More to try:</p>
           <ul className="mt-2 grid gap-2 text-[14px] sm:grid-cols-2 lg:grid-cols-3">
             {[
               s.invoiceId && { href: `/app/invoices/${s.invoiceId}#call`, label: "Call the buyer and get paid on the call" },
@@ -145,7 +145,7 @@ export function DemoTour({ businessId, onChange, onClock }: { businessId: string
               .filter(Boolean)
               .map((x) => (
                 <li key={(x as { href: string }).href}>
-                  <Link href={(x as { href: string }).href} className="block rounded-[4px] bg-paper/[0.08] px-3 py-2 hover:bg-paper/[0.14]">
+                  <Link href={(x as { href: string }).href} className="block rounded-xl bg-white/[0.08] px-3 py-2.5 hover:bg-white/[0.14]">
                     {(x as { label: string }).label}
                   </Link>
                 </li>
@@ -168,19 +168,19 @@ export function DemoTour({ businessId, onChange, onClock }: { businessId: string
       ) : (
         <div className="mt-5 grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
           <div>
-            <p className="text-[13px] text-paper/60">
+            <p className="text-[13px] text-white/60">
               Step {s.step + 1} of {STEPS.length}
             </p>
             <p className="mt-1 text-[18px] font-medium">{cur.title}</p>
-            <p className="mt-1 max-w-[40rem] text-[14px] leading-[1.6] text-paper/80">{cur.body}</p>
-            {note && <p className="mt-3 rounded-[3px] bg-paper/10 px-3 py-2 text-[13px] text-paper">{note}</p>}
+            <p className="mt-1 max-w-[40rem] text-[14px] leading-[1.6] text-white/80">{cur.body}</p>
+            {note && <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-[13px] text-white">{note}</p>}
             {s.invoiceId && s.step > 0 && (
-              <Link href={`/app/invoices/${s.invoiceId}`} className="mt-2 inline-block text-[13px] text-paper/80 underline underline-offset-4">
+              <Link href={`/app/invoices/${s.invoiceId}`} className="mt-2 inline-block text-[13px] text-white/80 underline underline-offset-4">
                 Watch it on the invoice
               </Link>
             )}
           </div>
-          <button type="button" onClick={run} disabled={busy} className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-khata px-5 text-[15px] font-medium text-[#fbf6f2] transition-transform active:scale-[0.97] disabled:opacity-60">
+          <button type="button" onClick={run} disabled={busy} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-white px-5 text-[15px] font-medium text-ink transition-transform active:scale-[0.97] disabled:opacity-60">
             {busy && <Loader2 className="size-4 animate-spin" />} {cur.cta}
           </button>
         </div>

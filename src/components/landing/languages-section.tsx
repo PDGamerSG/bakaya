@@ -17,10 +17,10 @@ const LANG_ATTR: Record<string, string> = { "od-IN": "or", "hi-IN": "hi", "bn-IN
 
 export function LanguagesSection() {
   return (
-    <section id="languages" className="border-t border-ink/10 py-24 md:py-32">
-      <div className="mx-auto grid max-w-[1200px] grid-cols-[minmax(0,1fr)] gap-12 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+    <section id="languages" className="border-t border-border py-24 md:py-32">
+      <div className="mx-auto grid max-w-[1240px] grid-cols-[minmax(0,1fr)] gap-12 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
         <div>
-          <h2 className="font-display text-[36px] leading-[1.08] tracking-[-0.015em] text-ink md:text-[44px]">
+          <h2 className="text-[36px] leading-[1.04] tracking-[-0.04em] text-ink md:text-[50px]">
             You speak Odia. Your buyer in Surat reads Hindi.
           </h2>
           <p className="mt-5 max-w-[26rem] text-[17px] leading-[1.65] text-ink-soft">
@@ -40,7 +40,7 @@ export function LanguagesSection() {
           {LANGS.map((l) => (
             <TabsContent key={l.code} value={l.code} className="pt-2">
               <figure className="max-w-[36rem]">
-                <div className="relative rounded-[14px] rounded-tl-[3px] bg-[#fbfcf7] px-5 py-4 shadow-[0_18px_40px_-30px_rgb(28_35_64/0.5)]">
+                <div className="relative rounded-2xl rounded-tl-md border border-border bg-surface px-5 py-4">
                   <p lang={LANG_ATTR[l.code]} className="text-[17px] leading-[1.7] text-ink">
                     {templateMessage("firm_reminder", l.code, VARS)}
                   </p>
