@@ -21,14 +21,15 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
   if (!inv) throw new HttpError(404, "Invoice not found");
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
   const today = businessToday(biz);
-  await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,language,body,sent_on) VALUES ($1,$2,$3,'in','whatsapp',$4,$5,$6)`, [id("msg"), biz.id, inv.id, buyer.language, text, today]);
+  const messageId = id("msg");
+  await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,language,body,sent_on) VALUES ($1,$2,$3,'in','whatsapp',$4,$5,$6)`, [messageId, biz.id, inv.id, buyer.language, text, today]);
 
   const isStop = isStopWord(text);
   // A short "yes" to an open instalment proposal becomes the plan.
   const agreed = isStop ? null : await acceptIfAgreed(biz, inv, text, normLang(buyer.language), channel);
   if (agreed) {
     await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp','auto_reply',$4,$5,$6)`, [id("msg"), biz.id, inv.id, buyer.language, agreed.reply, agreed.english]);
-    await audit(biz.id, inv.id, "buyer", "reply.received", { channel, intent: "plan_agreed" });
+    await audit(biz.id, inv.id, "buyer", "reply.received", { message_id: messageId, channel, intent: "plan_agreed" });
     return { invoice_id: inv.id, intent: "plan_agreed", classification: null, sent_document: null };
   }
   const turn = isStop
@@ -67,6 +68,7 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
 
   // Document requests are answered from the database, never by the model.
   let sentDocument: string | null = null;
+  let ownerFollowup = false;
   if (turn?.intent === "document_request" || turn?.document_requested) {
     const doc = turn.document_requested ?? "invoice_copy";
     const answers: Record<string, string> = {
@@ -79,7 +81,8 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
     };
     sentDocument = answers[doc] ?? answers.other;
     await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body) VALUES ($1,$2,$3,'out','whatsapp','document',$4,$5)`, [id("msg"), biz.id, inv.id, buyer.language, sentDocument]);
-    await audit(biz.id, inv.id, "agent", "document.sent", { document: doc, owner_followup: ["statement", "delivery_proof", "other"].includes(doc) });
+    ownerFollowup = ["statement", "delivery_proof", "other"].includes(doc);
+    await audit(biz.id, inv.id, "agent", "document.sent", { document: doc, owner_followup: ownerFollowup });
   }
   const offer = turn ? await proposeIfNeeded(biz, inv, turn, normLang(buyer.language), channel) : null;
   if (turn && offer) {
@@ -89,6 +92,6 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
   if (turn && intent !== "stop") {
     await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp','auto_reply',$4,$5,$6)`, [id("msg"), biz.id, inv.id, buyer.language, turn.reply, turn.reply_english]);
   }
-  await audit(biz.id, inv.id, "buyer", "reply.received", { channel, intent, promise_date: turn?.promise_date ?? null, dispute_reason: turn?.dispute_reason ?? null });
+  await audit(biz.id, inv.id, "buyer", "reply.received", { message_id: messageId, channel, intent, owner_followup: ownerFollowup, promise_date: turn?.promise_date ?? null, dispute_reason: turn?.dispute_reason ?? null });
   return { invoice_id: inv.id, intent, classification: turn, sent_document: sentDocument };
 }

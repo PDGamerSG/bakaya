@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { Activity, BookOpen, CalendarClock, FlaskConical, Inbox, LogOut, Mic, Plus, RotateCcw, Users } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
+import { AwaySheet, type ClockMove } from "./away-sheet";
 import { Logo } from "@/components/brand/logo";
 import { api, fmtDate, type Business } from "@/lib/client";
 
@@ -85,17 +86,15 @@ const NAV = [
 function SideBar({ business, today, onClock }: { business: Business; today: string; onClock: (today: string) => void }) {
   const router = useRouter();
   const path = usePathname();
+  const [away, setAway] = useState<ClockMove | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const move = async (label: string, body: { advance_days?: number; reset?: boolean }) => {
     setBusy(label);
     try {
-      const r = await api<{ today: string; ran: Record<string, string[]> }>("/api/clock", { body });
-      const steps = Object.values(r.ran ?? {}).flat().length;
+      const r = await api<Omit<ClockMove, "from">>("/api/clock", { body });
+      setAway({ from: today, today: r.today, activity: r.activity });
       onClock(r.today);
-      toast.success(`Demo date is now ${fmtDate(r.today)}`, {
-        description: steps ? `${steps} ladder ${steps === 1 ? "step" : "steps"} ran.` : "No ladder steps were due.",
-      });
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -143,6 +142,7 @@ function SideBar({ business, today, onClock }: { business: Business; today: stri
 
   return (
     <>
+      {away && <AwaySheet move={away} close={() => setAway(null)} />}
       {/* Desktop: left sidebar */}
       <aside className="sticky top-0 hidden h-svh flex-col overflow-y-auto border-r border-border bg-paper px-4 py-5 lg:flex print:hidden">
         <Logo href="/app" className="px-2" />

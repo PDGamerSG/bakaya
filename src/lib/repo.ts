@@ -115,10 +115,11 @@ export async function audit(businessId: string, invoiceId: string | null, actor:
     // Round-trip the detail through JSON so the hash matches what JSONB returns later.
     const stored = detail ? JSON.parse(JSON.stringify(detail)) : null;
     const hash = entryHash(last?.hash ?? null, { business_id: businessId, invoice_id: invoiceId, actor, action, detail: stored, at });
-    await q(`INSERT INTO audit_log (business_id,invoice_id,actor,action,detail,at,prev_hash,hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [businessId, invoiceId, actor, action, stored ? JSON.stringify(stored) : null, at, last?.hash ?? null, hash]);
+    const [entry] = await q<{ id: number }>(`INSERT INTO audit_log (business_id,invoice_id,actor,action,detail,at,prev_hash,hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, [businessId, invoiceId, actor, action, stored ? JSON.stringify(stored) : null, at, last?.hash ?? null, hash]);
+    return entry.id;
   });
   auditLocks.set(businessId, job.catch(() => {}));
-  await job;
+  return job;
 }
 
 /**

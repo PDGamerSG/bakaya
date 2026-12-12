@@ -29,6 +29,7 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/demo/start", tag: "Session", summary: "One-click private demo sandbox (signs the visitor in)", auth: "public", body: S.DemoStartBody },
   { method: "post", path: "/api/demo/reset", tag: "Session", summary: "Reseed this business or sandbox only", auth: "session" },
   // Dashboard
+  { method: "get", path: "/api/activity", tag: "Dashboard", summary: "Recent ledger activity, newest first", auth: "session", query: { since: "After this ISO timestamp", kind: "Messages, Calls, Payments, Promises, Disputes or Legal", limit: "1–250 entries (default 50)", offset: "Entries to skip", buyer: "Buyer ID" } },
   { method: "get", path: "/api/settings/voice", tag: "Dashboard", summary: "Voice availability and enrolment status", auth: "session" },
   { method: "post", path: "/api/settings/voice", tag: "Dashboard", summary: "Save the owner's voice after spoken consent", auth: "session", body: { multipart: {
     audio_file: { type: "file", description: "Owner reading the consent sentence, mono PCM16 WAV, 5–30 s, up to 6 MB", required: true },
@@ -51,8 +52,9 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/intake/extract", tag: "Intake", summary: "Invoice fields from a transcript, with a second-model cross-check when configured", auth: "session", body: S.ExtractBody },
   { method: "post", path: "/api/intake/photo", tag: "Intake", summary: "Invoice fields from a photo of a handwritten bill", auth: "session", body: { multipart: { image: { type: "file", description: "JPEG, PNG, WebP or GIF, up to 5 MB", required: true }, note: { type: "string", description: "Optional hint" } } } },
   // Buyers
-  { method: "get", path: "/api/buyers", tag: "Buyers", summary: "List buyers with balances, payment history and credit summaries", auth: "session" },
+  { method: "get", path: "/api/buyers", tag: "Buyers", summary: "List buyers with balances, payment history and credit summaries (?inbox=1 for conversation previews)", auth: "session", query: { inbox: "1 for conversation previews and follow-up counts" } },
   { method: "get", path: "/api/buyers/{id}/overview", tag: "Buyers", summary: "Buyer profile, payment timing, invoices and timeline", auth: "session" },
+  { method: "get", path: "/api/buyers/{id}/thread", tag: "Buyers", summary: "Buyer messages, calls, payments and oldest open invoice", auth: "session" },
   { method: "post", path: "/api/buyers", tag: "Buyers", summary: "Add a buyer (GSTIN checksum validated)", auth: "session", body: S.BuyerBody },
   { method: "get", path: "/api/buyers/{id}/statement", tag: "Buyers", summary: "Statements of account sent to this buyer", auth: "session" },
   { method: "get", path: "/api/buyers/{id}/msme1", tag: "Buyers", summary: "Supplier statement for Form MSME-1", auth: "session", query: { period: "YYYY-H1 (Apr–Sep) or YYYY-H2 (Oct–Mar), defaults to the last completed half-year", format: "html (default) or csv" } },
