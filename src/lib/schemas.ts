@@ -135,3 +135,8 @@ export const OdrCaseBody = z.object({
 });
 
 export const LabRunBody = z.object({ ids: z.array(z.string().max(40)).min(1).max(20).nullish() });
+
+export const TryBody = z.object({
+  transcript: z.string().trim().min(3).max(400),
+  language: z.enum(["hi-IN", "od-IN", "bn-IN", "en-IN"]).nullish(),
+});

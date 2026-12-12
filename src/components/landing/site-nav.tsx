@@ -6,6 +6,7 @@ import { cn } from "cn";
 import { Logo } from "@/components/brand/logo";
 
 const LINKS = [
+  { href: "#try", label: "Try it" },
   { href: "#features", label: "Features" },
   { href: "#law", label: "The law" },
   { href: "#languages", label: "Languages" },
