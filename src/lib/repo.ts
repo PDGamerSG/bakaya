@@ -6,7 +6,7 @@ import { combinedMessage, planMessages, type Due } from "./consolidate";
 import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
 import { one, q } from "./db";
 import { addDays, checkEligibility, daysBetween, isValidGstin, splitPayments, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
-import { buyerCost, buyerDeadlines, cashForecast, financingHint, scoreBuyer, settlementBand, type BuyerScore } from "./insights";
+import { ageing, buyerCost, buyerDeadlines, cashForecast, financingHint, scoreBuyer, settlementBand, type BuyerScore } from "./insights";
 import { ladderFor, LADDER, STAGE_LABEL, type Stage } from "./ladder";
 import { normLang, type Lang } from "./templates";
 import { id, payLink, todayIso, token } from "./util";
@@ -537,6 +537,7 @@ export async function dashboard(biz: Business) {
     },
     buyers: [...byBuyer.values()].map((b) => ({ ...b, score: scores[b.buyer_id] ?? null })).sort((a, b) => b.outstanding - a.outstanding),
     buyer_scores: scores,
+    ageing: ageing(invoices, today),
     cash_forecast: cashForecast(
       invoices.map((i) => ({ total: i.total, due_date: i.due_date, promise_date: i.promise_date, status: i.status, buyer_score: scores[i.buyer_id]?.score ?? 60 })),
       today,
