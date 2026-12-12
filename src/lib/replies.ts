@@ -4,7 +4,7 @@ import { q } from "./db";
 import { daysBetween, invoiceInterest } from "./legal";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, type Business } from "./repo";
 import { normLang } from "./templates";
-import { id, payLink } from "./util";
+import { appUrl, id, payLink } from "./util";
 export { isStartWord, isStopWord } from "./keywords";
 import { isStopWord } from "./keywords";
 import { openDispute } from "./disputes";
@@ -62,7 +62,7 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
   if (turn?.intent === "document_request" || turn?.document_requested) {
     const doc = turn.document_requested ?? "invoice_copy";
     const answers: Record<string, string> = {
-      invoice_copy: `Invoice ${inv.number} (₹${inv.total.toLocaleString("en-IN")}): ${payLink(inv.pay_token)}`,
+      invoice_copy: `Invoice ${inv.number} (₹${inv.total.toLocaleString("en-IN")}): ${appUrl()}/api/pay/${inv.pay_token}/invoice. Pay: ${payLink(inv.pay_token)}`,
       gstin: `${biz.name} GSTIN: ${biz.gstin ?? "not registered (bill of supply)"}; Udyam: ${biz.udyam_no ?? "-"}`,
       bank_details: `UPI: ${biz.upi_id ?? "-"}. Pay link: ${payLink(inv.pay_token)}`,
       statement: `Statement of account will follow from ${biz.name}.`,
