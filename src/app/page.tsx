@@ -1,4 +1,5 @@
 import { Closing, Simulated } from "@/components/landing/closing";
+import { FeaturesSection, HowBuiltSection } from "@/components/landing/features-section";
 import { Hero } from "@/components/landing/hero";
 import { LadderSection } from "@/components/landing/ladder-section";
 import { LanguagesSection } from "@/components/landing/languages-section";
@@ -13,8 +14,10 @@ export default function Home() {
       <main>
         <Hero />
         <LadderSection />
+        <FeaturesSection />
         <LawSection />
         <LanguagesSection />
+        <HowBuiltSection />
         <Simulated />
       </main>
       <Closing />
