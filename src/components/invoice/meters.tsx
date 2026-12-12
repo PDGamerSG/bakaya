@@ -15,9 +15,6 @@ export function Meters({ d }: { d: InvoiceDetail }) {
   const i = d.interest;
   const bc = d.buyer_cost;
   const buyerName = d.buyer?.name ?? d.invoice.buyer_name;
-  const nowItems = bc.items.filter((x) => x.status === "now" && x.amount);
-  const buyerNow = nowItems.reduce((s, x) => s + (x.amount ?? 0), 0);
-  const upcoming = bc.items.filter((x) => x.status === "upcoming" && x.amount);
 
   return (
     <section
@@ -25,7 +22,7 @@ export function Meters({ d }: { d: InvoiceDetail }) {
       className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-2xl border border-border bg-surface md:grid-cols-2"
     >
       <div className="min-w-0 p-5 md:p-6">
-        <p className="eyebrow">Interest owed to you · s.16</p>
+        <p className="eyebrow">Estimated interest · s.16</p>
         <p className="mt-3 text-[30px] leading-none font-medium tracking-[-0.04em] text-ink figures md:text-[36px]">
           <NumberFlow value={i.interest} locales="en-IN" format={money} />
         </p>
@@ -46,6 +43,7 @@ export function Meters({ d }: { d: InvoiceDetail }) {
             <>Interest starts on the day after {fmtDate(i.dueDate)} at {i.annualRatePct}% a year, compounded monthly.</>
           )}
         </p>
+        <p className="mt-2 text-[13px] text-ink-soft">{i.note}</p>
         {i.tranches && i.tranches.length > 1 && (
           <ul className="mt-3 space-y-1 text-[12px] text-ink-soft figures">
             {i.tranches.map((t, k) => (
@@ -59,10 +57,7 @@ export function Meters({ d }: { d: InvoiceDetail }) {
       </div>
 
       <div className="min-w-0 border-t border-border p-5 md:border-t-0 md:border-l md:p-6">
-        <p className="eyebrow">What staying unpaid costs {buyerName}</p>
-        <p className="mt-3 text-[30px] leading-none font-medium tracking-[-0.04em] text-ink figures md:text-[36px]">
-          <NumberFlow value={buyerNow} locales="en-IN" format={money} />
-        </p>
+        <p className="eyebrow">Payment and tax checks for {buyerName}</p>
         <p className="mt-3 text-[14px] text-ink">{bc.headline}</p>
         <ul className="mt-4 divide-y divide-border border-t border-border">
           {bc.items.map((x) => (
@@ -81,17 +76,13 @@ export function Meters({ d }: { d: InvoiceDetail }) {
                     x.status === "now" ? "text-danger" : x.status === "upcoming" ? "text-ink-soft" : "text-ink-soft/60",
                   )}
                 >
-                  {x.status === "now" ? "Now" : x.status === "upcoming" ? `From ${fmtDate(x.date)}` : "Does not apply"}
+                  {x.status === "not_applicable" ? "Not estimated" : x.id === "s43bh" || x.id === "msme_form_1" ? "Check" : x.status === "now" ? "Now" : `From ${fmtDate(x.date)}`}
                 </p>
               </div>
             </li>
           ))}
         </ul>
-        {upcoming.length > 0 && (
-          <p className="mt-3 text-[12px] text-ink-soft">
-            {upcoming.length} more {upcoming.length === 1 ? "cost starts" : "costs start"} later if the invoice stays unpaid.
-          </p>
-        )}
+        <p className="mt-3 text-[12px] text-ink-soft">{bc.note}</p>
       </div>
     </section>
   );

@@ -24,7 +24,7 @@ const STEPS = [
   { title: "Let 35 days pass", body: "The demo clock jumps. The reminder ladder runs: reminders before and on the due date, then a firm one citing s.15–16 with the interest so far.", cta: "Jump 35 days" },
   { title: "The buyer promises a date", body: "A WhatsApp reply from the buyer: “Will pay in five days”. The agent records a promise and pauses reminders.", cta: "Send the buyer's reply" },
   { title: "The promise is broken", body: "Ten more days. The broken promise lowers the buyer's grade, the ladder resumes, and the AI call and demand letter come due.", cta: "Jump 10 days" },
-  { title: "Draft the demand letter", body: "Written in the owner's name, citing s.15, s.16, s.23 and the buyer's lost s.43B(h) deduction. Amounts come from code; the owner approves it.", cta: "Draft it" },
+  { title: "Draft the demand letter", body: "The letter explains interest and when a late payment can defer a purchase deduction. The owner reviews, approves and sends it separately.", cta: "Draft it" },
   { title: "Prepare the ODR filing", body: "The MSME ODR application, items a–h of the scheme guidelines, filled from the ledger, with the interest worked out.", cta: "Open the application" },
   { title: "The buyer pays", body: "The buyer's portal shows every open invoice with interest so far. One tap pays them (test mode).", cta: "Open the buyer portal" },
 ];

@@ -1,7 +1,7 @@
 import { body, json, rateLimit, route } from "@/lib/api";
 import { draftDemandLetter } from "@/lib/agent";
 import { one, q } from "@/lib/db";
-import { statutoryInterest, invoiceInterest } from "@/lib/legal";
+import { invoiceInterest } from "@/lib/legal";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, setStepStatus } from "@/lib/repo";
 import { id } from "@/lib/util";
 import { LetterEditBody } from "@/lib/schemas";
@@ -11,6 +11,7 @@ export const maxDuration = 180;
 
 /** Current letter for this invoice (or null). */
 export const GET = route<{ id: string }>(async (_req, { biz, params }) => {
+  if (!(await getInvoice(biz.id, params.id))) throw new HttpError(404, "Invoice not found");
   const letter = await one(`SELECT * FROM letters WHERE business_id = $1 AND invoice_id = $2 ORDER BY created_at DESC LIMIT 1`, [biz.id, params.id]);
   return json({ letter });
 });
@@ -25,17 +26,9 @@ export const POST = route<{ id: string }>(async (req, { biz, params }) => {
   const today = businessToday(biz);
   const interest = invoiceInterest(inv, today);
   if (interest.daysOverdue <= 0) throw new HttpError(409, "Invoice is not overdue yet");
-  const log = await q<{ action: string; detail: unknown; created_at: string }>(`SELECT action, detail, created_at FROM audit_log WHERE business_id = $1 AND invoice_id = $2 ORDER BY id`, [biz.id, inv.id]);
   const draft = await draftDemandLetter(
     { businessId: biz.id, invoiceId: inv.id },
-    {
-      today,
-      business: biz,
-      buyer,
-      invoice: { number: inv.number, invoice_date: inv.invoice_date, acceptance_date: inv.acceptance_date, due_date: inv.due_date, total: inv.total, items: inv.items },
-      interest,
-      history: log.map((l) => `${String(l.created_at).slice(0, 10)} ${l.action} ${JSON.stringify(l.detail ?? "")}`),
-    },
+    { today, business: biz, buyer, invoice: inv, interest },
   );
   const letterId = id("let");
   await q(`INSERT INTO letters (id,business_id,invoice_id,body) VALUES ($1,$2,$3,$4)`, [letterId, biz.id, inv.id, draft.body]);

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { cn } from "cn";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api, fmtDate, inr } from "@/lib/client";
+import { deductionNote, RATE_NOTE } from "@/lib/legal-wording";
 import { addDays } from "@/lib/legal";
 import type { StatementPreview } from "@/lib/reconcile";
 
@@ -202,7 +203,7 @@ const BUCKET_COLOR: Record<string, string> = {
 };
 
 /** How old the unpaid money is, as one stacked bar, with the usual collection measures. */
-export function AgeingBar({ a }: { a: Ageing }) {
+export function AgeingBar({ a, today }: { a: Ageing; today: string }) {
   const total = a.buckets.reduce((s, b) => s + b.amount, 0);
   if (!total) return null;
   return (
@@ -210,7 +211,12 @@ export function AgeingBar({ a }: { a: Ageing }) {
       <h2 id="ageing-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
         How late the money is
       </h2>
-      <p className="mt-1 text-[14px] text-ink-soft">Days past the s.15 due date. Past 45 days, the buyer loses the tax deduction and must report you in MSME Form I.</p>
+      <div className="mt-2 space-y-2 text-[14px] leading-relaxed text-ink-soft">
+        <p><strong className="font-medium text-ink">Payment deadline.</strong> Ageing counts days past the MSMED s.15 due date. Written terms allow up to 45 days from acceptance or deemed acceptance. Without written terms, payment is due within 15 days.</p>
+        <p><strong className="font-medium text-ink">Income tax.</strong> {deductionNote(today)} Check the buyer’s books, turnover and tax regime. Presumptive taxation may leave no separate deduction to defer.</p>
+        <p><strong className="font-medium text-ink">MSME-1.</strong> Specified companies should check half-yearly reporting for micro and small supplier dues beyond 45 days from acceptance or deemed acceptance. This uses a different clock from the chart.</p>
+        <p>{RATE_NOTE}</p>
+      </div>
       <div className="mt-5 flex h-3 w-full gap-[2px] overflow-hidden rounded-full bg-paper-2" role="img" aria-label="Unpaid money by days late">
         {a.buckets.filter((b) => b.amount > 0).map((b) => (
           <div key={b.id} className={cn("h-full", BUCKET_COLOR[b.id])} style={{ width: `${(b.amount / total) * 100}%` }} title={`${b.label}: ${inr(b.amount)}`} />
@@ -623,7 +629,7 @@ export function NegotiationLimits() {
       {l.early_discount_pct > 0 && (
         <p className="mt-2 text-[13px] text-ink-soft">
           A {l.early_discount_pct}% discount for paying {l.early_days} days early costs you about{" "}
-          <span className="font-medium text-ink">{Math.round((l.early_discount_pct / (100 - l.early_discount_pct)) * (365 / l.early_days) * 1000) / 10}% a year</span>, against 18.75% statutory interest for paying late.
+          <span className="font-medium text-ink">{Math.round((l.early_discount_pct / (100 - l.early_discount_pct)) * (365 / l.early_days) * 1000) / 10}% a year</span>, compared with the interest estimate on the invoice.
         </p>
       )}
       <div className="mt-4 flex flex-wrap items-end gap-5">
@@ -647,7 +653,7 @@ const VARIANT_LABEL: Record<string, string> = {
   control: "Plain reminder",
   owner_name: "Signed by you",
   social_norm: "\"Most buyers pay within N days\"",
-  loss_frame: "Buyer's tax cost (43B(h))",
+  loss_frame: "Possible tax deferral",
 };
 
 /** Which reminder wording gets paid faster, measured on this ledger. */
