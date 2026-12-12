@@ -288,6 +288,13 @@ A dispute pauses the ladder (no reminders, calls or nudges) until the owner deci
 - `invoice.dispute`: `{ status: "open" | "resolved", category, reason, channel, raised_on, resolution?, resolved_on?, credit_amount?, note? }`. Invoices also carry `credited` next to `amount_paid`. Pay page `invoice` adds `credited` and `dispute` (status, category, raised_on, resolution).
 - Dashboard `kpis.disputes_open`. Ask Bakaya's `next_actions` lists open disputes.
 
+## One message per buyer
+
+Runs that cover every invoice (`/clock`, `/dashboard?tick=1`, the daily cron) collect due reminders first, then send:
+- If one invoice has several reminder steps due at once (after a gap), only the latest goes out. The earlier steps are marked `done` with `payload.superseded_by`.
+- If a buyer has reminders due on several invoices, they get **one** message listing each invoice, its balance, due date, days late and pay link, plus the total. That message row appears in each invoice's timeline, and every row's `delivery` has the same `combined` group id plus `invoices` (the count). The steps' `payload.combined` holds the same id. Show "sent with N other invoices" when `delivery.combined` is set.
+- Single-invoice runs (`/invoices/:id/tick`) apply the same rule to that invoice.
+
 ## Settlement offers
 
 The invoice detail already has `settlement.options` (`fast`: principal within 7 days; `middle`: principal plus half the interest within 15 days; `full`). The owner can now send one as an offer.
