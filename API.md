@@ -215,3 +215,12 @@ The ODR packet now includes `annexures.balance_confirmations`, `settlement_offer
 
 - Buyer GSTINs are checked for format **and** the mod-36 check character when a buyer is created (`POST /api/buyers`, `new_buyer` on `POST /api/invoices`). An invalid one returns `400` with a message.
 - `GET /api/invoices/:id` adds `financing`: `{ option: "treds", title, detail, checklist, note } | null`. It is a TReDS invoice-discounting hint shown for company buyers.
+
+## Part payments and instalment plans
+
+- Invoice rows and detail now carry `amount_paid`, `balance`, `payments: [{ amount, date, method, reference }]` and `plan: [{ amount, date, paid_target, broken? }] | null`. Dashboard `outstanding` and `overdue` are sums of `balance`. `recovered` includes part payments. New KPI: `part_paid_count`.
+- `interest` on invoice detail is computed per tranche. Each paid part stops accruing on the day it was paid. Extra fields: `invoice_total`, `paid`, `outstanding_principal`, `tranches: [{ amount, until, interest }]`. Interest already earned stays owed after the principal is paid.
+- **POST `/api/pay/:token`** accepts an optional body `{ amount }` for a part payment (minimum ₹100, capped at the balance). The response adds `amount` and `full`. **GET `/api/pay/:token`** returns `invoice.balance` and `invoice.amount_paid`; the UPI QR is for the balance.
+- **POST `/api/invoices/:id/paid`** `{ amount? }`: no amount records the full balance; a smaller amount records a part payment.
+- **POST `/api/invoices/:id/plan`** 🔒 `{ instalments: [{ amount, date }] }`: 1–6 instalments that must add up to the balance (`400` otherwise). Sets status `promised`. A missed instalment is logged as `promise.broken`, sets the invoice back to `unpaid`, resumes the ladder, and `ran` shows `"instalment_missed"`.
+- Webhook accepts `payment_link.partially_paid` as well as `payment_link.paid`.

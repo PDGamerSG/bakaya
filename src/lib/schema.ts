@@ -60,6 +60,8 @@ CREATE TABLE IF NOT EXISTS invoices (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS invoices_biz ON invoices(business_id);
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payments JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS plan JSONB;
 CREATE TABLE IF NOT EXISTS ladder_steps (
   id TEXT PRIMARY KEY,
   business_id TEXT NOT NULL,

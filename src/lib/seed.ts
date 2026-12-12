@@ -94,9 +94,9 @@ export async function seed(run: Run): Promise<void> {
     const buyer = buyerById[inv.buyer];
     const biz = bizById[inv.biz];
     await run(
-      `INSERT INTO invoices (id,business_id,buyer_id,number,items,subtotal,gst_rate,gst_amount,total,doc_type,invoice_date,acceptance_date,agreed_due_date,due_date,status,pay_token,source,language,paid_at,paid_amount)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'tax_invoice',$10,$11,$12,$13,$14,$15,'seed',$16,$17,$18)`,
-      [invId, inv.biz, inv.buyer, inv.n, JSON.stringify(items), subtotal, inv.gst, gstAmount, total, invoiceDate, acceptance, agreed, dueDate, inv.paid ? "paid" : "unpaid", payTok, biz.language, paidAt, inv.paid ? total : null],
+      `INSERT INTO invoices (id,business_id,buyer_id,number,items,subtotal,gst_rate,gst_amount,total,doc_type,invoice_date,acceptance_date,agreed_due_date,due_date,status,pay_token,source,language,paid_at,paid_amount,payments)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'tax_invoice',$10,$11,$12,$13,$14,$15,'seed',$16,$17,$18,$19)`,
+      [invId, inv.biz, inv.buyer, inv.n, JSON.stringify(items), subtotal, inv.gst, gstAmount, total, invoiceDate, acceptance, agreed, dueDate, inv.paid ? "paid" : "unpaid", payTok, biz.language, paidAt, inv.paid ? total : null, JSON.stringify(inv.paid ? [{ amount: total, date: paidAt, method: "upi_test" }] : [])],
     );
 
     const vars = { buyer: buyer.contact, supplier: biz.name, number: inv.n, amount: inr(total), due: dueDate, link: payLink(payTok) };

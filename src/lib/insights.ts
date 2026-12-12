@@ -14,7 +14,7 @@
  *   reason for delay (due 30 Apr and 31 Oct).
  * Figures are estimates for negotiation, not tax advice.
  */
-import { addDays, daysBetween, statutoryInterest } from "./legal";
+import { addDays, daysBetween, statutoryInterest, invoiceInterest } from "./legal";
 
 export const CORPORATE_TAX_RATE = Number(process.env.BUYER_TAX_RATE ?? 0.2517); // s.115BAA effective rate
 
@@ -62,7 +62,7 @@ export function buyerCost(inv: Inv, buyerName: string, today: string, supplierEl
   const overdue = open && today > inv.due_date;
   const company = isCompany(buyerName);
   const items: BuyerCost["items"] = [];
-  const interest = statutoryInterest(inv.total, inv.due_date, today);
+  const interest = invoiceInterest(inv, today);
 
   // s.16 + s.23
   items.push({
@@ -189,7 +189,7 @@ export function scoreBuyer(invs: Inv[], brokenPromises: number, today: string): 
  * approves a band; it is an offer, not a waiver of rights until accepted.
  */
 export function settlementBand(inv: Inv, today: string) {
-  const i = statutoryInterest(inv.total, inv.due_date, today);
+  const i = invoiceInterest(inv, today);
   if (i.daysOverdue <= 0) return null;
   const r = (n: number) => Math.round(n);
   return {

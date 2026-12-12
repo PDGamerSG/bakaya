@@ -2,7 +2,7 @@ import { z } from "zod";
 import { body, json, rateLimit, route } from "@/lib/api";
 import { draftDemandLetter } from "@/lib/agent";
 import { one, q } from "@/lib/db";
-import { statutoryInterest } from "@/lib/legal";
+import { statutoryInterest, invoiceInterest } from "@/lib/legal";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, setStepStatus } from "@/lib/repo";
 import { id } from "@/lib/util";
 
@@ -23,7 +23,7 @@ export const POST = route<{ id: string }>(async (req, { biz, params }) => {
   if (inv.status === "paid") throw new HttpError(409, "Invoice is already paid");
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
   const today = businessToday(biz);
-  const interest = statutoryInterest(inv.total, inv.due_date, today);
+  const interest = invoiceInterest(inv, today);
   if (interest.daysOverdue <= 0) throw new HttpError(409, "Invoice is not overdue yet");
   const log = await q<{ action: string; detail: unknown; created_at: string }>(`SELECT action, detail, created_at FROM audit_log WHERE business_id = $1 AND invoice_id = $2 ORDER BY id`, [biz.id, inv.id]);
   const draft = await draftDemandLetter(

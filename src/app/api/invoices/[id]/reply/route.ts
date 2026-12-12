@@ -3,7 +3,7 @@ import { body, json, rateLimit, route } from "@/lib/api";
 import { callTurn } from "@/lib/agent";
 import { q } from "@/lib/db";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, invoiceDetail } from "@/lib/repo";
-import { daysBetween, statutoryInterest } from "@/lib/legal";
+import { daysBetween, statutoryInterest, invoiceInterest } from "@/lib/legal";
 import { normLang } from "@/lib/templates";
 import { id, payLink } from "@/lib/util";
 
@@ -38,7 +38,7 @@ export const POST = route<{ id: string }>(async (req, { biz, params }) => {
           total: inv.total,
           dueDate: inv.due_date,
           daysOverdue: Math.max(0, daysBetween(inv.due_date, today)),
-          interest: statutoryInterest(inv.total, inv.due_date, today).interest,
+          interest: invoiceInterest(inv, today).interest,
           history: [],
           utterance: text,
         },

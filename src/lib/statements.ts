@@ -1,6 +1,6 @@
 import "server-only";
 import { one, q } from "./db";
-import { statutoryInterest } from "./legal";
+import { statutoryInterest, invoiceInterest } from "./legal";
 import { appUrl, id, token } from "./util";
 import { audit, businessToday, getBuyer, HttpError, type Business, type Invoice } from "./repo";
 
@@ -14,8 +14,8 @@ export async function createStatement(biz: Business, buyerId: string) {
   const today = businessToday(biz);
   const invs = await q<Invoice>(`SELECT * FROM invoices WHERE business_id = $1 AND buyer_id = $2 AND status <> 'paid' ORDER BY invoice_date`, [biz.id, buyerId]);
   const lines = invs.map((i) => {
-    const int = statutoryInterest(i.total, i.due_date, today);
-    return { invoice: i.number, invoice_date: i.invoice_date, due_date: i.due_date, amount: i.total, days_overdue: int.daysOverdue, statutory_interest: int.interest };
+    const int = invoiceInterest(i, today);
+    return { invoice: i.number, invoice_date: i.invoice_date, due_date: i.due_date, amount: int.outstanding_principal, days_overdue: int.daysOverdue, statutory_interest: int.interest };
   });
   const balance = Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100;
   const stId = id("stm");
