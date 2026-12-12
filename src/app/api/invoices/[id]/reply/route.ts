@@ -46,6 +46,7 @@ export const POST = route<{ id: string }>(async (req, { biz, params }) => {
   const intent = isStop ? "stop" : turn!.intent;
   if (intent === "stop") {
     await q(`UPDATE invoices SET status = 'stopped' WHERE id = $1 AND business_id = $2`, [inv.id, biz.id]);
+    await q(`UPDATE buyers SET whatsapp_opt_in_at = NULL, whatsapp_opt_in_source = 'withdrawn: STOP' WHERE id = $1 AND business_id = $2`, [buyer.id, biz.id]);
     await q(`UPDATE ladder_steps SET status = 'skipped' WHERE invoice_id = $1 AND business_id = $2 AND status = 'pending' AND stage IN ('pre_due_reminder','due_day_reminder','firm_reminder','voice_call')`, [inv.id, biz.id]);
   } else if (intent === "promise_to_pay" && turn?.promise_date) {
     await q(`UPDATE invoices SET status = 'promised', promise_date = $3 WHERE id = $1 AND business_id = $2`, [inv.id, biz.id, turn.promise_date]);

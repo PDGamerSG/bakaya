@@ -1,5 +1,6 @@
 import "server-only";
 import { draftReminder } from "./agent";
+import { deliverReminder } from "./whatsapp";
 import { one, q } from "./db";
 import { addDays, checkEligibility, daysBetween, isValidGstin, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
 import { buyerCost, buyerDeadlines, cashForecast, financingHint, scoreBuyer, settlementBand, type BuyerScore } from "./insights";
@@ -35,6 +36,7 @@ export type Buyer = {
   gstin: string | null;
   language: string;
   risk_note: string | null;
+  whatsapp_opt_in_at: string | null;
 };
 export type Item = { description: string; qty: number; unit: string; rate: number; amount: number };
 export type Invoice = {
@@ -258,9 +260,18 @@ export async function tickInvoice(biz: Business, invoiceId: string) {
         { businessId: biz.id, invoiceId: inv.id },
         { stage: step.stage, lang: normLang(buyer.language) as Lang, buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, total: inv.total, dueDate: inv.due_date, link: payLink(inv.pay_token), interest, previous: prev.map((p) => p.body), leverage },
       );
-      await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7)`, [id("msg"), biz.id, inv.id, step.stage, buyer.language, draft.body, draft.english]);
+      const msgId = id("msg");
+      await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7)`, [msgId, biz.id, inv.id, step.stage, buyer.language, draft.body, draft.english]);
+      const delivery = await deliverReminder({
+        messageId: msgId,
+        stage: step.stage,
+        to: buyer.phone,
+        optedIn: Boolean(buyer.whatsapp_opt_in_at),
+        language: buyer.language,
+        params: { buyer: buyer.contact_name || buyer.name, supplier: biz.name, invoice: inv.number, amount: `₹${inv.total.toLocaleString("en-IN")}`, due: inv.due_date, link: payLink(inv.pay_token) },
+      });
       await q(`UPDATE ladder_steps SET status = 'done', done_at = now(), payload = $2 WHERE id = $1`, [step.id, JSON.stringify({ source: draft.source, simulated_channel: "whatsapp" })]);
-      await audit(biz.id, inv.id, "agent", `reminder.sent`, { stage: step.stage, language: buyer.language, wording: draft.source });
+      await audit(biz.id, inv.id, "agent", `reminder.sent`, { stage: step.stage, language: buyer.language, wording: draft.source, delivery: delivery.status });
     } else {
       await q(`UPDATE ladder_steps SET status = 'ready' WHERE id = $1`, [step.id]);
       await audit(biz.id, inv.id, "agent", `step.ready`, { stage: step.stage });
