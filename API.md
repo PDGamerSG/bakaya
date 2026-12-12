@@ -288,6 +288,14 @@ A dispute pauses the ladder (no reminders, calls or nudges) until the owner deci
 - `invoice.dispute`: `{ status: "open" | "resolved", category, reason, channel, raised_on, resolution?, resolved_on?, credit_amount?, note? }`. Invoices also carry `credited` next to `amount_paid`. Pay page `invoice` adds `credited` and `dispute` (status, category, raised_on, resolution).
 - Dashboard `kpis.disputes_open`. Ask Bakaya's `next_actions` lists open disputes.
 
+## Printable documents
+
+Server-rendered HTML pages, A4 print styles, all database text escaped. Open them in a new tab; the browser's Print command saves a PDF.
+- **GET `/api/invoices/:id/print`** 🔒: tax invoice (or bill of supply) with CGST/SGST or IGST by state code, amount in words, and the MSMED Act payment terms (due date, s.15–16, s.23, Udyam number, UPI, pay link).
+- **GET `/api/pay/:token/invoice`** (public): the buyer's copy of the same invoice. The agent now sends this link when a buyer asks for an invoice copy.
+- **GET `/api/invoices/:id/letter/print`** 🔒: the latest demand letter on the supplier's letterhead; a DRAFT watermark until the owner approves it. 404 if none drafted.
+- **GET `/api/buyers/:id/odr-application/print`** 🔒: the ODR application, items a–h, with the amount-due table, the claim in words, the undertaking and the pre-MSEFC timeline.
+
 ## Bulk import from a spreadsheet or Tally
 
 - **GET `/api/invoices/import`** 🔒 → a CSV template (download).
