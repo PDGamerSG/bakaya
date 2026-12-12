@@ -108,7 +108,7 @@ export default function LedgerPage() {
           <a
             href={`/api/export/tally?from=${firstInvoice}&to=${data.today}`}
             title={`Sales and receipts from ${firstInvoice} to ${data.today}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/15 px-3 text-[13px] text-ink transition-colors hover:border-ink/40"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25"
           >
             <Download className="size-3.5" /> Tally XML
           </a>
@@ -413,7 +413,7 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
                     href={`/api/buyers/${b.buyer_id}/msme1`}
                     target="_blank"
                     rel="noopener"
-                    className="inline-flex h-7 items-center gap-1 rounded border border-ink/15 px-2 text-[12px] text-ink transition-colors hover:border-ink/40"
+                    className="inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-[12px] text-ink transition-colors hover:border-ink/25"
                   >
                     <FileText className="size-3" /> MSME-1 statement
                   </a>

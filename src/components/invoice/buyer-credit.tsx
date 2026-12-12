@@ -87,7 +87,7 @@ export function BuyerCredit({ buyerId, amount }: { buyerId: string; amount?: num
       </dl>
       {limit != null && (
         <div aria-hidden className="h-2 overflow-hidden rounded-full bg-paper-2">
-          <div className="h-full rounded-full bg-khata" style={{ width: `${remaining}%` }} />
+          <div className="h-full rounded-full bg-carbon" style={{ width: `${remaining}%` }} />
         </div>
       )}
       {advice}

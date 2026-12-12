@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { MARK_PATH } from "@/components/brand/mark";
 
 export const alt = "Bakaya: get your dues paid";
 export const size = { width: 1200, height: 630 };
@@ -10,7 +11,7 @@ export default function OpenGraphImage() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#f7f7f5", padding: 72, fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <div style={{ width: 56, height: 56, background: "#2a36b8", borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", color: "#ffffff", fontSize: 30 }}>₹</div>
+          <svg width="56" height="56" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#2a36b8" /><path fill="#ffffff" d={MARK_PATH} /></svg>
           <div style={{ fontSize: 40, color: "#0d1017" }}>bakaya</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>

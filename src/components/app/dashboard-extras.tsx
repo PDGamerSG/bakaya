@@ -444,7 +444,7 @@ export function MatchBankStatement({ today, onDone }: { today: string; onDone: (
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/15 px-3 text-[13px] text-ink transition-colors hover:border-ink/40">
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25">
         <Landmark className="size-3.5" /> Match bank statement
       </button>
       <Dialog open={open} onOpenChange={(next) => { if (!busy && !next) close(); }}>
@@ -457,7 +457,7 @@ export function MatchBankStatement({ today, onDone }: { today: string; onDone: (
             </DialogDescription>
           </DialogHeader>
           {result ? (
-            <ul className="space-y-1 rounded-md bg-paper-2 p-3 text-[13px]">
+            <ul className="space-y-1 rounded-xl bg-paper p-3 text-[13px]">
               {result.skipped.map((s, i) => (
                 <li key={i}>{preview?.proposals.find((p) => p?.invoice_id === s.invoice_id)?.number} · {s.reason}</li>
               ))}
@@ -483,13 +483,13 @@ export function MatchBankStatement({ today, onDone }: { today: string; onDone: (
                 value={csv}
                 disabled={busy}
                 onChange={(e) => setCsv(e.target.value)}
-                className="w-full rounded-md border border-ink/15 bg-paper p-2 font-mono text-[12px] text-ink outline-none focus:border-carbon"
+                className="w-full rounded-xl border border-border bg-paper p-2.5 font-mono text-[12px] text-ink outline-none focus:border-carbon"
               />
               <p className="text-[13px] text-ink-soft">
                 <button type="button" disabled={busy} onClick={() => run(sample)} className="text-carbon underline underline-offset-4">Use the sample statement</button>
                 {" "}for Utkal Handloom Weavers, dated to match the demo clock.
               </p>
-              {csv.length > 2_000_000 && <p className="text-khata">Split the statement into files of up to 2,000,000 characters each.</p>}
+              {csv.length > 2_000_000 && <p className="text-danger">Split the statement into files of up to 2,000,000 characters each.</p>}
             </>
           ) : (
             <div className="space-y-3 text-[13px]">
@@ -497,8 +497,8 @@ export function MatchBankStatement({ today, onDone }: { today: string; onDone: (
                 {preview.credits.length ? `${preview.credits.length} credits. Only high-confidence matches are preselected. Apply up to 200 at a time.` : "No new credits found."}
               </p>
               {preview.skipped.length > 0 && (
-                <details className="rounded-md bg-paper-2 px-3 py-2" open={!preview.credits.length}>
-                  <summary className="cursor-pointer text-khata">Skipped rows ({preview.skipped.length})</summary>
+                <details className="rounded-xl bg-paper px-3 py-2" open={!preview.credits.length}>
+                  <summary className="cursor-pointer text-danger">Skipped rows ({preview.skipped.length})</summary>
                   {preview.skipped.map((s) => <p key={s.line}>Line {s.line} · {s.reason}</p>)}
                 </details>
               )}
@@ -519,7 +519,7 @@ export function MatchBankStatement({ today, onDone }: { today: string; onDone: (
                         const p = preview.proposals[i];
                         const checked = selected.includes(i);
                         return (
-                          <tr key={credit.line} className="border-t border-ink/10 align-top text-ink">
+                          <tr key={credit.line} className="border-t border-border align-top text-ink">
                             <td className="p-2">
                               {p && <input
                                 type="checkbox"
@@ -560,7 +560,7 @@ export function MatchBankStatement({ today, onDone }: { today: string; onDone: (
           )}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {preview && !result && (
-              <button type="button" disabled={busy} onClick={() => { setSelected([]); setPreview(null); }} className="h-9 rounded-md border border-ink/15 px-3 text-[13px] text-ink">
+              <button type="button" disabled={busy} onClick={() => { setSelected([]); setPreview(null); }} className="h-9 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink hover:border-ink/25">
                 Back
               </button>
             )}
@@ -568,7 +568,7 @@ export function MatchBankStatement({ today, onDone }: { today: string; onDone: (
               type="button"
               disabled={busy || (!result && (preview ? !matches.length : !csv.trim() || csv.length > 2_000_000))}
               onClick={() => result ? close() : run(preview ? apply : check)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-khata px-3.5 text-[13px] font-medium text-[#fbf6f2] disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-khata-deep disabled:opacity-50"
             >
               {busy && <Loader2 className="size-3.5 animate-spin" />}
               {result ? "Done" : preview ? `Apply ${matches.length} · ${inr(matches.reduce((sum, m) => sum + m.amount, 0), 2)}` : "Preview matches"}
