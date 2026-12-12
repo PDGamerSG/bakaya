@@ -1,156 +1,179 @@
-import { addDays, statutoryDueDate, statutoryInterest } from "./legal";
-import { variantFor } from "./experiments";
-import { ladderFor, type Stage } from "./ladder";
-import { templateMessage, type Lang } from "./templates";
+import { entryHash } from "./audit-chain";
+import { normDays, variantFor, variantLine } from "./experiments";
+import { buyerCost } from "./insights";
+import { ladderFor, type StepStatus } from "./ladder";
+import { addDays, checkEligibility, invoiceInterest, round2 } from "./legal";
+import { businesses, buyers, demoInvoices, type SandboxTemplate } from "./seed-data";
+import { callOpening, templateMessage, type Lang } from "./templates";
 import { id, inr, payLink, todayIso, token } from "./util";
 
+export { SANDBOX_TEMPLATES, type SandboxTemplate } from "./seed-data";
+
 type Run = (sql: string, params?: unknown[]) => Promise<unknown[]>;
+type Row = Record<string, unknown>;
+type Event = { at: string; invoice_id: string | null; actor: string; action: string; detail: Row };
 
-/**
- * Demo data. All businesses, buyers, numbers and UPI IDs are fictional.
- * Dates are relative to the real today, so the demo always looks current.
- */
-export const SANDBOX_TEMPLATES = ["biz_utkal", "biz_kalinga"] as const;
-export type SandboxTemplate = (typeof SANDBOX_TEMPLATES)[number];
+// All rows of a batch have the same keys, defined below. Only seed code supplies
+// identifiers. Postgres converts the JSON values to the table's own column types.
+async function insert(run: Run, table: string, rows: Row[]) {
+  if (!rows.length) return;
+  const columns = Object.keys(rows[0]).join(",");
+  await run(`INSERT INTO ${table} (${columns}) SELECT ${columns} FROM jsonb_populate_recordset(NULL::${table}, $1::jsonb)`, [JSON.stringify(rows)]);
+}
 
-/**
- * Seeds the demo businesses. With `only`, seeds just that template; with
- * `suffix`, every business and buyer id gets `_<suffix>` so a visitor gets a
- * private copy (a sandbox) that nobody else's clicks can change.
- */
-export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: string } = {}): Promise<void> {
-  const T = todayIso();
-  const sfx = opts.suffix ? `_${opts.suffix}` : "";
-
-  const businesses = [
-    {
-      id: "biz_utkal",
-      name: "Utkal Handloom Weavers",
-      owner_name: "Sabita Behera",
-      phone: "+91 90000 00001",
-      email: "utkal.demo@example.com",
-      address: "Plot 14, Weavers Colony, Nuapatna",
-      city: "Cuttack",
-      state: "Odisha",
-      udyam_no: "UDYAM-OD-19-0012345",
-      category: "micro",
-      nic_code: "13121",
-      gstin: "21ABCDE1234F1ZC",
-      upi_id: "utkal.demo@upi",
-      language: "od-IN",
-    },
-    {
-      id: "biz_kalinga",
-      name: "Kalinga Fab Works",
-      owner_name: "Rakesh Mohanty",
-      phone: "+91 90000 00002",
-      email: "kalinga.demo@example.com",
-      address: "Shed 7, Jagatpur Industrial Estate",
-      city: "Cuttack",
-      state: "Odisha",
-      udyam_no: "UDYAM-OD-08-0067890",
-      category: "small",
-      nic_code: "25111",
-      gstin: "21FGHIJ5678K1ZD",
-      upi_id: "kalinga.demo@upi",
-      language: "hi-IN",
-    },
-  ];
-  for (const b of businesses) {
-    if (opts.only && b.id !== opts.only) continue;
-    await run(
-      `INSERT INTO businesses (id,name,owner_name,phone,email,address,city,state,udyam_no,category,nic_code,gstin,upi_id,language,sandbox_of)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
-      [b.id + sfx, b.name, b.owner_name, b.phone, b.email, b.address, b.city, b.state, b.udyam_no, b.category, b.nic_code, b.gstin, b.upi_id, b.language, sfx ? b.id : null],
-    );
-  }
-
-  const buyers = [
-    { id: "buy_shreeram", biz: "biz_utkal", name: "Shree Ram Textiles", contact: "Mahesh Agarwal", lang: "hi-IN", phone: "+91 90000 10001", gstin: "24AAACS1234B1Z6", address: "Ring Road, Surat, Gujarat" },
-    { id: "buy_bharat", biz: "biz_utkal", name: "Bharat Garments Pvt Ltd", contact: "Subhash Ghosh", lang: "bn-IN", phone: "+91 90000 10002", gstin: "19AABCB5678C1ZN", address: "Burrabazar, Kolkata, West Bengal" },
-    { id: "buy_puri", biz: "biz_utkal", name: "Puri Saree Emporium", contact: "Jagannath Das", lang: "od-IN", phone: "+91 90000 10003", gstin: "21AAFPD9012D1ZJ", address: "Grand Road, Puri, Odisha" },
-    { id: "buy_steel", biz: "biz_kalinga", name: "Eastern Steel Structures", contact: "Vikram Singh", lang: "hi-IN", phone: "+91 90000 20001", gstin: "20AADCE3456E1Z7", address: "Adityapur, Jamshedpur, Jharkhand" },
-  ];
-  for (const b of buyers) {
-    if (opts.only && b.biz !== opts.only) continue;
-    await run(
-      `INSERT INTO buyers (id,business_id,name,contact_name,phone,gstin,address,language) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [b.id + sfx, b.biz + sfx, b.name, b.contact, b.phone, b.gstin, b.address, b.lang],
-    );
-  }
-
-  const invoices = [
-    { n: "UHW/26-27/041", biz: "biz_utkal", buyer: "buy_shreeram", acc: -90, agreed: 45, items: [{ description: "Sambalpuri ikat cotton sarees", qty: 120, unit: "pcs", rate: 1850 }], gst: 5, paid: false },
-    { n: "UHW/26-27/052", biz: "biz_utkal", buyer: "buy_shreeram", acc: -40, agreed: 15, items: [{ description: "Handloom dupattas", qty: 200, unit: "pcs", rate: 420 }], gst: 5, paid: false },
-    { n: "UHW/26-27/058", biz: "biz_utkal", buyer: "buy_bharat", acc: -20, agreed: null, items: [{ description: "Khandua silk fabric", qty: 80, unit: "m", rate: 950 }], gst: 5, paid: false },
-    { n: "UHW/26-27/063", biz: "biz_utkal", buyer: "buy_puri", acc: -5, agreed: 15, items: [{ description: "Bomkai silk sarees", qty: 25, unit: "pcs", rate: 6400 }], gst: 5, paid: false },
-    { n: "UHW/26-27/030", biz: "biz_utkal", buyer: "buy_bharat", acc: -70, agreed: 30, items: [{ description: "Cotton gamcha bundles", qty: 500, unit: "pcs", rate: 140 }], gst: 5, paid: true },
-    { n: "KFW/26-27/112", biz: "biz_kalinga", buyer: "buy_steel", acc: -35, agreed: 20, items: [{ description: "MS fabricated roof trusses", qty: 6, unit: "set", rate: 48500 }], gst: 18, paid: false },
-  ];
-
-  const bizById = Object.fromEntries(businesses.map((b) => [b.id, b]));
-  const buyerById = Object.fromEntries(buyers.map((b) => [b.id, b]));
-
-  for (const inv of invoices) {
-    if (opts.only && inv.biz !== opts.only) continue;
-    const invId = id("inv");
-    const bizId = inv.biz + sfx;
-    const buyerId = inv.buyer + sfx;
-    const acceptance = addDays(T, inv.acc);
-    const invoiceDate = acceptance;
-    const agreed = inv.agreed === null ? null : addDays(acceptance, inv.agreed);
-    const { dueDate } = statutoryDueDate(acceptance, agreed);
-    const items = inv.items.map((i) => ({ ...i, amount: i.qty * i.rate }));
-    const subtotal = items.reduce((s, i) => s + i.amount, 0);
-    const gstAmount = Math.round(subtotal * inv.gst) / 100;
-    const total = subtotal + gstAmount;
-    const payTok = token();
-    const paidAt = inv.paid ? addDays(dueDate, 9) : null;
-    const buyer = buyerById[inv.buyer];
-    const biz = bizById[inv.biz];
-    await run(
-      `INSERT INTO invoices (id,business_id,buyer_id,number,items,subtotal,gst_rate,gst_amount,total,doc_type,invoice_date,acceptance_date,agreed_due_date,due_date,status,pay_token,source,language,paid_at,paid_amount,payments)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'tax_invoice',$10,$11,$12,$13,$14,$15,'seed',$16,$17,$18,$19)`,
-      [invId, bizId, buyerId, inv.n, JSON.stringify(items), subtotal, inv.gst, gstAmount, total, invoiceDate, acceptance, agreed, dueDate, inv.paid ? "paid" : "unpaid", payTok, biz.language, paidAt, inv.paid ? total : null, JSON.stringify(inv.paid ? [{ amount: total, date: paidAt, method: "upi_test" }] : [])],
-    );
-
-    const vars = { buyer: buyer.contact, supplier: biz.name, number: inv.n, amount: inr(total), due: dueDate, link: payLink(payTok) };
-    const cutoff = paidAt ?? T;
-    for (const step of ladderFor(invoiceDate, dueDate)) {
-      const reached = step.trigger_date <= cutoff;
-      let status = "pending";
-      if (inv.paid) status = reached ? "done" : "skipped";
-      else if (reached) {
-        if (["invoice_sent", "pre_due_reminder", "due_day_reminder", "firm_reminder"].includes(step.stage)) status = "done";
-        else if (step.stage === "voice_call") status = "ready";
-        // demand_letter and odr_packet stay pending: the agent drafts them on the next tick.
-      }
-      await run(
-        `INSERT INTO ladder_steps (id,business_id,invoice_id,stage,seq,trigger_date,status,done_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-        [id("step"), bizId, invId, step.stage, step.seq, step.trigger_date, status, status === "done" ? new Date(`${step.trigger_date}T10:00:00Z`).toISOString() : null],
-      );
-      if (status === "done" && step.stage !== "voice_call") {
-        const interest = step.stage === "firm_reminder" ? inr(statutoryInterest(total, dueDate, step.trigger_date).interest) : undefined;
-        const body = templateMessage(step.stage as Stage, buyer.lang as Lang, { ...vars, interest });
-        await run(
-          `INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,created_at,variant,sent_on) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7,$8,$9)`,
-          [id("msg"), bizId, invId, step.stage, buyer.lang, body, new Date(`${step.trigger_date}T10:00:00Z`).toISOString(), step.stage === "invoice_sent" ? null : variantFor(inv.buyer), step.trigger_date],
-        );
-      }
+async function historyLog(run: Run, business_id: string, events: Event[], boot: boolean) {
+  events.sort((a, b) => a.at.localeCompare(b.at));
+  if (!boot) {
+    const { audit } = await import("./repo");
+    for (const event of events) {
+      await audit(business_id, event.invoice_id, event.actor, event.action, { ...event.detail, occurred_at: event.at });
     }
-    await run(`INSERT INTO audit_log (business_id,invoice_id,actor,action,detail,created_at) VALUES ($1,$2,'system','invoice.created',$3,$4)`, [
-      bizId,
-      invId,
-      JSON.stringify({ number: inv.n, total, source: "seed" }),
-      new Date(`${invoiceDate}T09:00:00Z`).toISOString(),
-    ]);
-    if (inv.paid) {
-      await run(`INSERT INTO audit_log (business_id,invoice_id,actor,action,detail,created_at) VALUES ($1,$2,'payment_webhook','invoice.paid',$3,$4)`, [
-        bizId,
-        invId,
-        JSON.stringify({ amount: total, mode: "test" }),
-        new Date(`${paidAt}T12:00:00Z`).toISOString(),
-      ]);
+    return;
+  }
+  // Initial boot is inside db.ready. Calling audit() here would wait on
+  // this very seed. Start each empty ledger with the same canonical hashes.
+  let previous: string | null = null;
+  const rows = events.map((event) => {
+    const prev_hash = previous;
+    const hash = entryHash(prev_hash, { business_id, ...event });
+    previous = hash;
+    return { business_id, ...event, created_at: event.at, prev_hash, hash };
+  });
+  await insert(run, "audit_log", rows);
+}
+
+function callReply(lang: Lang, promise: string | null, reason?: string) {
+  if (reason) return [reason, "I’ve recorded the quality issue. We’ll pause reminders while the owner reviews it."];
+  if (lang === "hi-IN") return [`हम ${promise} को भुगतान करेंगे।`, "धन्यवाद, तारीख दर्ज कर ली है।"];
+  if (lang === "bn-IN") return [`আমরা ${promise} তারিখে পেমেন্ট করব।`, "ধন্যবাদ, তারিখটি লিখে রাখলাম।"];
+  return [`We’ll transfer the full amount on ${promise}.`, "Thank you. I’ve recorded the payment date."];
+}
+
+/** A sandbox gets its own business, buyer ids, invoice ids and payment links. */
+export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: string } = {}) {
+  const today = todayIso();
+  const suffix = opts.suffix ? `_${opts.suffix}` : "";
+  for (const biz of businesses) {
+    if (opts.only && opts.only !== biz.id) continue;
+    const business_id = biz.id + suffix;
+    const ledger = demoInvoices(biz.id, today);
+    const eligible = checkEligibility(biz).eligible;
+    const events: Event[] = [];
+    const invoices: Row[] = [];
+    const messages: Row[] = [];
+    const steps: Row[] = [];
+    const calls: Row[] = [];
+    const created_at = `${ledger[0].invoice_date}T08:00:00Z`;
+    // Keep businesses.created_at at the actual creation time for sandbox expiry.
+    await insert(run, "businesses", [{ ...biz, id: business_id, sandbox_of: suffix ? biz.id : null }]);
+    events.push({ at: created_at, invoice_id: null, actor: "system", action: "business.created", detail: { template: biz.id } });
+    const customers = buyers[biz.id].map(({ id, name, contact, phone, gstin, address, lang }) => {
+      const buyerId = id + suffix;
+      events.push({ at: created_at, invoice_id: null, actor: "system", action: "buyer.created", detail: { buyerId, name } });
+      return { id: buyerId, business_id, name, contact_name: contact, phone, gstin, address, language: lang, created_at };
+    });
+    await insert(run, "buyers", customers);
+
+    for (const { buyer, history, callDate, callPromise, ...inv } of ledger) {
+      const customer = buyers[biz.id].find((b) => b.id === buyer)!;
+      const buyer_id = buyer + suffix;
+      const invoice_id = id("inv");
+      const ref = { business_id, invoice_id };
+      const pay_token = token();
+      const language = customer.lang;
+      const { number, total, invoice_date, due_date, paid_at } = inv;
+      const log = (at: string, actor: string, action: string, detail: Row) => {
+        events.push({ at, invoice_id, actor, action, detail });
+      };
+      const issued = `${invoice_date}T09:00:00Z`;
+      invoices.push({
+        ...inv, business_id, buyer_id, id: invoice_id, pay_token, doc_type: "tax_invoice",
+        language: biz.language, source: "seed", created_at: issued,
+      });
+      log(issued, "system", "invoice.created", { number, total, due_date, source: "seed" });
+
+      const vars = { buyer: customer.contact, supplier: biz.name, number, amount: inr(total), due: due_date, link: payLink(pay_token) };
+      const variant = variantFor(buyer);
+      const callId = history.call ? id("call") : null;
+      const outcome = inv.dispute ? "dispute" : "promise_to_pay";
+      for (const step of ladderFor(invoice_date, due_date)) {
+        const { stage, trigger_date } = step;
+        const at = `${trigger_date}T10:00:00Z`;
+        let status: StepStatus = paid_at ? "skipped" : "pending";
+        let payload = null;
+        if (trigger_date <= (paid_at ?? today)) {
+          if (stage === "voice_call") {
+            if (callId) {
+              status = "done";
+              payload = { call_id: callId, outcome, promise_date: callPromise };
+            } else if (!paid_at && !inv.plan) {
+              status = "ready";
+              log(at, "agent", "step.ready", { stage });
+            }
+          } else if (stage !== "demand_letter" && stage !== "odr_packet") {
+            // Drafts and packets wait for a tick. Never invent a sent letter.
+            status = "done";
+            const interest = stage === "firm_reminder" ? inr(invoiceInterest(inv, trigger_date).interest) : undefined;
+            const text = templateMessage(stage, language, { ...vars, interest });
+            const tax = buyerCost({ ...inv, status: "unpaid" }, customer.name, trigger_date, eligible).items.find((i) => i.id === "s43bh");
+            const extra = stage === "invoice_sent" ? null : variantLine(variant, language, {
+              owner: biz.owner_name, supplier: biz.name, taxCost: tax?.amount ?? null,
+              normDays: normDays(ledger.filter((i) => i.paid_at && i.paid_at < trigger_date)),
+            });
+            const wording = stage === "invoice_sent" ? null : variant;
+            messages.push({
+              ...ref, id: id("msg"), direction: "out", channel: "whatsapp", stage, language,
+              body: extra ? `${text}\n${extra.line}` : text, created_at: at, variant: wording, sent_on: trigger_date,
+            });
+            log(at, "agent", "reminder.sent", { stage, language, variant: wording, delivery: "simulated" });
+          }
+        }
+        steps.push({ ...ref, ...step, id: id("step"), status, payload, done_at: status === "done" ? at : null });
+      }
+
+      if (history.reply) {
+        const at = `${due_date}T11:00:00Z`;
+        messages.push({
+          ...ref, id: id("msg"), direction: "in", channel: "whatsapp", stage: null, language,
+          body: history.reply, created_at: at, variant: null, sent_on: due_date,
+        });
+        log(at, "buyer", "reply.received", { channel: "whatsapp" });
+      }
+      if (callId) {
+        const start = `${callDate}T10:00:00Z`;
+        const reply = `${callDate}T10:00:22Z`;
+        const end = `${callDate}T10:00:34Z`;
+        const [answer, closing] = callReply(language, callPromise, inv.dispute?.reason);
+        const turns = [
+          { role: "agent", text: callOpening(language, vars), at: start },
+          { role: "buyer", text: answer, at: reply, intent: outcome },
+          { role: "agent", text: closing, at: end },
+        ];
+        calls.push({ ...ref, id: callId, language, turns, status: "ended", outcome, promise_date: callPromise, created_at: start, ended_at: end });
+        log(start, "agent", "call.started", { call_id: callId, language, simulated: "seed" });
+        if (inv.dispute) log(reply, "buyer", "dispute.opened", { category: inv.dispute.category, channel: "voice_call" });
+        if (callPromise) log(reply, "buyer", "promise_to_pay", { date: callPromise, amount: total, via: "voice_call" });
+        log(end, "agent", "call.ended", { call_id: callId, outcome, promise_date: callPromise, turns: turns.length });
+        if (history.call === "broken" && callPromise) {
+          log(`${addDays(callPromise, 1)}T09:00:00Z`, "agent", "promise.broken", { promised: callPromise, buyer_id });
+        }
+      }
+      let balance = total;
+      for (const payment of inv.payments) {
+        balance = round2(balance - payment.amount);
+        const credited = payment.method === "credit_note" || payment.method === "early_discount";
+        const action = credited ? "invoice.credited" : balance ? "invoice.part_paid" : "invoice.paid";
+        log(`${payment.date}T12:00:00Z`, payment.method === "upi_test" ? "payment_webhook" : "owner", action, {
+          ...payment, balance_after: balance, mode: "test",
+        });
+      }
+      if (inv.interest_settled) log(`${paid_at}T12:01:00Z`, "buyer", "settlement.accepted", inv.interest_settled);
+      if (inv.plan) log(`${addDays(due_date, 5)}T12:05:00Z`, "owner", "plan.agreed", { instalments: inv.plan });
     }
+    await insert(run, "invoices", invoices);
+    await insert(run, "ladder_steps", steps);
+    await insert(run, "messages", messages);
+    await insert(run, "calls", calls);
+    await historyLog(run, business_id, events, !opts.only);
   }
 }
