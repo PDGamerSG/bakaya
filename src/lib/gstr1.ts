@@ -31,6 +31,13 @@ function addressState(address?: string | null) {
   }
 }
 
+/** Prefer the registered state. A free-text address may not identify a state. */
+export function buyerState(gstin: string | null, address: string | null) {
+  const code = gstin ? gstin.slice(0, 2) : addressState(address);
+  const name = [...states].find(([, value]) => value === code)?.[0];
+  return name?.replace(/\b[a-z]/g, (letter) => letter.toUpperCase()).replaceAll(" And ", " and ") ?? null;
+}
+
 const paise = (amount: number) => Math.round(amount * 100);
 
 function taxDetail(rt: number, taxable: number, tax: number, intra: boolean) {

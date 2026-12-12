@@ -18,14 +18,15 @@ function verdict(c: Credit) {
 }
 
 /** A proposed amount shows just the advice inside the draft invoice form. */
-export function BuyerCredit({ buyerId, amount }: { buyerId: string; amount?: number }) {
-  const [credit, setCredit] = useState<Credit | null>(null);
+export function BuyerCredit({ buyerId, amount, initialCredit }: { buyerId: string; amount?: number; initialCredit?: Credit }) {
+  const [credit, setCredit] = useState<Credit | null>(initialCredit ?? null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const path = `/api/buyers/${encodeURIComponent(buyerId)}/credit`;
   const review = amount !== undefined;
 
   useEffect(() => {
+    if (initialCredit && !review) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       api<Credit>(`${path}?amount=${amount ?? 0}`, { signal: controller.signal })
@@ -36,7 +37,7 @@ export function BuyerCredit({ buyerId, amount }: { buyerId: string; amount?: num
       clearTimeout(timer);
       controller.abort();
     };
-  }, [path, amount, review]);
+  }, [path, amount, review, initialCredit]);
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

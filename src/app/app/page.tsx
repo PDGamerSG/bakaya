@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, FileText, Loader2, Mic, Pause, Play, RefreshCw, Scale } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
+import { BuyerActions, Grade } from "@/components/app/buyer-actions";
 import { useShell } from "@/components/app/shell";
 import { AgeingBar, AskBakaya, ImportLedger, MatchBankStatement, NegotiationLimits, ReminderExperiment } from "@/components/app/dashboard-extras";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -291,7 +292,9 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
                 <span className="block text-[12px] text-ink-soft">{fmtDate(inv.invoice_date)}</span>
               </td>
               <td className="py-3.5 pr-4">
-                <span className="block text-ink">{inv.buyer_name}</span>
+                <Link href={`/app/buyers/${inv.buyer_id}`} onClick={(e) => e.stopPropagation()} className="block text-ink hover:text-carbon hover:underline">
+                  {inv.buyer_name}
+                </Link>
                 <span className="block text-[12px] text-ink-soft">Writes in {LANG_NAME[inv.buyer_language] ?? inv.buyer_language}</span>
               </td>
               <td className="py-3.5 pr-4 figures">
@@ -342,41 +345,6 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [risk, setRisk] = useState<Record<string, string>>({});
 
-  const statement = async (id: string, name: string) => {
-    setBusy(`st:${id}`);
-    try {
-      const r = await api<{ confirm_url: string; balance: number }>(`/api/buyers/${id}/statement`, { body: {} });
-      const url = new URL(r.confirm_url, window.location.origin);
-      const link = `${window.location.origin}${url.pathname}`;
-      await navigator.clipboard?.writeText(link).catch(() => {});
-      toast.success(`Statement for ${name} created`, {
-        description: `Balance ${inr(r.balance)}. Confirmation link copied.`,
-        action: { label: "Open", onClick: () => window.open(link, "_blank") },
-      });
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const portal = async (id: string, name: string) => {
-    setBusy(`portal:${id}`);
-    try {
-      const r = await api<{ token: string }>(`/api/buyers/${id}/portal`);
-      const link = `${window.location.origin}/portal/${r.token}`;
-      await navigator.clipboard?.writeText(link).catch(() => {});
-      toast.success(`Portal link for ${name} copied`, {
-        description: "Every open invoice from you, in one page the buyer can pay from.",
-        action: { label: "Open", onClick: () => window.open(link, "_blank") },
-      });
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy(null);
-    }
-  };
-
   const checkRisk = async (id: string) => {
     setBusy(`risk:${id}`);
     try {
@@ -392,7 +360,7 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
   return (
     <section aria-labelledby="buyers-h" className="rounded-[20px] border border-border bg-surface p-5 md:p-6">
       <h2 id="buyers-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
-        Buyers
+        <Link href="/app/buyers" className="hover:text-carbon">Buyers</Link>
       </h2>
       <p className="mt-1 text-[14px] text-ink-soft">Graded on how they have paid you: on time, late, broken promises.</p>
       <ul className="mt-4 divide-y divide-border">
@@ -402,7 +370,9 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
               <Grade grade={b.score?.grade} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <p className="text-[15px] font-medium text-ink">{b.buyer_name}</p>
+                  <Link href={`/app/buyers/${b.buyer_id}`} className="text-[15px] font-medium text-ink hover:text-carbon hover:underline">
+                    {b.buyer_name}
+                  </Link>
                   <p className="text-[16px] font-medium text-ink figures">{inr(b.outstanding)}</p>
                 </div>
                 <p className="mt-0.5 text-[13px] text-ink-soft">
@@ -411,33 +381,11 @@ function BuyersSection({ buyers }: { buyers: Dashboard["buyers"] }) {
                   {b.score ? `. Pays on average ${b.score.avg_days_late} days late` : ""}
                   {b.score?.broken_promises ? `, ${b.score.broken_promises} broken promises` : ""}.
                 </p>
-                <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  <SmallButton onClick={() => statement(b.buyer_id, b.buyer_name)} busy={busy === `st:${b.buyer_id}`}>
-                    Send statement of account
-                  </SmallButton>
-                  <a
-                    href={`/api/buyers/${b.buyer_id}/msme1`}
-                    target="_blank"
-                    rel="noopener"
-                    className="inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-[12px] text-ink transition-colors hover:border-ink/25"
-                  >
-                    <FileText className="size-3" /> MSME-1 statement
-                  </a>
-                  {b.max_days_overdue > 0 && (
-                    <Link
-                      href={`/app/buyers/${b.buyer_id}/odr`}
-                      className="inline-flex h-7 items-center gap-1 rounded-full border border-border px-2.5 text-[12px] text-ink transition-colors hover:border-ink/25"
-                    >
-                      <Scale className="size-3" /> ODR application
-                    </Link>
-                  )}
-                  <SmallButton onClick={() => portal(b.buyer_id, b.buyer_name)} busy={busy === `portal:${b.buyer_id}`}>
-                    Copy buyer portal link
-                  </SmallButton>
+                <BuyerActions id={b.buyer_id} name={b.buyer_name} overdue={b.max_days_overdue > 0}>
                   <SmallButton onClick={() => checkRisk(b.buyer_id)} busy={busy === `risk:${b.buyer_id}`}>
                     {busy === `risk:${b.buyer_id}` ? "Searching the web, up to 40 s" : "Check public web signals"}
                   </SmallButton>
-                </div>
+                </BuyerActions>
                 {risk[b.buyer_id] && (
                   <p className="mt-3 rounded-xl bg-paper px-3 py-2.5 text-[13px] leading-[1.6] text-ink">
                     {risk[b.buyer_id]}
@@ -551,19 +499,6 @@ function Briefing() {
         </div>
       )}
     </div>
-  );
-}
-
-function Grade({ grade }: { grade?: string }) {
-  const tone =
-    grade === "A" ? "text-stamp bg-stamp/10" : grade === "B" ? "text-carbon bg-carbon/10" : grade === "C" ? "text-haldi bg-haldi/10" : "text-danger bg-danger/10";
-  return (
-    <span
-      className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl text-[16px] font-semibold", grade ? tone : "bg-paper-2 text-ink-soft")}
-      aria-label={grade ? `Payment grade ${grade}` : "Not graded yet"}
-    >
-      {grade ?? "–"}
-    </span>
   );
 }
 
