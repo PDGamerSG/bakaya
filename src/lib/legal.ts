@@ -259,7 +259,7 @@ export function interestWithPayments(total: number, dueDate: string, asOf: strin
     outstanding_principal: outstanding,
     tranches,
     workings: payments.length
-      ? `${tranches.length} tranche(s): each part of ₹${fmt(total)} accrues at ${rest.annualRatePct}% p.a. (3 × ${bankRatePct}% bank rate), compounded monthly from ${addDays(dueDate, 1)} until the day it was paid`
+      ? `${tranches.length} tranche(s): each part of ₹${fmt(total)} accrues at ${rest.annualRatePct}% p.a. (3 × ${bankRatePct}% bank rate), compounded monthly from ${addDays(dueDate, 1)} until payment or the calculation date. Credits reduce the principal used for interest.`
       : rest.workings,
   };
 }

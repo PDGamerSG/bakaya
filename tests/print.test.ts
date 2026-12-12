@@ -25,6 +25,13 @@ describe("printable documents", () => {
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain("Sarees &lt;b&gt;");
   });
+  it("reports a dispute instead of asserting acceptance or unverified registration", () => {
+    const html = invoiceHtml({ name: "Seller" }, { name: "Buyer" }, {
+      ...inv, status: "disputed", dispute: { raised_on: "2026-11-04", category: "quality" },
+    });
+    expect(html).toContain("Dispute recorded on 2026-11-04: quality");
+    expect(html).not.toMatch(/Accepted on|without objection|registered under Udyam/);
+  });
   it("watermarks unapproved letters", () => {
     expect(letterHtml(biz, { name: "Shree Ram" }, { body: "Dear Sir,\n\nPlease pay.", status: "draft" }, "2026-12-12")).toContain('class="draft"');
     expect(letterHtml(biz, { name: "Shree Ram" }, { body: "Dear Sir", status: "approved", approved_at: "2026-12-10T10:00:00Z" }, "2026-12-12")).not.toContain('class="draft"');

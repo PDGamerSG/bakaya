@@ -179,12 +179,14 @@ Render the letter as plain text in a serif, print-ready layout (`white-space: pr
   "title", "generated_on", "portal": "https://odr.msme.gov.in", "recommended_route",
   "claimant": { "name", "proprietor", "udyam_no", "category", "nic_code", "gstin", "address", "phone", "email" },
   "respondent": { … },
+  "owner_review": [string],
+  "payments": [{ "date", "amount", "method", "reference" }],
   "statement_of_claim": [string],          // numbered paragraphs
-  "invoice_table": [{ "number", "date", "acceptance_date", "due_date", "items", "subtotal", "gst_rate", "gst_amount", "total" }],
+  "invoice_table": [{ "number", "date", "acceptance_date", "supply_status", "due_date", "items", "subtotal", "gst_rate", "gst_amount", "total" }],
   "interest_computation": { …same as interest },
   "eligibility": { … },
   "documents_to_attach": [string],
-  "annexures": { "messages", "calls", "demand_letter", "audit_log" },
+  "annexures": { "messages", "calls", "demand_letter", "demand_letter_status", "balance_confirmations", "audit_log" },
   "readiness": [{ "id", "label", "ok" }],
   "disclaimer"
 }
@@ -271,19 +273,21 @@ The application and packet include `owner_review` prompts and per-invoice `suppl
 
 ## ODR application (one per buyer)
 
-**GET `/api/buyers/:id/odr-application`** 🔒 builds one application covering every overdue unpaid invoice to that buyer. The portal allows several invoices in one application. It follows the ODR Scheme Guidelines §12.1.4 indicative list:
+**GET `/api/buyers/:id/odr-application`** 🔒 builds one application covering every overdue unpaid invoice to that buyer. Confirm invoice grouping on the portal before filing. It follows the ODR Scheme Guidelines §12.1.4 indicative list:
 
 ```jsonc
 {
   "portal", "filing_channel", "prepared_on", "eligible", "eligibility", "blockers": [string],
   "application": {
+    "owner_review": [string],
+    "evidence": [{ invoice_no, supply, letter }],
     "a_seller": { name, proprietor, udyam_registration_no, enterprise_category, nic_code, gstin, email, mobile, address, legal_representative, note },
     "b_buyers": [{ name, contact_person, email, mobile, gstin, address }],
     "c_undertaking_buyer_details": string,
     "d_brief_facts": [string],
     "d_supporting_documents": [{ document, status }],
     "e_payments_received": [{ invoice_no, date, amount, mode }],
-    "f_amount_due": { invoices: [{ invoice_no, invoice_date, acceptance_date, due_date, invoice_amount, amount_received, due_amount, due_interest, total_claim, interest_basis }], totals: { … } },
+    "f_amount_due": { invoices: [{ invoice_no, invoice_date, acceptance_date, supply_status, due_date, invoice_amount, amount_received, credited, due_amount, due_interest, total_claim, interest_basis }], totals: { … } },
     "g_signature_and_id": { signatory, id_proof, place, date },
     "h_representative": { applicable, needs },
     "no_other_proceedings_undertaking": string
@@ -293,7 +297,7 @@ The application and packet include `owner_review` prompts and per-invoice `suppl
 }
 ```
 
-The invoice packet (`GET /api/invoices/:id/packet`) now also includes `odr_application` for that single invoice. Render it as a form-style page with sections a–h so the owner can copy fields into the portal.
+Imported receipts and credit notes use the due date for interest calculations. Verify actual transaction dates before filing. The invoice packet (`GET /api/invoices/:id/packet`) also includes `odr_application` for that single invoice. Render it as a form-style page with sections a–h so the owner can copy fields into the portal.
 
 ## Case clock (MSMED Amendment Act 2026, as reported)
 
