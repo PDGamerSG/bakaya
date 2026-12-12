@@ -34,6 +34,7 @@ Using the law takes legal language, paperwork and an English web portal. A weave
    - **Buyer portal.** One private link per buyer shows every open invoice from the supplier, with interest so far, offers and disputes, and pays several invoices at once.
    - **One message per buyer.** A buyer with several invoices due gets one combined message with the total, not a burst. After a gap, only the latest reminder per invoice goes out.
    - **Disputes** pause the ladder. The buyer can raise one on the pay page, in a reply or on a call. The owner resumes, issues a credit note (which lowers the principal from the due date, so no interest on it), or escalates to ODR.
+   - **Which reminder works.** Each buyer gets one reminder wording (plain, signed by the owner, a social norm computed from the ledger, or the buyer's own tax cost), drawn from published field experiments, and the dashboard shows who paid within 7 days per wording.
    - **Negotiation inside the owner's limits.** When a buyer needs time, the agent proposes an instalment plan built by code inside limits the owner set (most parts, latest date, minimum today), and the buyer's "yes" makes it binding. The model never chooses the numbers.
    - **Settlement offers.** The owner can offer to waive some or all of the statutory interest if the buyer pays the principal by a date. The buyer accepts with one tap on the pay page. If the date passes, the offer lapses and the full claim stands.
 4. **Interest meter.** The statutory interest runs on the dashboard, with the formula and inputs shown.

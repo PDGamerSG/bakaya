@@ -4,6 +4,7 @@ import { deliverReminder } from "./whatsapp";
 import { offerExpired, offerOpen, type Offer } from "./offer-rules";
 import { combinedMessage, planMessages, type Due } from "./consolidate";
 import type { Proposal } from "./negotiate";
+import { baseId, normDays, variantFor, variantLine } from "./experiments";
 import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
 import { one, q } from "./db";
 import { addDays, checkEligibility, daysBetween, isValidGstin, splitPayments, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
@@ -353,8 +354,21 @@ async function sendLadderMessage(biz: Business, inv: Invoice, buyer: Buyer, step
     { businessId: biz.id, invoiceId: inv.id },
     { stage: step.stage, lang: normLang(buyer.language) as Lang, buyer: buyer.contact_name || buyer.name, supplier: biz.name, number: inv.number, total: inv.total, dueDate: inv.due_date, link: payLink(inv.pay_token), interest, previous: prev.map((p) => p.body), leverage },
   );
+  // Reminder experiment: one wording variant per buyer, the added line written by code.
+  const variant = variantFor(baseId(buyer.id));
+  let body = draft.body;
+  let english = draft.english;
+  if (step.stage !== "invoice_sent") {
+    const paidRows = await q<{ due_date: string; paid_at: string | null }>(`SELECT due_date, paid_at FROM invoices WHERE business_id = $1 AND status = 'paid'`, [biz.id]);
+    const tax = buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible).items.find((i) => i.id === "s43bh");
+    const extra = variantLine(variant, normLang(buyer.language) as Lang, { owner: biz.owner_name ?? biz.name, supplier: biz.name, normDays: normDays(paidRows), taxCost: tax && tax.status !== "not_applicable" ? tax.amount : null });
+    if (extra) {
+      body = `${body}\n${extra.line}`;
+      english = english ? `${english}\n${extra.english}` : english;
+    }
+  }
   const msgId = id("msg");
-  await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7)`, [msgId, biz.id, inv.id, step.stage, buyer.language, draft.body, draft.english]);
+  await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en,variant,sent_on) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7,$8,$9)`, [msgId, biz.id, inv.id, step.stage, buyer.language, body, english, step.stage === "invoice_sent" ? null : variant, today]);
   const delivery = await deliverReminder({
     messageId: msgId,
     stage: step.stage,

@@ -21,7 +21,7 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
   if (!inv) throw new HttpError(404, "Invoice not found");
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
   const today = businessToday(biz);
-  await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,language,body) VALUES ($1,$2,$3,'in','whatsapp',$4,$5)`, [id("msg"), biz.id, inv.id, buyer.language, text]);
+  await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,language,body,sent_on) VALUES ($1,$2,$3,'in','whatsapp',$4,$5,$6)`, [id("msg"), biz.id, inv.id, buyer.language, text, today]);
 
   const isStop = isStopWord(text);
   // A short "yes" to an open instalment proposal becomes the plan.

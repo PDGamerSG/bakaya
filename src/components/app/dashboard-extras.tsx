@@ -427,3 +427,62 @@ export function NegotiationLimits() {
     </section>
   );
 }
+
+/* ---------------------------------------------------------------- Reminder experiment */
+
+type ExpRow = { variant: string; buyers: number; reminders: number; paid_within_7d: number; replied_within_7d: number; paid_rate: number | null };
+const VARIANT_LABEL: Record<string, string> = {
+  control: "Plain reminder",
+  owner_name: "Signed by you",
+  social_norm: "\"Most buyers pay within N days\"",
+  loss_frame: "Buyer's tax cost (43B(h))",
+};
+
+/** Which reminder wording gets paid faster, measured on this ledger. */
+export function ReminderExperiment({ version }: { version: number }) {
+  const [d, setD] = useState<{ variants: ExpRow[]; reminders: number; note: string; evidence: { variant: string; source: string; url: string }[] } | null>(null);
+  useEffect(() => {
+    api<typeof d>("/api/insights/reminders").then(setD).catch(() => {});
+  }, [version]);
+  if (!d) return null;
+  return (
+    <section aria-labelledby="exp-h">
+      <h2 id="exp-h" className="font-display text-[24px] text-ink">
+        Which reminder works
+      </h2>
+      <p className="mt-1 text-[14px] text-ink-soft">Each buyer always gets one wording. Bakaya counts who paid or replied within 7 days of a reminder.</p>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[520px] text-left text-[14px]">
+          <thead className="text-[12px] text-ink-soft">
+            <tr className="border-b border-ink/15">
+              <th className="py-2 pr-3 font-normal">Wording</th>
+              <th className="py-2 pr-3 text-right font-normal">Buyers</th>
+              <th className="py-2 pr-3 text-right font-normal">Reminders</th>
+              <th className="py-2 pr-3 text-right font-normal">Paid in 7 days</th>
+              <th className="py-2 text-right font-normal">Replied in 7 days</th>
+            </tr>
+          </thead>
+          <tbody>
+            {d.variants.map((v) => (
+              <tr key={v.variant} className="border-b border-ink/10">
+                <td className="py-2 pr-3 text-ink">{VARIANT_LABEL[v.variant] ?? v.variant}</td>
+                <td className="py-2 pr-3 text-right figures">{v.buyers}</td>
+                <td className="py-2 pr-3 text-right figures">{v.reminders}</td>
+                <td className="py-2 pr-3 text-right figures">{v.paid_within_7d}{v.paid_rate !== null ? ` (${Math.round(v.paid_rate * 100)}%)` : ""}</td>
+                <td className="py-2 text-right figures">{v.replied_within_7d}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[12px] leading-[1.6] text-ink-soft">
+        {d.note} Why these wordings:{" "}
+        {d.evidence.map((e, i) => (
+          <a key={e.url} href={e.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+            [{i + 1}]
+          </a>
+        ))}
+      </p>
+    </section>
+  );
+}

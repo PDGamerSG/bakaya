@@ -1,4 +1,5 @@
 import { addDays, statutoryDueDate, statutoryInterest } from "./legal";
+import { variantFor } from "./experiments";
 import { ladderFor, type Stage } from "./ladder";
 import { templateMessage, type Lang } from "./templates";
 import { id, inr, payLink, todayIso, token } from "./util";
@@ -132,8 +133,8 @@ export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: st
         const interest = step.stage === "firm_reminder" ? inr(statutoryInterest(total, dueDate, step.trigger_date).interest) : undefined;
         const body = templateMessage(step.stage as Stage, buyer.lang as Lang, { ...vars, interest });
         await run(
-          `INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,created_at) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7)`,
-          [id("msg"), bizId, invId, step.stage, buyer.lang, body, new Date(`${step.trigger_date}T10:00:00Z`).toISOString()],
+          `INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,created_at,variant,sent_on) VALUES ($1,$2,$3,'out','whatsapp',$4,$5,$6,$7,$8,$9)`,
+          [id("msg"), bizId, invId, step.stage, buyer.lang, body, new Date(`${step.trigger_date}T10:00:00Z`).toISOString(), step.stage === "invoice_sent" ? null : variantFor(inv.buyer), step.trigger_date],
         );
       }
     }
