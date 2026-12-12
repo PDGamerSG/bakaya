@@ -48,6 +48,7 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/invoices/{id}/paid", tag: "Invoices", summary: "Record a payment (full when amount is omitted)", auth: "session", body: S.PaidBody },
   { method: "post", path: "/api/invoices/{id}/plan", tag: "Invoices", summary: "Agree an instalment plan that adds up to the balance", auth: "session", body: S.PlanBody },
   { method: "post", path: "/api/invoices/{id}/dispute", tag: "Invoices", summary: "Record a dispute, or resolve one: resume, credit note, escalate to ODR, withdrawn", auth: "session", body: S.OwnerDisputeBody },
+  { method: "post", path: "/api/invoices/{id}/offer", tag: "Invoices", summary: "Send a settlement offer (waive some interest if paid by a date) or withdraw it", auth: "session", body: S.OfferBody },
   { method: "post", path: "/api/invoices/{id}/payment-link", tag: "Invoices", summary: "Create a Razorpay test-mode payment link", auth: "session" },
   { method: "get", path: "/api/invoices/{id}/packet", tag: "Invoices", summary: "ODR filing packet", auth: "session" },
   // Calls
@@ -62,7 +63,7 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/invoices/{id}/letter/approve", tag: "Letters", summary: "Owner approves the letter", auth: "session", body: S.LetterApproveBody },
   // Buyer-facing
   { method: "get", path: "/api/pay/{token}", tag: "Buyer pages", summary: "Pay page data: balance, interest, gateway link", auth: "token" },
-  { method: "post", path: "/api/pay/{token}", tag: "Buyer pages", summary: "Test payment (full, or a part of at least ₹100)", auth: "token", body: S.PayBody },
+  { method: "post", path: "/api/pay/{token}", tag: "Buyer pages", summary: "Test payment: full, a part of at least ₹100, or accept the open settlement offer", auth: "token", body: S.PayBody },
   { method: "post", path: "/api/pay/{token}/dispute", tag: "Buyer pages", summary: "Buyer raises a dispute (pauses reminders)", auth: "token", body: S.BuyerDisputeBody },
   { method: "get", path: "/api/pay/{token}/qr", tag: "Buyer pages", summary: "UPI QR code (SVG)", auth: "token" },
   { method: "post", path: "/api/pay/{token}/opt-in", tag: "Buyer pages", summary: "Buyer opts in or out of WhatsApp reminders", auth: "token", body: S.OptInBody },
