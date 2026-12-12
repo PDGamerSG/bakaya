@@ -118,8 +118,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
             ODR application against {a.b_buyers.map((b) => b.name).join(", ")}
           </h1>
           <p className="mt-4 max-w-[42rem] text-[15px] leading-[1.65] text-ink-soft print:text-[11px]">
-            Laid out in the order of the ODR Scheme Guidelines&apos; list of what an application contains. Copy each
-            field into the portal after you log in with the Udyam OTP.
+            This draft follows the indicative list in the ODR Scheme Guidelines. Check the details and invoice grouping against the portal before filing.
           </p>
         </header>
 
@@ -218,7 +217,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
           </ul>
         </DocSection>
 
-        <DocSection marker="(e)" title="Payments and credits recorded">
+        <DocSection marker="(e)" title="Payments received">
           {a.e_payments_received.length ? (
             <table className="w-full text-left text-[14px] figures print:text-[10.5px]">
               <thead>
@@ -233,7 +232,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
                 {a.e_payments_received.map((p, i) => (
                   <tr key={i} className="border-b border-border">
                     <td className="py-2 font-mono text-[13px]">{p.invoice_no}</td>
-                    <td className="py-2">{fmtDate(p.date)}</td>
+                    <td className="py-2">{p.mode === "imported" ? "Confirm receipt date" : fmtDate(p.date)}</td>
                     <td className="py-2">{p.mode ?? "–"}</td>
                     <td className="py-2 text-right">{inr(p.amount, 2)}</td>
                   </tr>
@@ -241,7 +240,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
               </tbody>
             </table>
           ) : (
-            <p className="text-[14px] text-ink print:text-[11px]">No payments are recorded for these invoices.</p>
+            <p className="text-[14px] text-ink print:text-[11px]">No cash receipts are recorded for these invoices.</p>
           )}
         </DocSection>
 

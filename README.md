@@ -155,7 +155,7 @@ flowchart LR
 | [MSME-1](https://www.mca.gov.in/bin/dms/getdocument?mds=5d6WlpyCZCPzZo0CHi%252B7oA%253D%253D&type=open#page=5) | Specified companies | Check half-yearly reporting for dues pending more than 45 days from acceptance or deemed acceptance. A name match alone cannot establish the duty. |
 | Eligibility | Udyam; s.2 | Udyam number format, micro or small, NIC code not 45/46/47 (traders are outside Chapter V). |
 | Open question | Supreme Court reference | Whether Udyam registration must pre-date the contract is flagged, not decided. |
-| Filing | s.18 | MSME ODR portal; the packet recommends the pre-council settlement stage first. |
+| Filing | s.18 | [ODR Scheme Guidelines §12.3.2](https://odr.msme.gov.in/assets/pdf/MSE_Scheme_on_ODR_for_Delayed_Payment_Guidelines.pdf) make pre-council settlement voluntary with both parties’ consent. |
 
 Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 of interest.
 
@@ -243,7 +243,7 @@ Said out loud in the demo, because judges will ask.
 2. **WhatsApp messages** to the buyer are generated and stored, not delivered. Production needs a WhatsApp business provider and approved templates.
 3. **The buyer call** runs in the browser. Production needs an approved Indian business number.
 4. **Payments** are test mode; no money moves. The webhook path is real and signed.
-5. **ODR filing**: the packet is generated; nothing is submitted. The portal has no API and login is tied to the owner's Udyam mobile number.
+5. **ODR filing**: Bakaya prepares a draft. The owner checks the details and submits separately on the portal.
 6. **GSTIN and Udyam** get format checks only.
 7. **The demand letter** is a draft for the owner, not legal advice.
 8. **Demo businesses, buyers and UPI IDs** are fictional.

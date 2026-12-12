@@ -328,7 +328,7 @@ export function PacketView({ id }: { id: string }) {
                           ? `${inr(s.balance)} confirmed by ${s.confirmed_by ?? "buyer"}`
                           : s.disputed_note
                             ? `Disputed: ${s.disputed_note}`
-                            : `${inr(s.balance)} sent ${fmtDate(s.as_of)}, no answer yet`,
+                            : `${inr(s.balance)} as of ${fmtDate(s.as_of)}, no confirmation recorded`,
                       )
                       .join("; ")
                   : "None recorded",
@@ -358,7 +358,7 @@ export function PacketView({ id }: { id: string }) {
         )}
 
         {p.buyer_cost?.applies && (
-          <DocSection title="What staying unpaid costs the buyer">
+          <DocSection title="Estimated interest and possible tax effects">
             {p.buyer_cost.headline && <p className="text-[15px] text-ink print:text-[11px]">{p.buyer_cost.headline}</p>}
             <ul className="mt-3 divide-y divide-border border-y border-border">
               {p.buyer_cost.items

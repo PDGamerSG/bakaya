@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { variantLine } from "@/lib/experiments";
 import { letterStatus, supplyStatus } from "@/lib/filing-evidence";
 import { buyerCost, buyerDeadlines, formIFiling } from "@/lib/insights";
+import { paymentLines } from "@/lib/templates";
 import { statutoryInterest } from "@/lib/legal";
 import { deductionNote, taxReference } from "@/lib/legal-wording";
 import { nudgeMessage, pickNudge } from "@/lib/nudges";
@@ -84,6 +85,20 @@ describe("ODR evidence", () => {
       { ...event, detail: { letter_id: "A", delivery: "simulated" } },
       { ...event, detail: { letter_id: "B" } },
     ])).toBe("Demand letter approved by the owner on 2026-12-05; delivery to be confirmed by the owner");
+  });
+
+  it("ignores failed, pending and simulated dispatch events", () => {
+    for (const detail of [{ status: "failed" }, { status: "queued" }, { mode: "simulated" }, { success: false }]) {
+      expect(letterStatus(letter, [{ ...event, detail: { letter_id: "A", ...detail } }])).toContain("delivery to be confirmed");
+    }
+  });
+
+  it("does not turn accounting dates into proof of receipt or issue", () => {
+    const entry = { date: inv.due_date, amount: 500 };
+    expect(paymentLines([{ ...entry, method: "imported" }, { ...entry, method: "credit_note" }])).toEqual([
+      "Imported payment of ₹500. Confirm the receipt date.",
+      "Credit note for ₹500 applied from 2026-02-16 for interest calculations.",
+    ]);
   });
 
   it("distinguishes dispatch from delivery", () => {

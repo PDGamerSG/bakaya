@@ -23,7 +23,10 @@ export function collectionVars(invoice: { number: string; due_date: string }, ac
 
 export function paymentLines(payments: Payment[]) {
   return payments.map((p) => {
-    const label = p.method === "credit_note" ? "Credit note" : p.method === "early_discount" ? "Early-payment discount" : "Payment received";
+    // Both entries use the due date for interest, not a verified transaction date.
+    if (p.method === "credit_note") return `Credit note for ₹${fmt(p.amount)} applied from ${p.date} for interest calculations.`;
+    if (p.method === "imported") return `Imported payment of ₹${fmt(p.amount)}. Confirm the receipt date.`;
+    const label = p.method === "early_discount" ? "Early-payment discount" : "Payment received";
     return `${label} on ${p.date} for ₹${fmt(p.amount)}.`;
   });
 }

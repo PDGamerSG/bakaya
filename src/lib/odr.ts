@@ -91,7 +91,7 @@ export async function buildOdrApplication(biz: Business, buyerId: string, onlyIn
     d_brief_facts: [
       `Supplier records for ${biz.name} (Udyam ${biz.udyam_no ?? "not recorded"}) list these supplies to ${buyer.name}:`,
       ...evidence.map((e) => `${e.invoice_no}: ${e.supply}. ${e.letter}.`),
-      `The table shows estimated s.15 due dates. Check any written objections and when they were resolved. ${payments.length ? `Recorded payments of ₹${sum("amount_received").toLocaleString("en-IN")} are listed below.` : "No payments are recorded."}`,
+      `The table shows estimated s.15 due dates. Check any written objections and when they were resolved. ${payments.length ? `Recorded payments of ₹${sum("amount_received").toLocaleString("en-IN")} are listed below.` : "No cash receipts are recorded."}`,
       ...credits,
       `Estimated s.16 interest with monthly rests at three times the RBI Bank Rate is ₹${sum("due_interest").toLocaleString("en-IN")} up to ${today}. ${RATE_NOTE}`,
       `The log contains ${msgCount} outbound message record(s) and ${callCount} call record(s). Check delivery separately.${confirmed.length ? ` A buyer account balance confirmation was recorded on ${indiaDate(confirmed[0].confirmed_at!)}. Check which invoices it covers.` : ""}`,
@@ -106,31 +106,35 @@ export async function buildOdrApplication(biz: Business, buyerId: string, onlyIn
     ],
     e_payments_received: payments,
     f_amount_due: { invoices: dues, totals: { invoice_amount: sum("invoice_amount"), amount_received: sum("amount_received"), credited: sum("credited"), due_amount: sum("due_amount"), due_interest: sum("due_interest"), total_claim: sum("total_claim") } },
-    g_signature_and_id: { signatory: biz.owner_name, id_proof: "Owner to upload (PAN or Aadhaar)", place: biz.city, date: today },
+    g_signature_and_id: { signatory: biz.owner_name, id_proof: "Owner to check and attach accepted identification", place: biz.city, date: today },
     h_representative: { applicable: false, needs: ["signature", "enrolment ID", "power of attorney"] },
     no_other_proceedings_undertaking: "At the MSEFC stage, both parties must disclose any related proceedings initiated, pending or disposed of between them before a court or tribunal. Supply details, documents and orders, or confirm none after review (Guidelines §12.5.5).",
   };
 
+  // Guidelines §§12.3.2, 12.4.6, 12.4.8, 12.4.13(iii), 12.4.14(vii):
+  // "consent provided by both parties". Day six is for negotiation without DGP.
+  // §12.5.7(ix): first date by "the seventh (7th) day" after appointment.
+  // https://dcmsme.gov.in/MSMED2006.pdf s.19: "appellant (not being a supplier)".
   const timeline = {
     pre_msefc: {
       voluntary: true,
       steps: [
         { step: "Buyer may respond within three days of receipt (assuming same-day notice)", by: addDays(today, 3) },
         { step: "First Digital Guided Pathway hearing", by: addDays(today, 5) },
-        { step: "First Unmanned Negotiation date", by: addDays(today, 6) },
+        { step: "First Unmanned Negotiation date if the Digital Guided Pathway is skipped", by: addDays(today, 6) },
         { step: "Pre-MSEFC stage closes", by: addDays(today, 15), extendable_to: addDays(today, 30) },
       ],
       advice: "These estimates assume filing today and immediate notice. The voluntary stage and any extension require both parties’ consent.",
     },
     msefc: {
       steps: [
-        { step: "Conciliation: first date within 7 days of the conciliator's appointment" },
+        { step: "First date within 7 days of appointment of the conciliator or mediator" },
         { step: "Mediation: 90 days from the reference (s.18(3A), MSMED Amendment Act 2026, as reported)" },
         { step: "If mediation fails: referral to arbitration within 30 days (s.18(4))" },
         { step: "Arbitral award within 90 days of completion of pleadings (s.18(4A))" },
-        { step: "Unpaid award or settlement: recovery as arrears of land revenue (new s.18A); a challenge needs a 75% deposit (s.19)" },
+        { step: "Check recovery options with the Council. Under s.19 a non-supplier seeking to set aside an award must deposit 75% as directed by the court." },
       ],
-      note: "Time limits as reported for the MSMED (Amendment) Act 2026, assent 13 Aug 2026. Sources differ on commencement; the mediation timelines may apply only once Mediation Act 2023 s.62 is operationalised. Track the case with the case clock.",
+      note: "The reported 2026 amendment timelines are planning estimates. Commencement has not been verified. Confirm applicable deadlines with the Council.",
     },
     estimates_from: "ODR Scheme Guidelines §12.3–12.5, counted from the filing date shown",
   };
@@ -143,13 +147,13 @@ export async function buildOdrApplication(biz: Business, buyerId: string, onlyIn
   await audit(biz.id, onlyInvoiceId ?? null, "owner", "odr.application_prepared", { buyer_id: buyerId, invoices: invs.map((i) => i.number), total_claim: sum("total_claim") });
   return {
     portal: "https://odr.msme.gov.in",
-    filing_channel: "MSME ODR portal (new delayed-payment cases are filed here; Samadhaan is for older cases)",
+    filing_channel: "MSME ODR portal",
     prepared_on: today,
     eligible: eligibility.eligible,
     eligibility,
     blockers,
     application,
     timeline,
-    disclaimer: "Prepared from the supplier's own records, laid out as the ODR Scheme Guidelines' indicative list. Not legal advice. The owner logs in with the Udyam OTP and submits personally.",
+    disclaimer: "Prepared from the supplier's own records, laid out as the ODR Scheme Guidelines' indicative list. Not legal advice. Review the details and filing requirements on the portal before submitting.",
   };
 }
