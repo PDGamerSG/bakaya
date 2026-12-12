@@ -216,6 +216,8 @@ export async function createInvoice(
     source: string;
     transcript?: string | null;
     language?: string | null;
+    /** Bulk import of an invoice issued before Bakaya: keeps its number and date. */
+    imported?: { number: string | null; invoice_date: string };
   },
 ) {
   const buyer = await getBuyer(biz.id, input.buyer_id);
@@ -229,19 +231,35 @@ export async function createInvoice(
   const { dueDate } = statutoryDueDate(input.acceptance_date, input.agreed_due_date);
   const count = await one<{ n: number }>(`SELECT count(*)::int AS n FROM invoices WHERE business_id = $1`, [biz.id]);
   const prefix = biz.name.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 3);
-  const number = `${prefix}/26-27/${String(100 + Number(count?.n ?? 0) + 1).padStart(3, "0")}`;
+  const number = input.imported?.number || `${prefix}/26-27/${String(100 + Number(count?.n ?? 0) + 1).padStart(3, "0")}`;
+  const invoiceDate = input.imported?.invoice_date ?? today;
   const invId = id("inv");
   const payTok = token();
   await q(
     `INSERT INTO invoices (id,business_id,buyer_id,number,items,subtotal,gst_rate,gst_amount,total,doc_type,invoice_date,acceptance_date,agreed_due_date,due_date,pay_token,source,transcript,language)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
-    [invId, biz.id, buyer.id, number, JSON.stringify(items), subtotal, gstRate, gstAmount, total, biz.gstin ? "tax_invoice" : "bill_of_supply", today, input.acceptance_date, input.agreed_due_date, dueDate, payTok, input.source, input.transcript ?? null, input.language ?? null],
+    [invId, biz.id, buyer.id, number, JSON.stringify(items), subtotal, gstRate, gstAmount, total, biz.gstin ? "tax_invoice" : "bill_of_supply", invoiceDate, input.acceptance_date, input.agreed_due_date, dueDate, payTok, input.source, input.transcript ?? null, input.language ?? null],
   );
-  for (const s of ladderFor(today, dueDate)) {
-    await q(`INSERT INTO ladder_steps (id,business_id,invoice_id,stage,seq,trigger_date) VALUES ($1,$2,$3,$4,$5,$6)`, [id("step"), biz.id, invId, s.stage, s.seq, s.trigger_date]);
+  const steps = ladderFor(invoiceDate, dueDate);
+  // An imported invoice joins the ladder where it stands today: the invoice was
+  // already sent, older reminders are skipped and only the latest one that has
+  // come due goes out, so the buyer gets one message, not a backlog.
+  const lastPastMessage = input.imported ? [...steps].reverse().find((st) => st.trigger_date <= today && st.stage !== "invoice_sent" && LADDER.find((l) => l.stage === st.stage)?.kind === "message") : undefined;
+  for (const st of steps) {
+    const skip = input.imported && st.trigger_date <= today && (st.stage === "invoice_sent" || (LADDER.find((l) => l.stage === st.stage)?.kind === "message" && st !== lastPastMessage));
+    await q(`INSERT INTO ladder_steps (id,business_id,invoice_id,stage,seq,trigger_date,status,payload) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [
+      id("step"),
+      biz.id,
+      invId,
+      st.stage,
+      st.seq,
+      st.trigger_date,
+      skip ? "skipped" : "pending",
+      skip ? JSON.stringify({ imported: true }) : null,
+    ]);
   }
-  await audit(biz.id, invId, "owner", "invoice.created", { number, total, due_date: dueDate, source: input.source });
-  await tickInvoice(biz, invId);
+  await audit(biz.id, invId, "owner", input.imported ? "invoice.imported" : "invoice.created", { number, total, due_date: dueDate, source: input.source });
+  if (!input.imported) await tickInvoice(biz, invId);
   return invId;
 }
 
@@ -524,7 +542,8 @@ export async function dashboard(biz: Business) {
       overdue: round(open.filter((i) => i.days_overdue > 0).reduce((s, i) => s + i.balance, 0)),
       overdue_count: open.filter((i) => i.days_overdue > 0).length,
       interest_accrued: round(open.reduce((s, i) => s + i.interest_accrued, 0)),
-      recovered: round(invoices.reduce((s, i) => s + (i.payments?.length ? i.amount_paid : i.status === "paid" ? Number(i.paid_amount ?? i.total) : 0) + Number(i.interest_settled?.received ?? 0), 0)),
+      // Money that came in while Bakaya was chasing it: excludes credit notes and amounts already paid before an import.
+      recovered: round(invoices.reduce((s, i) => s + (i.payments?.length ? i.payments.filter((p) => p.method !== "credit_note" && p.method !== "imported").reduce((t, p) => t + p.amount, 0) : i.status === "paid" ? Number(i.paid_amount ?? i.total) : 0) + Number(i.interest_settled?.received ?? 0), 0)),
       interest_waived: round(invoices.reduce((s, i) => s + Number(i.interest_settled?.waived ?? 0), 0)),
       disputes_open: open.filter((i) => i.status === "disputed").length,
       part_paid_count: open.filter((i) => i.amount_paid > 0).length,
