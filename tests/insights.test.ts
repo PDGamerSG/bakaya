@@ -78,7 +78,7 @@ describe("settlement and forecast", () => {
   });
 });
 
-import { compare } from "@/lib/featherless";
+import { compare } from "@/lib/agreement";
 describe("second-opinion agreement", () => {
   const a = { buyer_name: "Shree Ram Textiles", items: [{ qty: 10, rate: 1850 }], gst_rate: 5, delivery_date: "2026-12-11", agreed_credit_days: 30, agreed_due_date: null };
   it("scores full agreement as high", () => {
