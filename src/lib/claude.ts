@@ -87,7 +87,7 @@ function headersFor(ctx: Ctx, gateway: string): Record<string, string> | undefin
  */
 export async function claudeJson<S extends z.ZodType>(
   ctx: Ctx,
-  opts: { model: string; system: string; user: string; schema: S; maxTokens?: number; effort?: Effort },
+  opts: { model: string; system: string; user: string | Anthropic.ContentBlockParam[]; schema: S; maxTokens?: number; effort?: Effort },
 ): Promise<z.infer<S> | null> {
   for (const conn of connections()) {
     try {
