@@ -267,3 +267,7 @@ The invoice packet (`GET /api/invoices/:id/packet`) now also includes `odr_appli
 - **POST `/api/pay/:token/opt-in`** (public) `{ consent: boolean }` → `{ ok, consent, supplier }`. Add a checkbox on the buyer pay page: "Send me payment reminders from {supplier} on WhatsApp". STOP replies withdraw consent.
 - Every outgoing message has a `delivery` field: `{ channel: "whatsapp", status: "sent" | "simulated" | "skipped" | "failed", reason?, message_id?, template?, at }`. Show it as a small status chip.
 - `/api/config` adds `providers.whatsapp` and `whatsapp_policy`: `{ sender, category, templates, requires_opt_in, stop_withdraws_opt_in, note }`.
+
+## Daily autonomous tick (server to server)
+
+**POST `/api/cron/tick`**. Not for the frontend. A GitHub Actions workflow (`.github/workflows/daily-tick.yml`) calls it at 09:00 IST with a GitHub OIDC token (`Authorization: Bearer <jwt>`). The server checks the signature against GitHub's published keys, then the issuer, audience `bakaya-cron`, expiry, repository and branch (`main` or `release`). A `CRON_SECRET` bearer also works when set. Returns `{ ok, at, caller, businesses: [{ business_id, today, invoices, steps, ran }] }`; 401 otherwise. Each business ticks at its own `today`, demo clock included. Steps it ran appear in the audit log as `cron.tick`, and the reminders and nudges it sent show up in invoice timelines as usual.
