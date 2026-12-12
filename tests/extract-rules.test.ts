@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractByRules } from "@/lib/extract-rules";
+import { extractByRules, relativeDelivery, spokenNumbers } from "@/lib/extract-rules";
 
 const buyers = [
   { id: "buy_puri", name: "Puri Saree Emporium" },
@@ -86,4 +86,49 @@ describe("rules-based extraction (no model key)", () => {
     expect(x.items).toEqual([]);
     expect(x.clarifying_question).toMatch(/quantity and the rate/);
   });
+
+  it("reads two items in Odia, Bengali and Hindi, not just the first", () => {
+    const od = extractByRules({ ...base, transcript: "କାଲି Bharat Garments କୁ 10 କିଲୋ ପିତ୍ତଳ ବାସନ, କିଲୋ ପିଛା 700 ଟଙ୍କା, 25 କିଲୋ ଏମଏସ ଆଙ୍ଗଲ, କିଲୋ ପିଛା 62 ଟଙ୍କା ପଠାଇଲି। GST 18 percent. 30 ଦିନ ଧାର।" });
+    expect(od.buyer_name).toBe("Bharat Garments");
+    expect(od.items.map((i) => [i.qty, i.unit, i.rate])).toEqual([[10, "kg", 700], [25, "kg", 62]]);
+    expect(od.delivery_date).toBe("2026-12-11");
+    expect(od.gst_rate).toBe(18);
+    expect(od.agreed_credit_days).toBe(30);
+
+    const bn = extractByRules({ ...base, transcript: "goto shoptahe Sai Krupa Enterprises ke 25 piece printed cartons, piece proti 18 taka, 2 piece fabricated gate, piece proti 22,000 taka pathiyechi. 15 diner dhaar. Total 44,450." });
+    expect(bn.buyer_name).toBe("Sai Krupa Enterprises");
+    expect(bn.items.map((i) => [i.qty, i.rate])).toEqual([[25, 18], [2, 22000]]);
+    expect(bn.delivery_date).toBe("2026-12-05");
+    expect(bn.agreed_credit_days).toBe(15);
+    expect(bn.stated_total).toBe(44450);
+
+    const hi = extractByRules({ ...base, transcript: "आज Maa Tarini Traders को 10 किलो पीतल के बर्तन, 650 रुपये किलो के भाव से, 120 पीस संबलपुरी कॉटन साड़ी, 2,200 रुपये पीस के भाव से भेजा। 12 प्रतिशत GST अलग से।" });
+    expect(hi.buyer_name).toBe("Maa Tarini Traders");
+    expect(hi.items.map((i) => [i.qty, i.unit, i.rate])).toEqual([[10, "kg", 650], [120, "pcs", 2200]]);
+    expect(hi.gst_rate).toBe(12);
+    expect(hi.delivery_date).toBe("2026-12-12");
+  });
+
+  it("reads amounts and quantities said as Hindi number words", () => {
+    expect(spokenNumbers("chaar piece fabricated gate, saadhe atharah hazaar rupaye piece")).toBe("4 piece fabricated gate, 18500 rupaye piece");
+    expect(spokenNumbers("dhaai sau piece, saadhe teen sau rupaye")).toBe("250 piece, 350 rupaye");
+    expect(spokenNumbers("ek sau bees kilo, atharah sau pachaas rupaye")).toBe("120 kilo, 1850 rupaye");
+    expect(spokenNumbers("sau piece terracotta pots")).toBe("100 piece terracotta pots");
+    expect(spokenNumbers("Total pandrah hazaar.")).toBe("Total 15000.");
+    // Ordinary words that are also numbers stay words when nothing is being counted.
+    expect(spokenNumbers("unke saath do baat karo")).toBe("unke saath do baat karo");
+  });
+
+  it("reads relative delivery dates in every language and keeps them out of the buyer name", () => {
+    expect(relativeDelivery("do din pehle Ganguly Packaging ko").daysAgo).toBe(2);
+    expect(relativeDelivery("dui dina tale Utkal Cashew Exports ku").daysAgo).toBe(2);
+    expect(relativeDelivery("দুদিন আগে Bharat Garments-কে").daysAgo).toBe(2);
+    expect(relativeDelivery("ଗତ ସପ୍ତାହ Jagannath Stores କୁ").daysAgo).toBe(7);
+    expect(relativeDelivery("Delivered three days ago").daysAgo).toBe(3);
+    expect(relativeDelivery("Kalinga Builders ko").daysAgo).toBeNull();
+    const x = extractByRules({ ...base, transcript: "दो दिन पहले Puri Saree Emporium को 6 पीस फैब्रिकेटेड गेट, 15,000 रुपये पीस के भाव से भेजा।" });
+    expect(x.buyer_name).toBe("Puri Saree Emporium");
+    expect(x.delivery_date).toBe("2026-12-10");
+  });
 });
+

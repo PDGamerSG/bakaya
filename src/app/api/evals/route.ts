@@ -108,7 +108,7 @@ ${
     : '<p class="muted">No model-backed run stored yet. The "Evals" GitHub workflow runs it on the deployed service and stores the result here.</p>'
 }
 <h3>Without any model (offline fallback, computed live)</h3>
-<p class="muted small">What an owner gets when every model call fails. Computed on every page load by <code>src/lib/extract-rules.ts</code>; the owner reviews the draft and answers a question for anything it could not read.</p>
+<p class="muted small">What an owner gets when every model call fails. Computed on every page load by <code>src/lib/extract-rules.ts</code>; the owner reviews the draft and answers a question for anything it could not read. It was tuned on the training split only, but both splits come from the same sentence templates, so this shows template coverage, not free-speech accuracy.</p>
 <div class="terms">${headline(rules.summary)}</div>
 ${fieldTable(rules.results)}${missList(rules.results)}`;
   return new NextResponse(shell("Bakaya evals", body).replace('<p class="noprint small muted">Use your browser\'s Print command to save this as a PDF.</p>', ""), {

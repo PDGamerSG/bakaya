@@ -56,6 +56,7 @@ describe("intake scoring", () => {
     const [lo, hi] = wilson(19, 250);
     expect(lo).toBeLessThanOrEqual(8);
     expect(hi).toBeGreaterThanOrEqual(8);
+    expect(wilson(250, 250)[1]).toBe(100);
     expect(wilson(0, 0)).toEqual([0, 0]);
   });
 });
@@ -77,7 +78,7 @@ describe("rules fallback on the held-out set", () => {
 
   it("does not regress below the accuracy measured when this test was written", () => {
     // Raise these floors when the extractor improves; never lower them to make CI pass.
-    expect(accuracy(results, "all")).toBeGreaterThanOrEqual(8);
-    expect(accuracy(results, "subtotal")).toBeGreaterThanOrEqual(66);
+    expect(accuracy(results, "all")).toBeGreaterThanOrEqual(99);
+    expect(accuracy(results, "subtotal")).toBeGreaterThanOrEqual(99);
   });
 });

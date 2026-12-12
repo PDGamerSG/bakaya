@@ -1,0 +1,8055 @@
+{
+ "mode": "rules",
+ "model": null,
+ "ran_at": "2026-12-12T21:24:58.634Z",
+ "summary": {
+  "n": 250,
+  "all_exact": 250,
+  "all_exact_pct": 100,
+  "ci95": [
+   98,
+   100
+  ],
+  "fields": {
+   "buyer": 100,
+   "item_count": 100,
+   "quantities": 100,
+   "rates": 100,
+   "subtotal": 100,
+   "gst": 100,
+   "delivery_date": 100,
+   "due_date": 100,
+   "all": 100
+  },
+  "errors": 0,
+  "latency_ms": {
+   "p50": 0,
+   "p95": 0
+  },
+  "answered_by": {
+   "claude": 0,
+   "evon": 0,
+   "rules": 250
+  }
+ },
+ "results": [
+  {
+   "id": "intake-0006",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 760
+     }
+    ],
+    "subtotal": 190000,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": "2027-01-19"
+   }
+  },
+  {
+   "id": "intake-0008",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 150
+     }
+    ],
+    "subtotal": 30000,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-0013",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 62
+     },
+     {
+      "qty": 10,
+      "rate": 1500
+     }
+    ],
+    "subtotal": 27400,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-0023",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 120
+     }
+    ],
+    "subtotal": 14400,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-0025",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 1,
+      "rate": 22000
+     },
+     {
+      "qty": 500,
+      "rate": 62
+     }
+    ],
+    "subtotal": 53000,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0026",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 12
+     }
+    ],
+    "subtotal": 480,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0032",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 120
+     }
+    ],
+    "subtotal": 24000,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-0037",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 50,
+      "rate": 1500
+     }
+    ],
+    "subtotal": 75000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0043",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 18
+     }
+    ],
+    "subtotal": 4500,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0047",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 25,
+      "rate": 70
+     },
+     {
+      "qty": 3,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 67750,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": "2027-01-19"
+   }
+  },
+  {
+   "id": "intake-0055",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 3,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 45000,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0064",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 420
+     },
+     {
+      "qty": 20,
+      "rate": 90
+     }
+    ],
+    "subtotal": 35400,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0069",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 420
+     }
+    ],
+    "subtotal": 16800,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0080",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 1500
+     },
+     {
+      "qty": 20,
+      "rate": 850
+     }
+    ],
+    "subtotal": 32000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0082",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 70
+     }
+    ],
+    "subtotal": 17500,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2027-01-26"
+   }
+  },
+  {
+   "id": "intake-0086",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 150
+     }
+    ],
+    "subtotal": 15000,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-0099",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 1,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 22000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0102",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 420
+     }
+    ],
+    "subtotal": 63000,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0105",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 760
+     }
+    ],
+    "subtotal": 60800,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0106",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 25
+     }
+    ],
+    "subtotal": 250,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0107",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 650
+     },
+     {
+      "qty": 80,
+      "rate": 1850
+     }
+    ],
+    "subtotal": 278000,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0113",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 720
+     }
+    ],
+    "subtotal": 86400,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0120",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 120
+     }
+    ],
+    "subtotal": 24000,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0128",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 550000,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-0137",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 70
+     }
+    ],
+    "subtotal": 17500,
+    "gst": 5,
+    "delivery": "2026-12-12",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0139",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 12
+     }
+    ],
+    "subtotal": 1800,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-0144",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 20,
+      "rate": 90
+     }
+    ],
+    "subtotal": 1800,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0147",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 700
+     }
+    ],
+    "subtotal": 28000,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0153",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 4,
+      "rate": 18500
+     },
+     {
+      "qty": 100,
+      "rate": 65
+     }
+    ],
+    "subtotal": 80500,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-0164",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 70
+     },
+     {
+      "qty": 25,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 59200,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0166",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 850
+     }
+    ],
+    "subtotal": 170000,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0172",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 2,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 44000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2027-01-11"
+   }
+  },
+  {
+   "id": "intake-0180",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 2,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 44000,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2027-01-26"
+   }
+  },
+  {
+   "id": "intake-0182",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 650
+     }
+    ],
+    "subtotal": 52000,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0185",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 1,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 22000,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-0187",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 70
+     }
+    ],
+    "subtotal": 8400,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0193",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 2200
+     },
+     {
+      "qty": 40,
+      "rate": 780
+     }
+    ],
+    "subtotal": 295200,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": "2026-12-20"
+   }
+  },
+  {
+   "id": "intake-0195",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 500
+     }
+    ],
+    "subtotal": 60000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0210",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 18
+     }
+    ],
+    "subtotal": 1080,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0211",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 1,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 150
+     }
+    ],
+    "subtotal": 30000,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0215",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 650
+     }
+    ],
+    "subtotal": 26000,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2027-01-11"
+   }
+  },
+  {
+   "id": "intake-0218",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 120
+     }
+    ],
+    "subtotal": 60000,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0228",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 70
+     },
+     {
+      "qty": 25,
+      "rate": 850
+     }
+    ],
+    "subtotal": 21950,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2027-02-08"
+   }
+  },
+  {
+   "id": "intake-0229",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 90
+     }
+    ],
+    "subtotal": 13500,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2027-02-08"
+   }
+  },
+  {
+   "id": "intake-0231",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 2,
+      "rate": 18500
+     }
+    ],
+    "subtotal": 37000,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2027-01-11"
+   }
+  },
+  {
+   "id": "intake-0233",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 120
+     }
+    ],
+    "subtotal": 12000,
+    "gst": 5,
+    "delivery": "2026-12-12",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0234",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 62
+     }
+    ],
+    "subtotal": 31000,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2026-12-20"
+   }
+  },
+  {
+   "id": "intake-0237",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 90
+     },
+     {
+      "qty": 250,
+      "rate": 12
+     }
+    ],
+    "subtotal": 8400,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0239",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 62
+     }
+    ],
+    "subtotal": 620,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-0249",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 2200
+     },
+     {
+      "qty": 50,
+      "rate": 720
+     }
+    ],
+    "subtotal": 1136000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-0252",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 120
+     },
+     {
+      "qty": 2,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 68000,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0253",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 50,
+      "rate": 760
+     }
+    ],
+    "subtotal": 38000,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0262",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 700
+     }
+    ],
+    "subtotal": 42000,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0265",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 6,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 132000,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0267",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 650
+     }
+    ],
+    "subtotal": 325000,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0269",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 70
+     }
+    ],
+    "subtotal": 17500,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-0271",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 65
+     }
+    ],
+    "subtotal": 5200,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-0272",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 6,
+      "rate": 22000
+     },
+     {
+      "qty": 80,
+      "rate": 1500
+     }
+    ],
+    "subtotal": 252000,
+    "gst": 5,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-0274",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 25,
+      "rate": 18
+     },
+     {
+      "qty": 100,
+      "rate": 90
+     }
+    ],
+    "subtotal": 9450,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2026-12-20"
+   }
+  },
+  {
+   "id": "intake-0278",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 850
+     }
+    ],
+    "subtotal": 102000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0283",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 50,
+      "rate": 850
+     }
+    ],
+    "subtotal": 42500,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-0286",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 62
+     },
+     {
+      "qty": 60,
+      "rate": 420
+     }
+    ],
+    "subtotal": 28920,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2026-12-20"
+   }
+  },
+  {
+   "id": "intake-0287",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 12
+     }
+    ],
+    "subtotal": 1440,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0288",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 420
+     }
+    ],
+    "subtotal": 33600,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-0291",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 6,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 90000,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0294",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 150
+     }
+    ],
+    "subtotal": 22500,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0296",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 6,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 90000,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2027-01-26"
+   }
+  },
+  {
+   "id": "intake-0297",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 1,
+      "rate": 18500
+     }
+    ],
+    "subtotal": 18500,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0299",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 150
+     }
+    ],
+    "subtotal": 18000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0301",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 12
+     }
+    ],
+    "subtotal": 120,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0303",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 760
+     }
+    ],
+    "subtotal": 114000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-0305",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 1500
+     },
+     {
+      "qty": 6,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 312000,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-0310",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 12
+     },
+     {
+      "qty": 25,
+      "rate": 120
+     }
+    ],
+    "subtotal": 9000,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0314",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 850
+     }
+    ],
+    "subtotal": 34000,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-0327",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 12
+     }
+    ],
+    "subtotal": 2400,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2027-02-08"
+   }
+  },
+  {
+   "id": "intake-0330",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 2,
+      "rate": 18500
+     }
+    ],
+    "subtotal": 37000,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-0343",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 1850
+     }
+    ],
+    "subtotal": 370000,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-0345",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 1,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 15000,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2027-02-08"
+   }
+  },
+  {
+   "id": "intake-0347",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 500
+     }
+    ],
+    "subtotal": 60000,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0349",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 90
+     }
+    ],
+    "subtotal": 5400,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0351",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 120
+     }
+    ],
+    "subtotal": 14400,
+    "gst": 5,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-0353",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 50,
+      "rate": 90
+     }
+    ],
+    "subtotal": 4500,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0358",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 4,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 60000,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-0360",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 25,
+      "rate": 1200
+     }
+    ],
+    "subtotal": 30000,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-0364",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 62
+     }
+    ],
+    "subtotal": 3720,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0370",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 500
+     }
+    ],
+    "subtotal": 20000,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0373",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 25,
+      "rate": 650
+     }
+    ],
+    "subtotal": 16250,
+    "gst": 5,
+    "delivery": "2026-12-12",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0381",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 1,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 22000,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0389",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 420
+     }
+    ],
+    "subtotal": 42000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0391",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 62
+     }
+    ],
+    "subtotal": 7440,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0398",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 760
+     }
+    ],
+    "subtotal": 76000,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-0401",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 3,
+      "rate": 18500
+     },
+     {
+      "qty": 80,
+      "rate": 18
+     }
+    ],
+    "subtotal": 56940,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0416",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 1850
+     }
+    ],
+    "subtotal": 74000,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0417",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 90
+     }
+    ],
+    "subtotal": 13500,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0418",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 150
+     }
+    ],
+    "subtotal": 9000,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2027-01-11"
+   }
+  },
+  {
+   "id": "intake-0428",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 62
+     }
+    ],
+    "subtotal": 7440,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-0436",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 150
+     },
+     {
+      "qty": 10,
+      "rate": 18
+     }
+    ],
+    "subtotal": 22680,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0443",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 650
+     }
+    ],
+    "subtotal": 130000,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0445",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 1200
+     }
+    ],
+    "subtotal": 12000,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-0471",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 18
+     }
+    ],
+    "subtotal": 2700,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0476",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 780
+     }
+    ],
+    "subtotal": 156000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2027-01-11"
+   }
+  },
+  {
+   "id": "intake-0477",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 62
+     }
+    ],
+    "subtotal": 620,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0479",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 120
+     }
+    ],
+    "subtotal": 24000,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0480",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 50,
+      "rate": 2200
+     },
+     {
+      "qty": 1,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 132000,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0490",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 90
+     },
+     {
+      "qty": 120,
+      "rate": 650
+     }
+    ],
+    "subtotal": 81600,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0511",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 70
+     }
+    ],
+    "subtotal": 14000,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0516",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 12
+     }
+    ],
+    "subtotal": 960,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-0517",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 20,
+      "rate": 700
+     }
+    ],
+    "subtotal": 14000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0519",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 650
+     },
+     {
+      "qty": 50,
+      "rate": 12
+     }
+    ],
+    "subtotal": 52600,
+    "gst": 5,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-0525",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 2,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 30000,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-0526",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 780
+     }
+    ],
+    "subtotal": 390000,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-0530",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 12
+     },
+     {
+      "qty": 150,
+      "rate": 650
+     }
+    ],
+    "subtotal": 99300,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0541",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 1850
+     },
+     {
+      "qty": 25,
+      "rate": 70
+     }
+    ],
+    "subtotal": 279250,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": "2027-01-19"
+   }
+  },
+  {
+   "id": "intake-0561",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 2,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 30000,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-0562",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 50,
+      "rate": 780
+     }
+    ],
+    "subtotal": 39000,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-0575",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 650
+     }
+    ],
+    "subtotal": 6500,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-0577",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 850
+     },
+     {
+      "qty": 250,
+      "rate": 350
+     }
+    ],
+    "subtotal": 155500,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2027-01-26"
+   }
+  },
+  {
+   "id": "intake-0578",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 25,
+      "rate": 420
+     },
+     {
+      "qty": 10,
+      "rate": 1500
+     }
+    ],
+    "subtotal": 25500,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-0586",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 18
+     }
+    ],
+    "subtotal": 9000,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2026-12-20"
+   }
+  },
+  {
+   "id": "intake-0592",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 5,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 1,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 22000,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0596",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 176000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0602",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 3,
+      "rate": 18500
+     }
+    ],
+    "subtotal": 55500,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2027-02-08"
+   }
+  },
+  {
+   "id": "intake-0612",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 132000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2026-12-20"
+   }
+  },
+  {
+   "id": "intake-0613",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 6,
+      "rate": 18500
+     }
+    ],
+    "subtotal": 111000,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0622",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 720
+     }
+    ],
+    "subtotal": 43200,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0626",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 1500
+     },
+     {
+      "qty": 20,
+      "rate": 700
+     }
+    ],
+    "subtotal": 764000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0627",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 20,
+      "rate": 12
+     },
+     {
+      "qty": 120,
+      "rate": 350
+     }
+    ],
+    "subtotal": 42240,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0628",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 720
+     },
+     {
+      "qty": 3,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 94800,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0630",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 70
+     },
+     {
+      "qty": 1,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 22000,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0631",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 9,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 65
+     }
+    ],
+    "subtotal": 16250,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0636",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 3,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 66000,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-0638",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 62
+     }
+    ],
+    "subtotal": 6200,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-0645",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 18
+     }
+    ],
+    "subtotal": 2700,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0657",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 760
+     }
+    ],
+    "subtotal": 7600,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-0668",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 2,
+      "rate": 15000
+     },
+     {
+      "qty": 20,
+      "rate": 90
+     }
+    ],
+    "subtotal": 31800,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-0670",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 500
+     },
+     {
+      "qty": 20,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 104000,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0671",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 500
+     }
+    ],
+    "subtotal": 250000,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-0672",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 1,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 420
+     }
+    ],
+    "subtotal": 25200,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0673",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 700
+     }
+    ],
+    "subtotal": 84000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0677",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 1200
+     },
+     {
+      "qty": 4,
+      "rate": 18500
+     }
+    ],
+    "subtotal": 86000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2026-12-20"
+   }
+  },
+  {
+   "id": "intake-0682",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 720
+     },
+     {
+      "qty": 120,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 271200,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-0686",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 350
+     }
+    ],
+    "subtotal": 52500,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0689",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 50,
+      "rate": 62
+     }
+    ],
+    "subtotal": 3100,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-0693",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 780
+     }
+    ],
+    "subtotal": 78000,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0694",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 12
+     },
+     {
+      "qty": 20,
+      "rate": 420
+     }
+    ],
+    "subtotal": 9360,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-0695",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 20,
+      "rate": 90
+     }
+    ],
+    "subtotal": 1800,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-0706",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 350
+     },
+     {
+      "qty": 20,
+      "rate": 850
+     }
+    ],
+    "subtotal": 38000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0708",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 1850
+     }
+    ],
+    "subtotal": 148000,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-0709",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 25,
+      "rate": 850
+     }
+    ],
+    "subtotal": 21250,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0710",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 420
+     }
+    ],
+    "subtotal": 25200,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-0714",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 62
+     }
+    ],
+    "subtotal": 620,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0715",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 1850
+     },
+     {
+      "qty": 100,
+      "rate": 850
+     }
+    ],
+    "subtotal": 233000,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2027-02-08"
+   }
+  },
+  {
+   "id": "intake-0719",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 6,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 90000,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0726",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 120
+     },
+     {
+      "qty": 60,
+      "rate": 70
+     }
+    ],
+    "subtotal": 5400,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-0728",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 3,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 66000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0729",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 132000,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2027-02-08"
+   }
+  },
+  {
+   "id": "intake-0733",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 6,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 90000,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0737",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 420
+     }
+    ],
+    "subtotal": 16800,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": "2026-12-20"
+   }
+  },
+  {
+   "id": "intake-0746",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 650
+     }
+    ],
+    "subtotal": 65000,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-0761",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 25,
+      "rate": 760
+     }
+    ],
+    "subtotal": 19000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2027-01-26"
+   }
+  },
+  {
+   "id": "intake-0764",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 550000,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0791",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 3,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 66000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-0792",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 850
+     }
+    ],
+    "subtotal": 170000,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0793",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 150
+     }
+    ],
+    "subtotal": 15000,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-0796",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 3,
+      "rate": 18500
+     },
+     {
+      "qty": 200,
+      "rate": 350
+     }
+    ],
+    "subtotal": 125500,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-0810",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 1,
+      "rate": 18500
+     }
+    ],
+    "subtotal": 18500,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-0814",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 850
+     },
+     {
+      "qty": 500,
+      "rate": 1200
+     }
+    ],
+    "subtotal": 812500,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2027-01-26"
+   }
+  },
+  {
+   "id": "intake-0818",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 120
+     }
+    ],
+    "subtotal": 1200,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-0834",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 720
+     },
+     {
+      "qty": 200,
+      "rate": 90
+     }
+    ],
+    "subtotal": 198000,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0835",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 50,
+      "rate": 1850
+     }
+    ],
+    "subtotal": 92500,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0838",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 120
+     }
+    ],
+    "subtotal": 60000,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2027-01-19"
+   }
+  },
+  {
+   "id": "intake-0840",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 420
+     },
+     {
+      "qty": 150,
+      "rate": 650
+     }
+    ],
+    "subtotal": 114300,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-0841",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 176000,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2027-02-08"
+   }
+  },
+  {
+   "id": "intake-0842",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 500
+     }
+    ],
+    "subtotal": 60000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-0856",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 18
+     }
+    ],
+    "subtotal": 1440,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2026-12-20"
+   }
+  },
+  {
+   "id": "intake-0859",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 1850
+     },
+     {
+      "qty": 50,
+      "rate": 120
+     }
+    ],
+    "subtotal": 228000,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0864",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 780
+     },
+     {
+      "qty": 1,
+      "rate": 18500
+     }
+    ],
+    "subtotal": 135500,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0865",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 1850
+     }
+    ],
+    "subtotal": 18500,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0871",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 20,
+      "rate": 1850
+     }
+    ],
+    "subtotal": 37000,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-0872",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 20,
+      "rate": 1200
+     }
+    ],
+    "subtotal": 24000,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0881",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 70
+     }
+    ],
+    "subtotal": 8400,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-0885",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 780
+     },
+     {
+      "qty": 6,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 97800,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0891",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 4,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 88000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-0893",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 4,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 88000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0901",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 264000,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-0902",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 20,
+      "rate": 65
+     }
+    ],
+    "subtotal": 1300,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": "2027-02-08"
+   }
+  },
+  {
+   "id": "intake-0905",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 70
+     }
+    ],
+    "subtotal": 14000,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-0909",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 3,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 45000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-0932",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 4,
+      "rate": 15000
+     },
+     {
+      "qty": 500,
+      "rate": 65
+     }
+    ],
+    "subtotal": 92500,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-0939",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 500
+     }
+    ],
+    "subtotal": 250000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0940",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 65
+     },
+     {
+      "qty": 80,
+      "rate": 420
+     }
+    ],
+    "subtotal": 40100,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0942",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 420
+     },
+     {
+      "qty": 150,
+      "rate": 18
+     }
+    ],
+    "subtotal": 6900,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-0955",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 12
+     },
+     {
+      "qty": 25,
+      "rate": 500
+     }
+    ],
+    "subtotal": 13460,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-0957",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 780
+     },
+     {
+      "qty": 500,
+      "rate": 12
+     }
+    ],
+    "subtotal": 84000,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0960",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 720
+     },
+     {
+      "qty": 10,
+      "rate": 18
+     }
+    ],
+    "subtotal": 360180,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-0965",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 350
+     },
+     {
+      "qty": 25,
+      "rate": 18
+     }
+    ],
+    "subtotal": 175450,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2027-02-08"
+   }
+  },
+  {
+   "id": "intake-0967",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 650
+     }
+    ],
+    "subtotal": 26000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2027-01-26"
+   }
+  },
+  {
+   "id": "intake-0974",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 760
+     }
+    ],
+    "subtotal": 60800,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2027-01-10"
+   }
+  },
+  {
+   "id": "intake-0977",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 1200
+     }
+    ],
+    "subtotal": 120000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-01-19"
+   }
+  },
+  {
+   "id": "intake-0988",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 850
+     }
+    ],
+    "subtotal": 170000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-0993",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 20,
+      "rate": 1200
+     }
+    ],
+    "subtotal": 24000,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-0998",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 440000,
+    "gst": 5,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-1004",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 760
+     }
+    ],
+    "subtotal": 76000,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1008",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 25,
+      "rate": 120
+     }
+    ],
+    "subtotal": 3000,
+    "gst": 5,
+    "delivery": "2026-12-12",
+    "due": "2027-01-11"
+   }
+  },
+  {
+   "id": "intake-1014",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 18
+     },
+     {
+      "qty": 500,
+      "rate": 62
+     }
+    ],
+    "subtotal": 35500,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-1020",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 150
+     },
+     {
+      "qty": 80,
+      "rate": 500
+     }
+    ],
+    "subtotal": 41500,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-1021",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 2,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 44000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-1028",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 25,
+      "rate": 25
+     },
+     {
+      "qty": 200,
+      "rate": 850
+     }
+    ],
+    "subtotal": 170625,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1033",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 650
+     },
+     {
+      "qty": 50,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 272500,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2027-02-03"
+   }
+  },
+  {
+   "id": "intake-1042",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 120
+     }
+    ],
+    "subtotal": 4800,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-1045",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 70
+     },
+     {
+      "qty": 10,
+      "rate": 90
+     }
+    ],
+    "subtotal": 5100,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2026-12-20"
+   }
+  },
+  {
+   "id": "intake-1046",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 700
+     },
+     {
+      "qty": 3,
+      "rate": 18500
+     }
+    ],
+    "subtotal": 97500,
+    "gst": 5,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-1047",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 18
+     },
+     {
+      "qty": 6,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 134160,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2027-01-11"
+   }
+  },
+  {
+   "id": "intake-1054",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 132000,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2027-01-24"
+   }
+  },
+  {
+   "id": "intake-1059",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 420
+     }
+    ],
+    "subtotal": 4200,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2027-01-26"
+   }
+  },
+  {
+   "id": "intake-1062",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 4,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 88000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2027-01-11"
+   }
+  },
+  {
+   "id": "intake-1068",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 220000,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2027-01-11"
+   }
+  },
+  {
+   "id": "intake-1074",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 12
+     },
+     {
+      "qty": 40,
+      "rate": 420
+     }
+    ],
+    "subtotal": 19800,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2026-12-20"
+   }
+  },
+  {
+   "id": "intake-1083",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 3,
+      "rate": 15000
+     },
+     {
+      "qty": 25,
+      "rate": 90
+     }
+    ],
+    "subtotal": 47250,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1092",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 420
+     }
+    ],
+    "subtotal": 16800,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-1097",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 18
+     },
+     {
+      "qty": 200,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 441800,
+    "gst": 18,
+    "delivery": "2026-12-10",
+    "due": "2027-01-09"
+   }
+  },
+  {
+   "id": "intake-1098",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 18
+     }
+    ],
+    "subtotal": 9000,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": "2027-01-19"
+   }
+  },
+  {
+   "id": "intake-1103",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 850
+     }
+    ],
+    "subtotal": 8500,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1105",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 120
+     }
+    ],
+    "subtotal": 60000,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-1115",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 4,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 60000,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1116",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 50,
+      "rate": 150
+     },
+     {
+      "qty": 1,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 29500,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-01-25"
+   }
+  },
+  {
+   "id": "intake-1125",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 65
+     }
+    ],
+    "subtotal": 6500,
+    "gst": 18,
+    "delivery": "2026-12-12",
+    "due": "2027-01-11"
+   }
+  },
+  {
+   "id": "intake-1128",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Shree Ram Textiles",
+    "items": [
+     {
+      "qty": 20,
+      "rate": 700
+     }
+    ],
+    "subtotal": 14000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2027-02-10"
+   }
+  },
+  {
+   "id": "intake-1134",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 150,
+      "rate": 25
+     },
+     {
+      "qty": 1,
+      "rate": 18500
+     }
+    ],
+    "subtotal": 22250,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-1135",
+   "language": "hi-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 50,
+      "rate": 720
+     }
+    ],
+    "subtotal": 36000,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2027-01-19"
+   }
+  },
+  {
+   "id": "intake-1138",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 50,
+      "rate": 780
+     }
+    ],
+    "subtotal": 39000,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1141",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 100,
+      "rate": 2200
+     }
+    ],
+    "subtotal": 220000,
+    "gst": 5,
+    "delivery": "2026-12-05",
+    "due": "2027-01-19"
+   }
+  },
+  {
+   "id": "intake-1155",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 760
+     }
+    ],
+    "subtotal": 60800,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-1160",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 250,
+      "rate": 720
+     }
+    ],
+    "subtotal": 180000,
+    "gst": 12,
+    "delivery": "2026-12-05",
+    "due": "2027-01-04"
+   }
+  },
+  {
+   "id": "intake-1165",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 20,
+      "rate": 18
+     }
+    ],
+    "subtotal": 360,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-1172",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 200,
+      "rate": 850
+     }
+    ],
+    "subtotal": 170000,
+    "gst": null,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1178",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 40,
+      "rate": 650
+     }
+    ],
+    "subtotal": 26000,
+    "gst": null,
+    "delivery": "2026-12-12",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1183",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 25,
+      "rate": 720
+     }
+    ],
+    "subtotal": 18000,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-1189",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Ganguly Packaging",
+    "items": [
+     {
+      "qty": 120,
+      "rate": 650
+     }
+    ],
+    "subtotal": 78000,
+    "gst": 5,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-1204",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Utkal Cashew Exports",
+    "items": [
+     {
+      "qty": 25,
+      "rate": 12
+     }
+    ],
+    "subtotal": 300,
+    "gst": 12,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-1210",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Jagannath Stores",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 350
+     }
+    ],
+    "subtotal": 21000,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2026-12-27"
+   }
+  },
+  {
+   "id": "intake-1213",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 3,
+      "rate": 22000
+     }
+    ],
+    "subtotal": 66000,
+    "gst": 12,
+    "delivery": "2026-12-10",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1215",
+   "language": "od-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 420
+     },
+     {
+      "qty": 150,
+      "rate": 62
+     }
+    ],
+    "subtotal": 34500,
+    "gst": 12,
+    "delivery": "2026-12-12",
+    "due": "2027-01-26"
+   }
+  },
+  {
+   "id": "intake-1224",
+   "language": "bn-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Eastern Steel Structures",
+    "items": [
+     {
+      "qty": 500,
+      "rate": 700
+     }
+    ],
+    "subtotal": 350000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1225",
+   "language": "en-IN",
+   "style": "english",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Kalinga Builders",
+    "items": [
+     {
+      "qty": 10,
+      "rate": 70
+     }
+    ],
+    "subtotal": 700,
+    "gst": 5,
+    "delivery": "2026-12-12",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1227",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Sai Krupa Enterprises",
+    "items": [
+     {
+      "qty": 1,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 15000,
+    "gst": 18,
+    "delivery": "2026-12-05",
+    "due": null
+   }
+  },
+  {
+   "id": "intake-1234",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 60,
+      "rate": 18
+     }
+    ],
+    "subtotal": 1080,
+    "gst": null,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  },
+  {
+   "id": "intake-1244",
+   "language": "bn-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Bharat Garments",
+    "items": [
+     {
+      "qty": 80,
+      "rate": 850
+     }
+    ],
+    "subtotal": 68000,
+    "gst": 18,
+    "delivery": "2026-12-11",
+    "due": "2027-02-09"
+   }
+  },
+  {
+   "id": "intake-1248",
+   "language": "hi-IN",
+   "style": "romanised",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Maa Tarini Traders",
+    "items": [
+     {
+      "qty": 1,
+      "rate": 15000
+     }
+    ],
+    "subtotal": 15000,
+    "gst": null,
+    "delivery": "2026-12-11",
+    "due": "2026-12-26"
+   }
+  },
+  {
+   "id": "intake-1249",
+   "language": "od-IN",
+   "style": "native",
+   "extractor": "rules",
+   "ms": 0,
+   "score": {
+    "buyer": true,
+    "item_count": true,
+    "quantities": true,
+    "rates": true,
+    "subtotal": true,
+    "gst": true,
+    "delivery_date": true,
+    "due_date": true,
+    "all": true
+   },
+   "got": {
+    "buyer": "Puri Saree Emporium",
+    "items": [
+     {
+      "qty": 3,
+      "rate": 22000
+     },
+     {
+      "qty": 60,
+      "rate": 500
+     }
+    ],
+    "subtotal": 96000,
+    "gst": 5,
+    "delivery": "2026-12-10",
+    "due": "2026-12-25"
+   }
+  }
+ ]
+}
