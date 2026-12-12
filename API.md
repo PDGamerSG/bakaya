@@ -273,6 +273,16 @@ The invoice packet (`GET /api/invoices/:id/packet`) now also includes `odr_appli
 - **Inbound WhatsApp** (server to server): `GET /api/webhooks/whatsapp` answers Meta's subscription check; `POST` takes Meta's signed events (`X-Hub-Signature-256`). A buyer's text reply runs through the same pipeline as `POST /api/invoices/:id/reply`, on the open invoice Bakaya wrote to last. `START` or `YES` opts the buyer in; `STOP` (also `बंद`, `ବନ୍ଦ`, `বন্ধ`) opts out. Voice notes and photos land in the timeline as a placeholder for the owner. Inbound messages show in `messages` with `direction: "in"`; the audit log records `reply.received` with `channel: "whatsapp"`.
 - `/api/config` adds `providers.whatsapp` and `whatsapp_policy`: `{ sender, category, templates, requires_opt_in, stop_withdraws_opt_in, note }`.
 
+## Ask Bakaya (owner voice questions)
+
+**POST `/api/ask`** 🔒. JSON `{ question, language?, speak?: boolean, provider?: "sarvam" | "gnani" }`, or multipart with `audio` (a spoken question, same limits as intake), optional `question`, `language`, `speak=true`.
+→ `{ question, heard: { transcript, language } | null, answer, language, source: "claude" | "template", tool_calls: [{ name, input }], today, audio: { audioBase64, mime, provider } | null }`.
+
+- Claude Sonnet answers from five read-only tools over this business's data: `business_summary`, `list_invoices`, `buyer_profile`, `cash_forecast`, `next_actions`. It cannot send, call or change anything; it points the owner to the right screen instead.
+- Answer language: `language` if given, else the script of the question (Odia, Bengali, Devanagari), else the language the owner used, falling back to the business language. At most three short sentences, meant to be spoken.
+- Without a model key, `source` is `template`: the standard summary (outstanding, overdue, top buyer, actions waiting) in the owner's language.
+- Show `tool_calls` as small "looked at…" chips under the answer so the owner sees where the numbers came from. Put a mic button on the dashboard; play `audio` when present.
+
 ## Daily autonomous tick (server to server)
 
 **POST `/api/cron/tick`**. Not for the frontend. A GitHub Actions workflow (`.github/workflows/daily-tick.yml`) calls it at 09:00 IST with a GitHub OIDC token (`Authorization: Bearer <jwt>`). The server checks the signature against GitHub's published keys, then the issuer, audience `bakaya-cron`, expiry, repository and branch (`main` or `release`). A `CRON_SECRET` bearer also works when set. Returns `{ ok, at, caller, businesses: [{ business_id, today, invoices, steps, ran }] }`; 401 otherwise. Each business ticks at its own `today`, demo clock included. Steps it ran appear in the audit log as `cron.tick`, and the reminders and nudges it sent show up in invoice timelines as usual.

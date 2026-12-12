@@ -85,3 +85,10 @@ export const StatementResponseBody = z.object({
   name: z.string().min(2).max(120),
   note: z.string().max(1000).nullish(),
 });
+
+export const AskBody = z.object({
+  question: z.string().min(2).max(500),
+  language: language.nullish(),
+  speak: z.boolean().default(false),
+  provider: voiceProvider.default("sarvam"),
+});
