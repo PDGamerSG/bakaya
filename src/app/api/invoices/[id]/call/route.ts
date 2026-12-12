@@ -1,6 +1,6 @@
-import { z } from "zod";
 import { body, json, rateLimit, route } from "@/lib/api";
 import { startCall } from "@/lib/calls";
+import { CallStartBody } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -11,6 +11,6 @@ export const maxDuration = 60;
  */
 export const POST = route<{ id: string }>(async (req, { biz, params }) => {
   rateLimit(req, "call", 20);
-  const { provider } = await body(req, z.object({ provider: z.enum(["sarvam", "gnani"]).default("sarvam") }));
+  const { provider } = await body(req, CallStartBody);
   return json(await startCall(biz, params.id, provider), 201);
 });

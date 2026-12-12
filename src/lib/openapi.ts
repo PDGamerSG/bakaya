@@ -1,0 +1,136 @@
+/**
+ * OpenAPI 3.1 document for the Bakaya API, served at /api/openapi.
+ * Request bodies come from the same zod schemas the routes validate with
+ * (lib/schemas.ts). A unit test checks that every route file and method is
+ * listed here. API.md has the response shapes and the frontend notes.
+ */
+import { z } from "zod";
+import * as S from "./schemas";
+
+type Auth = "session" | "public" | "token" | "webhook" | "oidc";
+type Body = z.ZodType | { multipart: Record<string, { type: "string" | "file"; description: string; required?: boolean }> };
+export type Op = { method: "get" | "post" | "patch" | "delete"; path: string; tag: string; summary: string; auth: Auth; body?: Body; query?: Record<string, string> };
+
+const audio = { type: "file" as const, description: "Recorded audio (WebM/WAV/MP3), up to 30 s / 6 MB" };
+
+export const OPERATIONS: Op[] = [
+  // Session and setup
+  { method: "get", path: "/api/health", tag: "System", summary: "Liveness and database check", auth: "public" },
+  { method: "get", path: "/api/config", tag: "System", summary: "Providers on, models, legal constants, call and WhatsApp policy", auth: "public" },
+  { method: "get", path: "/api/openapi", tag: "System", summary: "This document", auth: "public" },
+  { method: "get", path: "/api/session", tag: "Session", summary: "Current business and the demo accounts", auth: "public" },
+  { method: "post", path: "/api/session", tag: "Session", summary: "Enter as a demo business (sets the signed cookie)", auth: "public", body: S.SessionBody },
+  { method: "delete", path: "/api/session", tag: "Session", summary: "Sign out", auth: "public" },
+  { method: "post", path: "/api/demo/reset", tag: "Session", summary: "Reseed the demo data", auth: "session" },
+  // Dashboard
+  { method: "get", path: "/api/dashboard", tag: "Dashboard", summary: "KPIs, invoices, buyer scores, cash forecast", auth: "session", query: { tick: "1 to run due ladder steps first" } },
+  { method: "post", path: "/api/clock", tag: "Dashboard", summary: "Move the demo clock and run what came due", auth: "session", body: S.ClockBody },
+  { method: "get", path: "/api/digest", tag: "Dashboard", summary: "Owner briefing in the owner's language", auth: "session", query: { audio: "1 to include spoken audio", provider: "sarvam (default) or gnani" } },
+  { method: "get", path: "/api/export", tag: "Dashboard", summary: "Invoices as CSV", auth: "session" },
+  // Intake
+  { method: "post", path: "/api/intake/transcribe", tag: "Intake", summary: "Speech to text for a voice note", auth: "session", body: { multipart: { audio: { ...audio, required: true }, language: { type: "string", description: "BCP-47 code, or omit to auto-detect" }, provider: { type: "string", description: "sarvam (default) or gnani" } } } },
+  { method: "post", path: "/api/intake/extract", tag: "Intake", summary: "Invoice fields from a transcript, with a second-model cross-check when configured", auth: "session", body: S.ExtractBody },
+  { method: "post", path: "/api/intake/photo", tag: "Intake", summary: "Invoice fields from a photo of a handwritten bill", auth: "session", body: { multipart: { image: { type: "file", description: "JPEG, PNG, WebP or GIF, up to 5 MB", required: true }, note: { type: "string", description: "Optional hint" } } } },
+  // Buyers
+  { method: "get", path: "/api/buyers", tag: "Buyers", summary: "List buyers", auth: "session" },
+  { method: "post", path: "/api/buyers", tag: "Buyers", summary: "Add a buyer (GSTIN checksum validated)", auth: "session", body: S.BuyerBody },
+  { method: "get", path: "/api/buyers/{id}/statement", tag: "Buyers", summary: "Statements of account sent to this buyer", auth: "session" },
+  { method: "post", path: "/api/buyers/{id}/statement", tag: "Buyers", summary: "Create a balance-confirmation statement with a buyer link", auth: "session" },
+  { method: "post", path: "/api/buyers/{id}/risk", tag: "Buyers", summary: "Public-web risk note on the buyer (web search)", auth: "session" },
+  { method: "get", path: "/api/buyers/{id}/odr-application", tag: "Buyers", summary: "MSME ODR application, Guidelines §12.1.4 items a–h", auth: "session" },
+  // Invoices
+  { method: "get", path: "/api/invoices", tag: "Invoices", summary: "List invoices with balances", auth: "session" },
+  { method: "post", path: "/api/invoices", tag: "Invoices", summary: "Create an invoice and its recovery ladder", auth: "session", body: S.InvoiceBody },
+  { method: "get", path: "/api/invoices/{id}", tag: "Invoices", summary: "Invoice detail: interest, ladder, messages, calls, buyer cost and deadlines", auth: "session" },
+  { method: "post", path: "/api/invoices/{id}/tick", tag: "Invoices", summary: "Run due ladder steps for one invoice", auth: "session" },
+  { method: "post", path: "/api/invoices/{id}/reply", tag: "Invoices", summary: "Record a buyer's text reply and act on its intent", auth: "session", body: S.ReplyBody },
+  { method: "post", path: "/api/invoices/{id}/paid", tag: "Invoices", summary: "Record a payment (full when amount is omitted)", auth: "session", body: S.PaidBody },
+  { method: "post", path: "/api/invoices/{id}/plan", tag: "Invoices", summary: "Agree an instalment plan that adds up to the balance", auth: "session", body: S.PlanBody },
+  { method: "post", path: "/api/invoices/{id}/payment-link", tag: "Invoices", summary: "Create a Razorpay test-mode payment link", auth: "session" },
+  { method: "get", path: "/api/invoices/{id}/packet", tag: "Invoices", summary: "ODR filing packet", auth: "session" },
+  // Calls
+  { method: "post", path: "/api/invoices/{id}/call", tag: "Calls", summary: "Start an AI voice call (discloses it is automated)", auth: "session", body: S.CallStartBody },
+  { method: "post", path: "/api/invoices/{id}/call/{callId}/turn", tag: "Calls", summary: "One buyer turn: audio or text in, intent and spoken reply out", auth: "session", body: { multipart: { audio, text: { type: "string", description: "Typed fallback when there is no audio" }, provider: { type: "string", description: "sarvam (default) or gnani" } } } },
+  { method: "post", path: "/api/invoices/{id}/call/{callId}/end", tag: "Calls", summary: "End the call and store the summary", auth: "session" },
+  { method: "post", path: "/api/tts", tag: "Calls", summary: "Speak text in a supported language (base64 WAV)", auth: "session", body: S.TtsBody },
+  // Letters
+  { method: "get", path: "/api/invoices/{id}/letter", tag: "Letters", summary: "Latest demand letter", auth: "session" },
+  { method: "post", path: "/api/invoices/{id}/letter", tag: "Letters", summary: "Draft a demand letter (slow: Claude Opus)", auth: "session" },
+  { method: "patch", path: "/api/invoices/{id}/letter", tag: "Letters", summary: "Owner edits the draft", auth: "session", body: S.LetterEditBody },
+  { method: "post", path: "/api/invoices/{id}/letter/approve", tag: "Letters", summary: "Owner approves the letter", auth: "session", body: S.LetterApproveBody },
+  // Buyer-facing
+  { method: "get", path: "/api/pay/{token}", tag: "Buyer pages", summary: "Pay page data: balance, interest, gateway link", auth: "token" },
+  { method: "post", path: "/api/pay/{token}", tag: "Buyer pages", summary: "Test payment (full, or a part of at least ₹100)", auth: "token", body: S.PayBody },
+  { method: "get", path: "/api/pay/{token}/qr", tag: "Buyer pages", summary: "UPI QR code (SVG)", auth: "token" },
+  { method: "post", path: "/api/pay/{token}/opt-in", tag: "Buyer pages", summary: "Buyer opts in or out of WhatsApp reminders", auth: "token", body: S.OptInBody },
+  { method: "get", path: "/api/statement/{token}", tag: "Buyer pages", summary: "Statement of account for the buyer", auth: "token" },
+  { method: "post", path: "/api/statement/{token}", tag: "Buyer pages", summary: "Buyer confirms or disputes the balance (once)", auth: "token", body: S.StatementResponseBody },
+  // Server to server
+  { method: "post", path: "/api/webhooks/payment", tag: "Webhooks", summary: "Signed test payment event (X-Bakaya-Signature)", auth: "webhook" },
+  { method: "post", path: "/api/webhooks/razorpay", tag: "Webhooks", summary: "Razorpay payment link events (X-Razorpay-Signature)", auth: "webhook" },
+  { method: "post", path: "/api/cron/tick", tag: "Webhooks", summary: "Daily ladder run for every business (GitHub OIDC bearer)", auth: "oidc" },
+];
+
+const SECURITY: Record<Auth, object[]> = {
+  session: [{ session: [] }],
+  public: [],
+  token: [],
+  webhook: [{ signature: [] }],
+  oidc: [{ bearer: [] }],
+};
+
+function bodySpec(b: Body) {
+  if ("multipart" in b && !(b instanceof z.ZodType)) {
+    const props: Record<string, object> = {};
+    const required: string[] = [];
+    for (const [k, v] of Object.entries(b.multipart)) {
+      props[k] = v.type === "file" ? { type: "string", format: "binary", description: v.description } : { type: "string", description: v.description };
+      if (v.required) required.push(k);
+    }
+    return { required: true, content: { "multipart/form-data": { schema: { type: "object", properties: props, ...(required.length ? { required } : {}) } } } };
+  }
+  const schema = z.toJSONSchema(b as z.ZodType, { io: "input", unrepresentable: "any" }) as Record<string, unknown>;
+  delete schema.$schema;
+  return { required: true, content: { "application/json": { schema } } };
+}
+
+export function openApiDocument(serverUrl: string) {
+  const paths: Record<string, Record<string, object>> = {};
+  for (const op of OPERATIONS) {
+    const params = [...op.path.matchAll(/\{(\w+)\}/g)].map((m) => ({ name: m[1], in: "path", required: true, schema: { type: "string" } }));
+    const query = Object.entries(op.query ?? {}).map(([name, description]) => ({ name, in: "query", required: false, description, schema: { type: "string" } }));
+    (paths[op.path] ??= {})[op.method] = {
+      tags: [op.tag],
+      summary: op.summary,
+      security: SECURITY[op.auth],
+      ...(params.length + query.length ? { parameters: [...params, ...query] } : {}),
+      ...(op.body ? { requestBody: bodySpec(op.body) } : {}),
+      responses: {
+        "200": { description: "OK. Shapes in API.md." },
+        ...(op.body ? { "400": { description: "Validation error: { error }" } } : {}),
+        ...(op.auth === "session" ? { "401": { description: "No session" }, "403": { description: "Cross-origin write blocked" } } : {}),
+        ...(op.auth === "webhook" || op.auth === "oidc" ? { "401": { description: "Bad signature or token" } } : {}),
+        "429": { description: "Rate limited" },
+      },
+    };
+  }
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "Bakaya API",
+      version: "1.0.0",
+      description:
+        "Voice-first receivables agent for Indian micro and small suppliers under the MSMED Act. Session routes need the signed `bk_session` cookie (POST /api/session) and a same-origin `Origin` header on writes. Buyer pages use an unguessable token in the path. Full response shapes: API.md in the repository.",
+    },
+    servers: [{ url: serverUrl }],
+    components: {
+      securitySchemes: {
+        session: { type: "apiKey", in: "cookie", name: "bk_session" },
+        signature: { type: "apiKey", in: "header", name: "X-Razorpay-Signature", description: "Hex HMAC-SHA256 of the raw body (X-Bakaya-Signature for test events)" },
+        bearer: { type: "http", scheme: "bearer", bearerFormat: "GitHub Actions OIDC JWT, or CRON_SECRET" },
+      },
+    },
+    tags: [...new Set(OPERATIONS.map((o) => o.tag))].map((name) => ({ name })),
+    paths,
+  };
+}

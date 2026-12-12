@@ -1,10 +1,10 @@
-import { z } from "zod";
 import { body, json, rateLimit, route } from "@/lib/api";
 import { checkExtraction, extractInvoice } from "@/lib/agent";
 import { statutoryDueDate } from "@/lib/legal";
 import { audit, businessToday, HttpError, listBuyers } from "@/lib/repo";
 import { addDays } from "@/lib/legal";
 import { secondOpinion } from "@/lib/featherless";
+import { ExtractBody } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -15,7 +15,7 @@ export const maxDuration = 60;
  */
 export const POST = route(async (req, { biz }) => {
   rateLimit(req, "extract", 30);
-  const input = await body(req, z.object({ transcript: z.string().min(3).max(4000), language: z.string().max(10).nullish() }));
+  const input = await body(req, ExtractBody);
   const today = businessToday(biz);
   const buyers = await listBuyers(biz.id);
   const x = await extractInvoice(

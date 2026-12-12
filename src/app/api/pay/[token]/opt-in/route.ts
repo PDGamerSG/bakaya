@@ -1,7 +1,7 @@
-import { z } from "zod";
 import { body, json, publicRoute, rateLimit } from "@/lib/api";
 import { one, q } from "@/lib/db";
 import { audit, HttpError } from "@/lib/repo";
+import { OptInBody } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const POST = publicRoute<{ token: string }>(async (req, { params }) => {
   rateLimit(req, "opt-in", 10);
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(params.token)) throw new HttpError(404, "Not found");
-  const { consent } = await body(req, z.object({ consent: z.boolean() }));
+  const { consent } = await body(req, OptInBody);
   const inv = await one<{ id: string; business_id: string; buyer_id: string; supplier: string }>(
     `SELECT i.id, i.business_id, i.buyer_id, b.name AS supplier FROM invoices i JOIN businesses b ON b.id = i.business_id WHERE i.pay_token = $1`,
     [params.token],

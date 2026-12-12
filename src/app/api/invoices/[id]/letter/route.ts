@@ -1,10 +1,10 @@
-import { z } from "zod";
 import { body, json, rateLimit, route } from "@/lib/api";
 import { draftDemandLetter } from "@/lib/agent";
 import { one, q } from "@/lib/db";
 import { statutoryInterest, invoiceInterest } from "@/lib/legal";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, setStepStatus } from "@/lib/repo";
 import { id } from "@/lib/util";
+import { LetterEditBody } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 180;
@@ -46,7 +46,7 @@ export const POST = route<{ id: string }>(async (req, { biz, params }) => {
 
 /** Owner edits the draft before approving. */
 export const PATCH = route<{ id: string }>(async (req, { biz, params }) => {
-  const { letter_id, body: text } = await body(req, z.object({ letter_id: z.string(), body: z.string().min(50).max(20000) }));
+  const { letter_id, body: text } = await body(req, LetterEditBody);
   const rows = await q(`UPDATE letters SET body = $4 WHERE id = $1 AND business_id = $2 AND invoice_id = $3 AND status = 'draft' RETURNING *`, [letter_id, biz.id, params.id, text]);
   if (!rows.length) throw new HttpError(404, "Draft letter not found");
   await audit(biz.id, params.id, "owner", "letter.edited", { letter_id });
