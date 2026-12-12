@@ -73,7 +73,7 @@ function makeInvoices(p: SimParams): Invoice[] {
   return out;
 }
 
-type Outcome = { paidDay: number | null; viaCase: boolean };
+type Outcome = { paidDay: number | null; viaCase: boolean; touches: Touch[] };
 
 /** Follow-ups by day after the sale, for each way of chasing. */
 function bakayaTouches(due: number): { day: number; touch: Touch }[] {
@@ -89,17 +89,19 @@ function manualTouches(due: number, gap: number): { day: number; touch: Touch }[
 }
 
 function play(inv: Invoice, touches: { day: number; touch: Touch }[], p: SimParams, r: () => number): Outcome {
-  if (inv.profile === "prompt") return { paidDay: inv.due - Math.floor(r() * 3), viaCase: false };
+  if (inv.profile === "prompt") return { paidDay: inv.due - Math.floor(r() * 3), viaCase: false, touches: [] };
+  const made: Touch[] = [];
   for (const t of touches) {
     if (t.day >= HORIZON_DAYS) break;
+    made.push(t.touch);
     if (r() < response(p, inv.profile, t.touch)) {
       // Formal cases take time: conciliation, then an award (assumed 30 to 90 days).
       const lag = t.touch === "case" ? 30 + Math.floor(r() * 60) : 1 + Math.floor(r() * 5);
       const day = t.day + lag;
-      return day < HORIZON_DAYS ? { paidDay: day, viaCase: t.touch === "case" } : { paidDay: null, viaCase: false };
+      return day < HORIZON_DAYS ? { paidDay: day, viaCase: t.touch === "case", touches: made } : { paidDay: null, viaCase: false, touches: made };
     }
   }
-  return { paidDay: null, viaCase: false };
+  return { paidDay: null, viaCase: false, touches: made };
 }
 
 export type ArmResult = {
@@ -111,11 +113,15 @@ export type ArmResult = {
   stuckAmount: number;
   interestClaim: number;
   cases: number;
+  /** Follow-ups sent or made, per invoice. */
+  followUpsPerInvoice: number;
+  /** Follow-ups that need the owner, per invoice: every one when chasing by hand; with the ladder only calls, letters and case packets, each an approval. */
+  ownerStepsPerInvoice: number;
   /** Share of invoice value collected by each day after the sale (0 to HORIZON_DAYS, every 5 days). */
   curve: { day: number; pct: number }[];
 };
 
-function summarise(label: string, invs: Invoice[], outs: Outcome[]): ArmResult {
+function summarise(label: string, invs: Invoice[], outs: Outcome[], ownerTouches: (t: Touch) => boolean): ArmResult {
   const total = invs.reduce((s, i) => s + i.amount, 0);
   const paid = outs.map((o, k) => ({ o, inv: invs[k] }));
   const days = paid.filter((x) => x.o.paidDay !== null).map((x) => x.o.paidDay as number).sort((a, b) => a - b);
@@ -135,6 +141,8 @@ function summarise(label: string, invs: Invoice[], outs: Outcome[]): ArmResult {
     stuckAmount: total - valueBy(HORIZON_DAYS),
     interestClaim: round2(interestClaim),
     cases: outs.filter((o) => o.viaCase).length,
+    followUpsPerInvoice: round2(outs.reduce((s, o) => s + o.touches.length, 0) / invs.length),
+    ownerStepsPerInvoice: round2(outs.reduce((s, o) => s + o.touches.filter(ownerTouches).length, 0) / invs.length),
     curve: Array.from({ length: HORIZON_DAYS / 5 + 1 }, (_, k) => ({ day: k * 5, pct: round2((valueBy(k * 5) / total) * 100) })),
   };
 }
@@ -148,7 +156,12 @@ export function simulate(params: Partial<SimParams> = {}): { params: SimParams; 
   const bakaya = invs.map((inv, k) => play(inv, bakayaTouches(inv.due), p, draws(k)));
   const profiles = { prompt: 0, forgetful: 0, stretcher: 0, chronic: 0 } as Record<Profile, number>;
   for (const i of invs) profiles[i.profile]++;
-  return { params: p, manual: summarise("Owner chases by hand", invs, manual), bakaya: summarise("Bakaya ladder", invs, bakaya), profiles };
+  return {
+    params: p,
+    manual: summarise("Owner chases by hand", invs, manual, () => true),
+    bakaya: summarise("Bakaya ladder", invs, bakaya, (t) => t === "call" || t === "letter" || t === "case"),
+    profiles,
+  };
 }
 
 /** The assumptions, written out for the page. */

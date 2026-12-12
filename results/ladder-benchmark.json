@@ -1,0 +1,542 @@
+[
+ {
+  "id": "default",
+  "label": "Default assumptions",
+  "why": "The settings the /simulate page opens with.",
+  "params": {},
+  "runs": 30,
+  "manual": {
+   "within90Pct": {
+    "mean": 61.2,
+    "lo": 60.2,
+    "hi": 62.3
+   },
+   "collectedPct": {
+    "mean": 90.1,
+    "lo": 89.4,
+    "hi": 90.8
+   },
+   "onTimePct": {
+    "mean": 34.8,
+    "lo": 34,
+    "hi": 35.6
+   },
+   "interestClaim": {
+    "mean": 1422748.3,
+    "lo": 1375083.4,
+    "hi": 1470413.3
+   },
+   "cases": {
+    "mean": 0,
+    "lo": 0,
+    "hi": 0
+   },
+   "followUpsPerInvoice": {
+    "mean": 1.9,
+    "lo": 1.9,
+    "hi": 2
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 1.9,
+    "lo": 1.9,
+    "hi": 2
+   }
+  },
+  "bakaya": {
+   "within90Pct": {
+    "mean": 87.4,
+    "lo": 86.5,
+    "hi": 88.2
+   },
+   "collectedPct": {
+    "mean": 95.6,
+    "lo": 95.1,
+    "hi": 96.1
+   },
+   "onTimePct": {
+    "mean": 43.5,
+    "lo": 42.6,
+    "hi": 44.4
+   },
+   "interestClaim": {
+    "mean": 553454.7,
+    "lo": 522288.1,
+    "hi": 584621.3
+   },
+   "cases": {
+    "mean": 35.8,
+    "lo": 33.7,
+    "hi": 37.8
+   },
+   "followUpsPerInvoice": {
+    "mean": 2.2,
+    "lo": 2.1,
+    "hi": 2.2
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 0.6,
+    "lo": 0.6,
+    "hi": 0.6
+   }
+  },
+  "gain90": {
+   "mean": 26.1,
+   "lo": 25,
+   "hi": 27.2
+  },
+  "ladderAhead": 30,
+  "ladderBehind": 0
+ },
+ {
+  "id": "diligent-owner",
+  "label": "Owner chases every week",
+  "why": "A stronger baseline: the owner follows up by hand every 7 days instead of every 30.",
+  "params": {
+   "manualGapDays": 7
+  },
+  "runs": 30,
+  "manual": {
+   "within90Pct": {
+    "mean": 90.5,
+    "lo": 89.7,
+    "hi": 91.2
+   },
+   "collectedPct": {
+    "mean": 94.2,
+    "lo": 93.6,
+    "hi": 94.8
+   },
+   "onTimePct": {
+    "mean": 34.8,
+    "lo": 34,
+    "hi": 35.6
+   },
+   "interestClaim": {
+    "mean": 687696.4,
+    "lo": 653038.6,
+    "hi": 722354.3
+   },
+   "cases": {
+    "mean": 0,
+    "lo": 0,
+    "hi": 0
+   },
+   "followUpsPerInvoice": {
+    "mean": 3.6,
+    "lo": 3.5,
+    "hi": 3.7
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 3.6,
+    "lo": 3.5,
+    "hi": 3.7
+   }
+  },
+  "bakaya": {
+   "within90Pct": {
+    "mean": 87.4,
+    "lo": 86.5,
+    "hi": 88.2
+   },
+   "collectedPct": {
+    "mean": 95.6,
+    "lo": 95.1,
+    "hi": 96.1
+   },
+   "onTimePct": {
+    "mean": 43.5,
+    "lo": 42.6,
+    "hi": 44.4
+   },
+   "interestClaim": {
+    "mean": 553454.7,
+    "lo": 522288.1,
+    "hi": 584621.3
+   },
+   "cases": {
+    "mean": 35.8,
+    "lo": 33.7,
+    "hi": 37.8
+   },
+   "followUpsPerInvoice": {
+    "mean": 2.2,
+    "lo": 2.1,
+    "hi": 2.2
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 0.6,
+    "lo": 0.6,
+    "hi": 0.6
+   }
+  },
+  "gain90": {
+   "mean": -3.1,
+   "lo": -3.7,
+   "hi": -2.5
+  },
+  "ladderAhead": 1,
+  "ladderBehind": 29
+ },
+ {
+  "id": "polite-ignored",
+  "label": "Polite messages rarely work",
+  "why": "Forgetful buyers pay after a polite message only 15% of the time.",
+  "params": {
+   "politeResponse": 0.15
+  },
+  "runs": 30,
+  "manual": {
+   "within90Pct": {
+    "mean": 51.1,
+    "lo": 50,
+    "hi": 52.2
+   },
+   "collectedPct": {
+    "mean": 88.4,
+    "lo": 87.6,
+    "hi": 89.2
+   },
+   "onTimePct": {
+    "mean": 34.8,
+    "lo": 34,
+    "hi": 35.6
+   },
+   "interestClaim": {
+    "mean": 1740735.9,
+    "lo": 1690209.4,
+    "hi": 1791262.5
+   },
+   "cases": {
+    "mean": 0,
+    "lo": 0,
+    "hi": 0
+   },
+   "followUpsPerInvoice": {
+    "mean": 2.3,
+    "lo": 2.2,
+    "hi": 2.3
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 2.3,
+    "lo": 2.2,
+    "hi": 2.3
+   }
+  },
+  "bakaya": {
+   "within90Pct": {
+    "mean": 82.9,
+    "lo": 81.9,
+    "hi": 83.8
+   },
+   "collectedPct": {
+    "mean": 92.5,
+    "lo": 91.9,
+    "hi": 93.2
+   },
+   "onTimePct": {
+    "mean": 38.3,
+    "lo": 37.4,
+    "hi": 39.2
+   },
+   "interestClaim": {
+    "mean": 786418.2,
+    "lo": 748505.4,
+    "hi": 824331
+   },
+   "cases": {
+    "mean": 42.3,
+    "lo": 40,
+    "hi": 44.7
+   },
+   "followUpsPerInvoice": {
+    "mean": 2.6,
+    "lo": 2.6,
+    "hi": 2.7
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 0.8,
+    "lo": 0.8,
+    "hi": 0.9
+   }
+  },
+  "gain90": {
+   "mean": 31.7,
+   "lo": 30.6,
+   "hi": 32.9
+  },
+  "ladderAhead": 30,
+  "ladderBehind": 0
+ },
+ {
+  "id": "polite-works",
+  "label": "Polite messages usually work",
+  "why": "Forgetful buyers pay after a polite message 80% of the time.",
+  "params": {
+   "politeResponse": 0.8
+  },
+  "runs": 30,
+  "manual": {
+   "within90Pct": {
+    "mean": 68.7,
+    "lo": 67.6,
+    "hi": 69.9
+   },
+   "collectedPct": {
+    "mean": 90.1,
+    "lo": 89.4,
+    "hi": 90.8
+   },
+   "onTimePct": {
+    "mean": 34.8,
+    "lo": 34,
+    "hi": 35.6
+   },
+   "interestClaim": {
+    "mean": 1277288.8,
+    "lo": 1230326.8,
+    "hi": 1324250.8
+   },
+   "cases": {
+    "mean": 0,
+    "lo": 0,
+    "hi": 0
+   },
+   "followUpsPerInvoice": {
+    "mean": 1.7,
+    "lo": 1.7,
+    "hi": 1.8
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 1.7,
+    "lo": 1.7,
+    "hi": 1.8
+   }
+  },
+  "bakaya": {
+   "within90Pct": {
+    "mean": 87.6,
+    "lo": 86.8,
+    "hi": 88.4
+   },
+   "collectedPct": {
+    "mean": 95.6,
+    "lo": 95.2,
+    "hi": 96.1
+   },
+   "onTimePct": {
+    "mean": 50,
+    "lo": 49.2,
+    "hi": 50.9
+   },
+   "interestClaim": {
+    "mean": 528262.1,
+    "lo": 498540.6,
+    "hi": 557983.6
+   },
+   "cases": {
+    "mean": 35.1,
+    "lo": 32.9,
+    "hi": 37.2
+   },
+   "followUpsPerInvoice": {
+    "mean": 2,
+    "lo": 1.9,
+    "hi": 2
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 0.6,
+    "lo": 0.5,
+    "hi": 0.6
+   }
+  },
+  "gain90": {
+   "mean": 18.9,
+   "lo": 17.7,
+   "hi": 20
+  },
+  "ladderAhead": 30,
+  "ladderBehind": 0
+ },
+ {
+  "id": "many-chronic",
+  "label": "Many chronic non-payers",
+  "why": "A quarter of buyers only move once a case is filed.",
+  "params": {
+   "chronicShare": 0.25,
+   "stretcherShare": 0.2
+  },
+  "runs": 30,
+  "manual": {
+   "within90Pct": {
+    "mean": 53.3,
+    "lo": 52.3,
+    "hi": 54.3
+   },
+   "collectedPct": {
+    "mean": 76.6,
+    "lo": 75.4,
+    "hi": 77.8
+   },
+   "onTimePct": {
+    "mean": 34.8,
+    "lo": 34,
+    "hi": 35.6
+   },
+   "interestClaim": {
+    "mean": 2037677.4,
+    "lo": 1974800,
+    "hi": 2100554.8
+   },
+   "cases": {
+    "mean": 0,
+    "lo": 0,
+    "hi": 0
+   },
+   "followUpsPerInvoice": {
+    "mean": 2.5,
+    "lo": 2.5,
+    "hi": 2.6
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 2.5,
+    "lo": 2.5,
+    "hi": 2.6
+   }
+  },
+  "bakaya": {
+   "within90Pct": {
+    "mean": 74.8,
+    "lo": 73.6,
+    "hi": 76
+   },
+   "collectedPct": {
+    "mean": 90.2,
+    "lo": 89.4,
+    "hi": 91
+   },
+   "onTimePct": {
+    "mean": 41.1,
+    "lo": 40.3,
+    "hi": 41.8
+   },
+   "interestClaim": {
+    "mean": 1033672.7,
+    "lo": 985178.2,
+    "hi": 1082167.2
+   },
+   "cases": {
+    "mean": 66,
+    "lo": 63.2,
+    "hi": 68.8
+   },
+   "followUpsPerInvoice": {
+    "mean": 2.6,
+    "lo": 2.6,
+    "hi": 2.7
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 1,
+    "lo": 0.9,
+    "hi": 1
+   }
+  },
+  "gain90": {
+   "mean": 21.5,
+   "lo": 20.8,
+   "hi": 22.2
+  },
+  "ladderAhead": 30,
+  "ladderBehind": 0
+ },
+ {
+  "id": "good-buyers",
+  "label": "No stretchers or chronic payers",
+  "why": "Every buyer either pays on time or just forgets, so both arms collect nearly everything; this checks whether the ladder only helps with bad payers.",
+  "params": {
+   "stretcherShare": 0,
+   "chronicShare": 0
+  },
+  "runs": 30,
+  "manual": {
+   "within90Pct": {
+    "mean": 76.8,
+    "lo": 75.8,
+    "hi": 77.7
+   },
+   "collectedPct": {
+    "mean": 100,
+    "lo": 99.9,
+    "hi": 100
+   },
+   "onTimePct": {
+    "mean": 34.8,
+    "lo": 34,
+    "hi": 35.6
+   },
+   "interestClaim": {
+    "mean": 739632.6,
+    "lo": 717104.1,
+    "hi": 762161
+   },
+   "cases": {
+    "mean": 0,
+    "lo": 0,
+    "hi": 0
+   },
+   "followUpsPerInvoice": {
+    "mean": 1.2,
+    "lo": 1.1,
+    "hi": 1.2
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 1.2,
+    "lo": 1.1,
+    "hi": 1.2
+   }
+  },
+  "bakaya": {
+   "within90Pct": {
+    "mean": 99.5,
+    "lo": 99.3,
+    "hi": 99.7
+   },
+   "collectedPct": {
+    "mean": 99.8,
+    "lo": 99.7,
+    "hi": 100
+   },
+   "onTimePct": {
+    "mean": 51.8,
+    "lo": 50.9,
+    "hi": 52.7
+   },
+   "interestClaim": {
+    "mean": 74511.9,
+    "lo": 67093.7,
+    "hi": 81930
+   },
+   "cases": {
+    "mean": 1.4,
+    "lo": 0.9,
+    "hi": 1.8
+   },
+   "followUpsPerInvoice": {
+    "mean": 1.3,
+    "lo": 1.3,
+    "hi": 1.3
+   },
+   "ownerStepsPerInvoice": {
+    "mean": 0.1,
+    "lo": 0.1,
+    "hi": 0.1
+   }
+  },
+  "gain90": {
+   "mean": 22.8,
+   "lo": 21.8,
+   "hi": 23.7
+  },
+  "ladderAhead": 30,
+  "ladderBehind": 0
+ }
+]
