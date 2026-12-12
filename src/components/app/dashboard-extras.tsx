@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FileUp, Loader2, Mic, Send, Square } from "lucide-react";
+import { FileUp, Landmark, Loader2, Mic, Send, Square } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { api, fmtDate, inr } from "@/lib/client";
+import { addDays } from "@/lib/legal";
+import type { StatementPreview } from "@/lib/reconcile";
 
 /* ---------------------------------------------------------------- Ask Bakaya */
 
@@ -370,6 +372,206 @@ export function ImportLedger({ onDone }: { onDone: () => void }) {
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white hover:bg-khata-deep disabled:opacity-50"
             >
               {busy && preview ? <Loader2 className="size-3.5 animate-spin" /> : null} Import {preview?.summary.invoices ?? ""} invoices
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/* ---------------------------------------------------------------- Bank reconciliation */
+
+type ApplyResult = { applied: number; skipped: { invoice_id: string; reason: string }[] };
+
+export function MatchBankStatement({ today, onDone }: { today: string; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [csv, setCsv] = useState("");
+  const [preview, setPreview] = useState<StatementPreview | null>(null);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [result, setResult] = useState<ApplyResult | null>(null);
+
+  const close = () => {
+    setOpen(false);
+    setCsv("");
+    setPreview(null);
+    setSelected([]);
+    setResult(null);
+  };
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await action();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sample = async () => {
+    const response = await fetch("/samples/bank-statement-sample.csv");
+    if (!response.ok) throw new Error("Could not load the sample statement.");
+    // The demo invoices move with the clock. Shift only the sample's four dates.
+    const text = await response.text();
+    setCsv(text.replace(/\b(09|10|11|12)\/12\/26\b/g, (_, day) => addDays(today, Number(day) - 12)));
+  };
+
+  const check = async () => {
+    const data = await api<StatementPreview>("/api/reconcile/preview", { body: { csv } });
+    setPreview(data);
+    setSelected(data.proposals.flatMap((p, i) => p?.confidence === "high" ? [i] : []).slice(0, 200));
+  };
+
+  const matches = selected.flatMap((i) => {
+    const proposal = preview?.proposals[i];
+    if (!preview || !proposal) return [];
+    const { date, reference } = preview.credits[i];
+    return [{ invoice_id: proposal.invoice_id, amount: proposal.amount, date, reference }];
+  });
+
+  const apply = async () => {
+    const data = await api<ApplyResult>("/api/reconcile/apply", { body: { matches } });
+    onDone();
+    if (data.skipped.length) setResult(data);
+    else {
+      toast.success(`Recorded ${data.applied} bank payment${data.applied === 1 ? "" : "s"}.`);
+      close();
+    }
+  };
+
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/15 px-3 text-[13px] text-ink transition-colors hover:border-ink/40">
+        <Landmark className="size-3.5" /> Match bank statement
+      </button>
+      <Dialog open={open} onOpenChange={(next) => { if (!busy && !next) close(); }}>
+        <DialogContent className="max-h-[90svh] min-w-0 grid-cols-1 overflow-y-auto sm:max-w-[820px]">
+          <DialogHeader>
+            <DialogTitle>Match bank statement</DialogTitle>
+            <DialogDescription>
+              {result ? `${result.applied} recorded, ${result.skipped.length} skipped.` :
+                "Review credits against open invoices. Only the payments you select and apply will change your ledger."}
+            </DialogDescription>
+          </DialogHeader>
+          {result ? (
+            <ul className="space-y-1 rounded-md bg-paper-2 p-3 text-[13px]">
+              {result.skipped.map((s, i) => (
+                <li key={i}>{preview?.proposals.find((p) => p?.invoice_id === s.invoice_id)?.number} · {s.reason}</li>
+              ))}
+            </ul>
+          ) : !preview ? (
+            <>
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                aria-label="Bank statement CSV"
+                disabled={busy}
+                className="w-full text-[13px]"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) void run(async () => setCsv(await file.text()));
+                }}
+              />
+              <textarea
+                rows={6}
+                aria-label="Statement CSV"
+                placeholder="…or paste the bank statement CSV here"
+                value={csv}
+                disabled={busy}
+                onChange={(e) => setCsv(e.target.value)}
+                className="w-full rounded-md border border-ink/15 bg-paper p-2 font-mono text-[12px] text-ink outline-none focus:border-carbon"
+              />
+              <p className="text-[13px] text-ink-soft">
+                <button type="button" disabled={busy} onClick={() => run(sample)} className="text-carbon underline underline-offset-4">Use the sample statement</button>
+                {" "}for Utkal Handloom Weavers, dated to match the demo clock.
+              </p>
+              {csv.length > 2_000_000 && <p className="text-khata">Split the statement into files of up to 2,000,000 characters each.</p>}
+            </>
+          ) : (
+            <div className="space-y-3 text-[13px]">
+              <p className="text-ink-soft">
+                {preview.credits.length ? `${preview.credits.length} credits. Only high-confidence matches are preselected. Apply up to 200 at a time.` : "No new credits found."}
+              </p>
+              {preview.skipped.length > 0 && (
+                <details className="rounded-md bg-paper-2 px-3 py-2" open={!preview.credits.length}>
+                  <summary className="cursor-pointer text-khata">Skipped rows ({preview.skipped.length})</summary>
+                  {preview.skipped.map((s) => <p key={s.line}>Line {s.line} · {s.reason}</p>)}
+                </details>
+              )}
+              {preview.credits.length > 0 && (
+                <div className="max-h-[45svh] overflow-auto">
+                  <table className="w-full min-w-[640px] table-fixed text-left">
+                    <thead className="sticky top-0 bg-paper-2 text-ink-soft">
+                      <tr>
+                        <th className="w-9 py-2"><span className="sr-only">Select</span></th>
+                        <th className="font-normal">Bank credit</th>
+                        <th className="font-normal">Invoice</th>
+                        <th className="font-normal">Why it matches</th>
+                        <th className="w-28 pr-2 text-right font-normal">Proposed</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {preview.credits.map((credit, i) => {
+                        const p = preview.proposals[i];
+                        const checked = selected.includes(i);
+                        return (
+                          <tr key={credit.line} className="border-t border-ink/10 align-top text-ink">
+                            <td className="p-2">
+                              {p && <input
+                                type="checkbox"
+                                aria-label={`Apply credit on line ${credit.line} to ${p.number}`}
+                                className="accent-khata"
+                                disabled={busy || (!checked && selected.length >= 200)}
+                                checked={checked}
+                                onChange={() => setSelected(checked ? selected.filter((n) => n !== i) : [...selected, i])}
+                              />}
+                            </td>
+                            <td className="break-words py-2 pr-3">
+                              <span className="figures">{inr(credit.amount, 2)}</span> · {fmtDate(credit.date)}
+                              <div>{credit.narration}</div>
+                              <div className="text-[12px] text-ink-soft">{credit.reference}</div>
+                            </td>
+                            {p ? (
+                              <>
+                                <td className="break-words py-2 pr-3">
+                                  <div className="font-mono text-[12px]">{p.number}</div>{p.buyer_name}
+                                  <div className="text-ink-soft">{inr(p.outstanding, 2)} due</div>
+                                </td>
+                                <td className="py-2 pr-3">
+                                  <div className="font-medium first-letter:uppercase">{p.confidence} confidence</div>
+                                  <div className="text-ink-soft">{p.reasons.join(". ")}.</div>
+                                </td>
+                                <td className={cn("figures py-2 pr-2 text-right", !checked && "text-ink-soft")}>{inr(p.amount, 2)}</td>
+                              </>
+                            ) : <td colSpan={3} className="py-2 text-ink-soft">No match</td>}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {preview.credits.some((c) => c.reference.startsWith("CSV-")) && <p className="text-ink-soft">CSV identifiers stand in for missing bank references. Identical entries count once.</p>}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {preview && !result && (
+              <button type="button" disabled={busy} onClick={() => { setSelected([]); setPreview(null); }} className="h-9 rounded-md border border-ink/15 px-3 text-[13px] text-ink">
+                Back
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={busy || (!result && (preview ? !matches.length : !csv.trim() || csv.length > 2_000_000))}
+              onClick={() => result ? close() : run(preview ? apply : check)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-khata px-3.5 text-[13px] font-medium text-[#fbf6f2] disabled:opacity-50"
+            >
+              {busy && <Loader2 className="size-3.5 animate-spin" />}
+              {result ? "Done" : preview ? `Apply ${matches.length} · ${inr(matches.reduce((sum, m) => sum + m.amount, 0), 2)}` : "Preview matches"}
             </button>
           </div>
         </DialogContent>

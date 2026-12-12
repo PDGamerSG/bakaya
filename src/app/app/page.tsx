@@ -8,7 +8,7 @@ import { Download, FileText, Loader2, Mic, Pause, Play, RefreshCw, Scale } from 
 import { toast } from "sonner";
 import { cn } from "cn";
 import { useShell } from "@/components/app/shell";
-import { AgeingBar, AskBakaya, ImportLedger, NegotiationLimits, ReminderExperiment } from "@/components/app/dashboard-extras";
+import { AgeingBar, AskBakaya, ImportLedger, MatchBankStatement, NegotiationLimits, ReminderExperiment } from "@/components/app/dashboard-extras";
 import { DemoTour } from "@/components/app/demo-tour";
 import { Stamp, StatusStamp } from "@/components/brand/stamp";
 import { ACTION_LABEL, api, fmtDate, inr, LANG_NAME, STAGE_LABEL, type Dashboard, type InvoiceRow } from "@/lib/client";
@@ -95,6 +95,7 @@ export default function LedgerPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Briefing />
           <ImportLedger onDone={refresh} />
+          <MatchBankStatement today={data.today} onDone={refresh} />
           <a
             href="/api/export"
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25"
