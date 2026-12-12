@@ -1,0 +1,87 @@
+/**
+ * Request body schemas, shared by the route handlers (validation) and the
+ * OpenAPI document (lib/openapi.ts), so the published contract cannot drift
+ * from what the server accepts. Route files may not export extra names in
+ * Next.js, so the schemas live here.
+ */
+import { z } from "zod";
+
+export const DEMO_BUSINESSES = ["biz_utkal", "biz_kalinga"] as const;
+
+export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("YYYY-MM-DD");
+export const language = z.enum(["hi-IN", "od-IN", "bn-IN", "en-IN"]);
+export const voiceProvider = z.enum(["sarvam", "gnani"]);
+
+export const SessionBody = z.object({ business_id: z.enum(DEMO_BUSINESSES) });
+
+export const ClockBody = z.object({
+  advance_days: z.number().int().min(-365).max(365).optional(),
+  reset: z.boolean().optional(),
+});
+
+export const BuyerBody = z.object({
+  name: z.string().min(2).max(200),
+  contact_name: z.string().max(120).nullish(),
+  phone: z.string().max(30).nullish(),
+  email: z.string().email().max(200).nullish(),
+  address: z.string().max(400).nullish(),
+  gstin: z.string().max(15).nullish(),
+  language: language.nullish(),
+});
+
+export const InvoiceBody = z
+  .object({
+    buyer_id: z.string().nullish(),
+    new_buyer: z
+      .object({
+        name: z.string().min(2).max(200),
+        contact_name: z.string().max(120).nullish(),
+        phone: z.string().max(30).nullish(),
+        gstin: z.string().max(15).nullish(),
+        address: z.string().max(400).nullish(),
+        language: language.nullish(),
+      })
+      .nullish(),
+    items: z
+      .array(z.object({ description: z.string().min(1).max(200), qty: z.number().positive().max(1e7), unit: z.string().max(20).default("pcs"), rate: z.number().min(0).max(1e9) }))
+      .min(1)
+      .max(50),
+    gst_rate: z.union([z.literal(0), z.literal(5), z.literal(12), z.literal(18), z.literal(28)]).default(0),
+    acceptance_date: isoDate,
+    agreed_due_date: isoDate.nullish(),
+    source: z.enum(["voice", "manual"]).default("manual"),
+    transcript: z.string().max(4000).nullish(),
+    language: z.string().max(10).nullish(),
+  })
+  .refine((v) => v.buyer_id || v.new_buyer, { message: "buyer_id or new_buyer is required" });
+
+export const ExtractBody = z.object({ transcript: z.string().min(3).max(4000), language: z.string().max(10).nullish() });
+
+export const ReplyBody = z.object({ text: z.string().min(1).max(1000) });
+
+export const CallStartBody = z.object({ provider: voiceProvider.default("sarvam") });
+
+export const LetterEditBody = z.object({ letter_id: z.string(), body: z.string().min(50).max(20000) });
+
+export const LetterApproveBody = z.object({ letter_id: z.string() });
+
+export const PaidBody = z.object({ amount: z.number().positive().max(1e10).nullish() });
+
+export const PlanBody = z.object({ instalments: z.array(z.object({ amount: z.number().positive(), date: isoDate })).min(1).max(6) });
+
+export const TtsBody = z.object({
+  text: z.string().min(1).max(1500),
+  language,
+  provider: voiceProvider.default("sarvam"),
+  invoice_id: z.string().nullish(),
+});
+
+export const PayBody = z.object({ amount: z.number().positive().optional() });
+
+export const OptInBody = z.object({ consent: z.boolean() });
+
+export const StatementResponseBody = z.object({
+  action: z.enum(["confirm", "dispute"]),
+  name: z.string().min(2).max(120),
+  note: z.string().max(1000).nullish(),
+});

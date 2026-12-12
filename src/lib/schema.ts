@@ -60,13 +60,6 @@ CREATE TABLE IF NOT EXISTS invoices (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS invoices_biz ON invoices(business_id);
-ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payments JSONB NOT NULL DEFAULT '[]'::jsonb;
-ALTER TABLE invoices ADD COLUMN IF NOT EXISTS plan JSONB;
-ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gateway_link_id TEXT;
-ALTER TABLE buyers ADD COLUMN IF NOT EXISTS whatsapp_opt_in_at TIMESTAMPTZ;
-ALTER TABLE buyers ADD COLUMN IF NOT EXISTS whatsapp_opt_in_source TEXT;
-ALTER TABLE messages ADD COLUMN IF NOT EXISTS delivery JSONB;
-ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gateway_link_url TEXT;
 CREATE TABLE IF NOT EXISTS webhook_events (
   id TEXT PRIMARY KEY,
   source TEXT NOT NULL,
@@ -157,5 +150,13 @@ CREATE TABLE IF NOT EXISTS statements (
   confirmed_by TEXT,
   disputed_note TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-)
+);
+-- Columns added after the first release. Kept after every CREATE TABLE so a fresh database works.
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payments JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS plan JSONB;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gateway_link_id TEXT;
+ALTER TABLE buyers ADD COLUMN IF NOT EXISTS whatsapp_opt_in_at TIMESTAMPTZ;
+ALTER TABLE buyers ADD COLUMN IF NOT EXISTS whatsapp_opt_in_source TEXT;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS delivery JSONB;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gateway_link_url TEXT;
 `;

@@ -106,6 +106,8 @@ Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 o
 
 ## Security
 
+- OpenAPI 3.1 at `/api/openapi`, generated from the request validators; a test fails if any route is missing from it.
+
 - Signed, httpOnly, SameSite session cookie. The business is always resolved from the cookie, never from the request. Each query filters on `business_id`; another tenant's invoice returns 404.
 - Same-origin check on every write (CSRF), on top of SameSite.
 - Per-IP rate limits on AI, payment and session routes.

@@ -1,4 +1,3 @@
-import { z } from "zod";
 import { body, json, rateLimit, route } from "@/lib/api";
 import { callTurn } from "@/lib/agent";
 import { q } from "@/lib/db";
@@ -6,6 +5,7 @@ import { audit, businessToday, getBuyer, getInvoice, HttpError, invoiceDetail } 
 import { daysBetween, statutoryInterest, invoiceInterest } from "@/lib/legal";
 import { normLang } from "@/lib/templates";
 import { id, payLink } from "@/lib/util";
+import { ReplyBody } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -17,7 +17,7 @@ export const maxDuration = 60;
  */
 export const POST = route<{ id: string }>(async (req, { biz, params }) => {
   rateLimit(req, "reply", 30);
-  const { text } = await body(req, z.object({ text: z.string().min(1).max(1000) }));
+  const { text } = await body(req, ReplyBody);
   const inv = await getInvoice(biz.id, params.id);
   if (!inv) throw new HttpError(404, "Invoice not found");
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;

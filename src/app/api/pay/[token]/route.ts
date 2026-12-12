@@ -1,8 +1,8 @@
-import { z } from "zod";
 import { json, publicRoute, rateLimit } from "@/lib/api";
 import { one } from "@/lib/db";
 import { applyPaymentEvent, signPayload, verifySignature, type PaymentEvent } from "@/lib/payments";
 import { HttpError } from "@/lib/repo";
+import { PayBody } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +61,7 @@ export const POST = publicRoute<{ token: string }>(async (req, { params }) => {
   let amount = balance;
   const raw0 = await req.text();
   if (raw0) {
-    const parsed = z.object({ amount: z.number().positive().optional() }).safeParse(JSON.parse(raw0 || "{}"));
+    const parsed = PayBody.safeParse(JSON.parse(raw0 || "{}"));
     if (!parsed.success) throw new HttpError(400, "amount must be a positive number");
     if (parsed.data.amount) amount = Math.min(Math.round(parsed.data.amount * 100) / 100, balance);
   }

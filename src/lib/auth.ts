@@ -11,7 +11,8 @@ import type { Business } from "./repo";
  * body, so one tenant cannot act on another tenant's data.
  */
 export const SESSION_COOKIE = "bk_session";
-export const DEMO_BUSINESSES = ["biz_utkal", "biz_kalinga"];
+export { DEMO_BUSINESSES } from "./schemas";
+import { DEMO_BUSINESSES } from "./schemas";
 
 const g = globalThis as unknown as { __bkSecret?: string };
 function secret(): string {

@@ -2,6 +2,10 @@
 
 All routes live under `/api`. Responses are JSON with `Cache-Control: no-store`. Errors look like `{ "error": "message" }`; validation errors add `issues: [{ path, message }]`.
 
+## Machine-readable spec
+
+**GET `/api/openapi`** returns an OpenAPI 3.1 document for every route. Request bodies are generated from the same zod schemas the server validates with (`src/lib/schemas.ts`), so they cannot drift. Response shapes stay in this file. Import it into Postman, Bruno or an OpenAPI client generator.
+
 ## Rules for the frontend
 
 - **Auth.** Sign in with `POST /api/session`. The server sets an httpOnly cookie `bk_session`. Every route marked 🔒 resolves the business from that cookie. Never send a business id in a request body.

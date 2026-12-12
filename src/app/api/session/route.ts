@@ -1,7 +1,7 @@
-import { z } from "zod";
 import { body, json, publicRoute, rateLimit } from "@/lib/api";
 import { clearSession, currentBusiness, DEMO_BUSINESSES, setSession } from "@/lib/auth";
 import { q } from "@/lib/db";
+import { SessionBody } from "@/lib/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export const GET = publicRoute(async () => {
 
 export const POST = publicRoute(async (req) => {
   rateLimit(req, "session", 20);
-  const { business_id } = await body(req, z.object({ business_id: z.enum(DEMO_BUSINESSES as [string, ...string[]]) }));
+  const { business_id } = await body(req, SessionBody);
   await setSession(business_id);
   return json({ ok: true, business_id });
 });
