@@ -64,6 +64,8 @@ export const OPERATIONS: Op[] = [
   // Calls
   { method: "post", path: "/api/invoices/{id}/call", tag: "Calls", summary: "Start an AI voice call (discloses it is automated)", auth: "session", body: S.CallStartBody },
   { method: "post", path: "/api/invoices/{id}/call/{callId}/turn", tag: "Calls", summary: "One buyer turn: audio or text in, intent and spoken reply out", auth: "session", body: { multipart: { audio, text: { type: "string", description: "Typed fallback when there is no audio" }, provider: { type: "string", description: "sarvam (default) or gnani" } } } },
+  { method: "post", path: "/api/invoices/{id}/call/{callId}/pay-link", tag: "Calls", summary: "During a live call: send the pay link and say so", auth: "session", query: { provider: "sarvam (default) or gnani" } },
+  { method: "get", path: "/api/invoices/{id}/call/{callId}/status", tag: "Calls", summary: "Poll during a call; the agent thanks the buyer once when the invoice is paid mid-call", auth: "session", query: { provider: "sarvam (default) or gnani" } },
   { method: "post", path: "/api/invoices/{id}/call/{callId}/end", tag: "Calls", summary: "End the call and store the summary", auth: "session" },
   { method: "post", path: "/api/tts", tag: "Calls", summary: "Speak text in a supported language (base64 WAV)", auth: "session", body: S.TtsBody },
   // Letters

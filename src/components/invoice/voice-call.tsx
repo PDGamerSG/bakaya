@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Mic, PhoneCall, PhoneOff, Square, Volume2 } from "lucide-react";
+import { IndianRupee, Mic, PhoneCall, PhoneOff, Square, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { Stamp } from "@/components/brand/stamp";
@@ -31,6 +31,8 @@ const INTENT: Record<string, string> = {
   partial_payment: "Part payment",
   document_request: "Document request",
   dispute: "Dispute",
+  pay_link_sent: "Pay link sent",
+  paid_on_call: "Paid",
   needs_time: "Needs time",
   request_human: "Wants a person",
   refuse: "Refuses",
@@ -57,6 +59,8 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
   const [busy, setBusy] = useState<null | "start" | "turn" | "end">(null);
   const [speaking, setSpeaking] = useState(false);
   const [typed, setTyped] = useState("");
+  const [payUrl, setPayUrl] = useState<string | null>(null);
+  const [paidOnCall, setPaidOnCall] = useState(false);
   const rec = useRecorder();
   const seq = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
@@ -68,6 +72,43 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
 
   const push = (t: CallTurn) => setTurns((xs) => [...xs, { ...t, key: ++seq.current }]);
 
+  // While the call is live, watch for the payment: the agent thanks the buyer the moment it lands.
+  useEffect(() => {
+    if (!live || ended || paidOnCall) return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const r = await api<{ ack: { agent_text: string; agent_english: string | null; audio: AudioOut } | null; paid_on_call: boolean }>(`/api/invoices/${inv.id}/call/${live.id}/status`);
+        if (stop || !r.ack) return;
+        setPaidOnCall(true);
+        push({ role: "agent", text: r.ack.agent_text, english: r.ack.agent_english, intent: "paid_on_call" });
+        toast.success("Paid during the call", { description: "The signed payment event arrived while the buyer was still on the line." });
+        void onChange();
+        await playAudio(r.ack.audio);
+      } catch {
+        /* keep polling */
+      }
+    };
+    const t = setInterval(tick, 3000);
+    return () => {
+      stop = true;
+      clearInterval(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, ended, paidOnCall, inv.id]);
+
+  const sendPayLink = async () => {
+    if (!live) return;
+    try {
+      const r = await api<{ agent_text: string; agent_english: string | null; pay_url: string; audio: AudioOut }>(`/api/invoices/${inv.id}/call/${live.id}/pay-link`, { body: {} });
+      push({ role: "agent", text: r.agent_text, english: r.agent_english, intent: "pay_link_sent" });
+      setPayUrl(r.pay_url);
+      await speak(r.audio);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+
   const speak = async (a: AudioOut) => {
     if (!a?.audioBase64) return;
     setSpeaking(true);
@@ -77,6 +118,8 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
 
   const start = async () => {
     setBusy("start");
+    setPayUrl(null);
+    setPaidOnCall(false);
     setTurns([]);
     setPromise(null);
     setEnded(false);
@@ -220,6 +263,23 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
             </div>
           )}
 
+          {paidOnCall && (
+            <div className="flex items-center gap-4 border-b border-white/10 bg-[#1e6b47]/30 px-5 py-3">
+              <Stamp tone="paid" slam className="bg-paper text-[12px]">
+                Paid
+              </Stamp>
+              <p className="text-[15px]">Paid while the buyer was on the call.</p>
+            </div>
+          )}
+          {payUrl && !paidOnCall && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-white/[0.04] px-5 py-3 text-[14px]">
+              <span>Pay link sent. Play the buyer: open it, pay, and listen to the agent confirm.</span>
+              <a href={new URL(payUrl).pathname} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-md bg-paper px-3 text-[13px] font-medium text-ink">
+                Open the buyer&apos;s pay page
+              </a>
+            </div>
+          )}
+
           <ol className="max-h-[420px] space-y-3 overflow-y-auto px-5 py-4" aria-live="polite">
             {turns.map((t) => (
               <li key={t.key} className={cn("flex", t.role === "agent" ? "justify-start" : "justify-end")}>
@@ -259,6 +319,15 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
               {rec.recording ? <Square className="size-4" aria-hidden /> : <Mic className="size-4" aria-hidden />}
               {rec.recording ? `Stop and send · ${rec.seconds}s` : "Speak as the buyer"}
             </button>
+            {!payUrl && !paidOnCall && (
+              <button
+                type="button"
+                onClick={sendPayLink}
+                className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#1e6b47] px-4 text-[14px] font-medium text-white transition-[background-color,transform] hover:bg-[#1e6b47]/90 active:scale-[0.97]"
+              >
+                <IndianRupee className="size-4" aria-hidden /> Send pay link now
+              </button>
+            )}
             <form
               className="flex min-w-[240px] flex-1 gap-2"
               onSubmit={(e) => {
