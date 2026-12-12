@@ -2,6 +2,10 @@
 
 All routes live under `/api`. Responses are JSON with `Cache-Control: no-store`. Errors look like `{ "error": "message" }`; validation errors add `issues: [{ path, message }]`.
 
+## Public evals
+
+**GET `/api/evals`** (public HTML; `?format=json` for data): hand-computed legal cases run live (`legal.passed / legal.total`), the guard list, dataset sizes and the extraction report when one exists. Link it from the landing page and the footer.
+
 ## Machine-readable spec
 
 **GET `/api/openapi`** returns an OpenAPI 3.1 document for every route. Request bodies are generated from the same zod schemas the server validates with (`src/lib/schemas.ts`), so they cannot drift. Response shapes stay in this file. Import it into Postman, Bruno or an OpenAPI client generator.

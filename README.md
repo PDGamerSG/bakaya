@@ -112,6 +112,8 @@ Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 o
 
 ## Security
 
+- **Public evals** at [`/api/evals`](https://bakaya.pallabdas.me/api/evals): the legal engine's due-date, interest, part-payment, credit-note, eligibility and GSTIN cases, each against a value worked out by hand and shown with its arithmetic, plus the guards that keep model output away from money and law.
+
 - Each visitor who clicks "Try the demo" gets a private sandbox copy of the demo business, so judges never collide. A GitHub Actions job pings the free Render instance every 10 minutes so it does not cold-start during judging.
 
 - OpenAPI 3.1 at `/api/openapi`, generated from the request validators; a test fails if any route is missing from it.
