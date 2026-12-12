@@ -1,0 +1,94 @@
+import "server-only";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { extractInvoice, type Extracted } from "./agent";
+import { claudeEnabled, MODELS } from "./claude";
+import { extractByRules } from "./extract-rules";
+import { accuracy, FIELDS, percentile, renderReport, scoreExtraction, wilson, type IntakeRecord, type Scored } from "./intake-score";
+
+export type EvalMode = "production" | "model" | "rules";
+
+/** Model calls made by eval runs are logged under this id, apart from real businesses. */
+export const EVAL_BUSINESS_ID = "biz_eval";
+
+export async function loadHeldOut(limit = Infinity): Promise<IntakeRecord[]> {
+  const raw = await readFile(join(process.cwd(), "data/intake/test.jsonl"), "utf8");
+  return raw
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l) as IntakeRecord)
+    .slice(0, limit);
+}
+
+/**
+ * Scores one held-out record on the same path the app uses. `production`: model
+ * first, rules when every model call fails. `model`: model only. `rules`: no network.
+ */
+export async function scoreRecord(r: IntakeRecord, mode: EvalMode): Promise<Scored> {
+  const t0 = performance.now();
+  const base = { id: r.id, language: r.language, style: r.style };
+  const args = { transcript: r.utterance, language: r.language, today: r.today, buyers: [], defaultGst: 5 };
+  try {
+    const fromModel = mode === "rules" ? null : await extractInvoice({ businessId: EVAL_BUSINESS_ID }, args);
+    let x: Extracted | null = fromModel;
+    let extractor: Scored["extractor"] = fromModel ? (fromModel.extractor as Scored["extractor"]) : null;
+    if (!x && mode !== "model") {
+      x = extractByRules(args);
+      extractor = "rules";
+    }
+    const ms = Math.round(performance.now() - t0);
+    if (!x) return { ...base, extractor: null, score: null, ms, error: "no output" };
+    return { ...base, extractor, ms, ...scoreExtraction(r, x) };
+  } catch (e) {
+    return { ...base, extractor: null, score: null, ms: Math.round(performance.now() - t0), error: String(e).slice(0, 200) };
+  }
+}
+
+export async function runIntakeEval(opts: { mode: EvalMode; limit?: number; concurrency?: number; onResult?: (s: Scored) => void }) {
+  const recs = await loadHeldOut(opts.limit);
+  const results: Scored[] = [];
+  let next = 0;
+  const workers = opts.mode === "rules" ? 1 : Math.max(1, opts.concurrency ?? 4);
+  await Promise.all(
+    Array.from({ length: workers }, async () => {
+      while (next < recs.length) {
+        const out = await scoreRecord(recs[next++], opts.mode);
+        results.push(out);
+        opts.onResult?.(out);
+      }
+    }),
+  );
+  results.sort((a, b) => a.id.localeCompare(b.id));
+  const ranAt = new Date().toISOString();
+  const model = opts.mode === "rules" ? null : MODELS.extract;
+  const report = renderReport({
+    title: opts.mode === "rules" ? "Intake extraction eval: rules fallback" : "Intake extraction eval",
+    mode: opts.mode,
+    model,
+    results,
+    ranAt,
+    note:
+      opts.mode === "rules"
+        ? "The rules extractor runs with no network. It is what an owner gets when every model call fails. The owner sees the draft and a question for anything it could not read before an invoice is created."
+        : opts.mode === "production" && !claudeEnabled()
+          ? "No model key was configured for this run, so every record fell back to the rules extractor."
+          : undefined,
+  });
+  return { mode: opts.mode, model, ran_at: ranAt, summary: summarise(results), report, results };
+}
+
+export function summarise(results: Scored[]) {
+  const ok = results.filter((r) => r.score?.all).length;
+  const ms = results.map((r) => r.ms);
+  const by = (k: string) => results.filter((r) => r.extractor === k).length;
+  return {
+    n: results.length,
+    all_exact: ok,
+    all_exact_pct: accuracy(results, "all"),
+    ci95: wilson(ok, results.length),
+    fields: Object.fromEntries(FIELDS.map((f) => [f, accuracy(results, f)])),
+    errors: results.filter((r) => !r.score).length,
+    latency_ms: { p50: percentile(ms, 50), p95: percentile(ms, 95) },
+    answered_by: { claude: by("claude"), evon: by("evon"), rules: by("rules") },
+  };
+}

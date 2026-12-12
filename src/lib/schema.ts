@@ -160,6 +160,18 @@ CREATE TABLE IF NOT EXISTS odr_cases (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS odr_cases_buyer ON odr_cases(business_id, buyer_id);
+CREATE TABLE IF NOT EXISTS eval_runs (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  mode TEXT NOT NULL,
+  model TEXT,
+  caller TEXT,
+  summary JSONB NOT NULL,
+  report TEXT NOT NULL,
+  results JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS eval_runs_kind ON eval_runs(kind, created_at DESC);
 -- Columns added after the first release. Kept after every CREATE TABLE so a fresh database works.
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payments JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS plan JSONB;

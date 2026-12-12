@@ -2,7 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { json, rateLimit } from "@/lib/api";
+import { q } from "@/lib/db";
 import { GUARDS, legalEvals } from "@/lib/evals";
+import { runIntakeEval, summarise } from "@/lib/intake-eval";
+import { FIELDS, groupBy, accuracy, LANGUAGE_NAME, type Scored } from "@/lib/intake-score";
 import { BANK_RATE_AS_OF, BANK_RATE_PCT } from "@/lib/legal";
 import { esc, shell } from "@/lib/print";
 
@@ -16,12 +19,40 @@ async function lineCount(rel: string): Promise<number | null> {
   }
 }
 
-async function extractionResults(): Promise<string | null> {
+type RunRow = { id: string; mode: string; model: string | null; caller: string | null; summary: ReturnType<typeof summarise>; results: Scored[]; created_at: string };
+
+/** Latest model-backed extraction run stored by POST /api/evals/run, plus a short history. */
+async function storedRuns(): Promise<{ latest: RunRow | null; history: Omit<RunRow, "results">[] }> {
   try {
-    return await readFile(join(process.cwd(), "results", "intake-eval.md"), "utf8");
+    const history = await q<Omit<RunRow, "results">>(`SELECT id,mode,model,caller,summary,created_at FROM eval_runs WHERE kind='intake' AND mode<>'rules' ORDER BY created_at DESC LIMIT 10`);
+    if (!history.length) return { latest: null, history };
+    const [latest] = await q<RunRow>(`SELECT id,mode,model,caller,summary,results,created_at FROM eval_runs WHERE id=$1`, [history[0].id]);
+    return { latest: latest ?? null, history };
   } catch {
-    return null;
+    return { latest: null, history: [] };
   }
+}
+
+const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
+
+function fieldTable(results: Scored[]): string {
+  return `<table class="tight"><thead><tr><th>Group</th><th class="n">n</th>${FIELDS.map((f) => `<th class="n">${esc(f.replace("_", " "))}</th>`).join("")}</tr></thead><tbody>${groupBy(results)
+    .map(([k, g]) => `<tr><td>${esc(k)}</td><td class="n">${g.length}</td>${FIELDS.map((f) => `<td class="n">${accuracy(g, f)}%</td>`).join("")}</tr>`)
+    .join("")}</tbody></table>`;
+}
+
+function missList(results: Scored[], max = 40): string {
+  const misses = results.filter((r) => !r.score?.all);
+  if (!misses.length) return "<p>No misses.</p>";
+  const rows = misses.slice(0, max).map((r) => {
+    const wrong = r.score ? FIELDS.filter((f) => f !== "all" && !r.score![f]).join(", ") : `error: ${r.error ?? "no output"}`;
+    return `<tr><td>${esc(r.id)}</td><td>${esc(LANGUAGE_NAME[r.language] ?? r.language)} · ${esc(r.style)}</td><td>${esc(r.extractor ?? "-")}</td><td>${esc(wrong)}</td></tr>`;
+  });
+  return `<details><summary>${misses.length} records with at least one wrong field${misses.length > max ? ` (first ${max} shown; all in the JSON)` : ""}</summary><table class="tight"><thead><tr><th>Record</th><th>Language</th><th>Answered by</th><th>Wrong fields</th></tr></thead><tbody>${rows.join("")}</tbody></table></details>`;
+}
+
+function headline(s: ReturnType<typeof summarise>): string {
+  return `<b>${s.all_exact}/${s.n} records fully correct (${s.all_exact_pct}%, 95% CI ${s.ci95[0]}–${s.ci95[1]}%).</b> Errors ${s.errors}. Latency p50 ${s.latency_ms.p50} ms, p95 ${s.latency_ms.p95} ms. Answered by Claude ${s.answered_by.claude}, Evon ${s.answered_by.evon}, rules ${s.answered_by.rules}.`;
 }
 
 /** Public evals page: legal engine cases with hand arithmetic, guards, dataset and extraction results. `?format=json` for data. */
@@ -30,8 +61,21 @@ export async function GET(req: NextRequest) {
   const cases = legalEvals();
   const passed = cases.filter((c) => c.pass).length;
   const dataset = { train: await lineCount("data/intake/train.jsonl"), test: await lineCount("data/intake/test.jsonl") };
-  const extraction = await extractionResults();
-  const data = { generated_at: new Date().toISOString(), bank_rate_pct: BANK_RATE_PCT, bank_rate_as_of: BANK_RATE_AS_OF, legal: { passed, total: cases.length, cases }, guards: GUARDS, dataset, extraction_report: extraction };
+  const rules = await runIntakeEval({ mode: "rules" });
+  const { latest, history } = await storedRuns();
+  const data = {
+    generated_at: new Date().toISOString(),
+    bank_rate_pct: BANK_RATE_PCT,
+    bank_rate_as_of: BANK_RATE_AS_OF,
+    legal: { passed, total: cases.length, cases },
+    guards: GUARDS,
+    dataset,
+    extraction: {
+      production: latest ? { id: latest.id, mode: latest.mode, model: latest.model, caller: latest.caller, ran_at: iso(latest.created_at), summary: latest.summary, results: latest.results } : null,
+      history: history.map((h) => ({ id: h.id, mode: h.mode, model: h.model, ran_at: iso(h.created_at), summary: h.summary })),
+      rules_fallback: { ran_at: rules.ran_at, summary: rules.summary, results: rules.results },
+    },
+  };
   if (req.nextUrl.searchParams.get("format") === "json") return json(data);
 
   const groups = [...new Set(cases.map((c) => c.group))];
@@ -49,8 +93,24 @@ ${groups
 <h2>Guards: how model output is kept away from money and law</h2>
 <table><thead><tr><th>Guard</th><th>How</th><th>Where</th></tr></thead><tbody>${GUARDS.map((g) => `<tr><td>${esc(g.guard)}</td><td>${esc(g.how)}</td><td><code>${esc(g.where)}</code></td></tr>`).join("")}</tbody></table>
 <h2>Voice-note extraction</h2>
-<p>Held-out set: ${esc(dataset.test ?? "-")} voice-note transcripts (train ${esc(dataset.train ?? "-")}) across Odia, Hindi, Bengali, English and romanised mixes, generated from fixed seeds (<code>scripts/build-intake-dataset.ts</code>). Field accuracy is measured by <code>pnpm eval:intake</code>.</p>
-${extraction ? `<pre style="white-space:pre-wrap">${esc(extraction)}</pre>` : '<p class="muted">Extraction results are published here after the next run with a model key.</p>'}`;
+<p>Held-out set: ${esc(dataset.test ?? "-")} voice-note transcripts (train ${esc(dataset.train ?? "-")}) across Odia, Hindi, Bengali, English and romanised mixes, generated from fixed seeds (<code>scripts/build-intake-dataset.ts</code>). A record counts as correct only when buyer, every quantity and rate, subtotal, GST, delivery date and due date all match. Failures are listed, not hidden.</p>
+<h3>With the model (production path)</h3>
+${
+  latest
+    ? `<div class="terms">${headline(latest.summary)}</div><p class="muted small">Run <code>${esc(latest.id)}</code> on the deployed service at ${esc(iso(latest.created_at).slice(0, 16).replace("T", " "))} UTC, model <code>${esc(latest.model ?? "-")}</code>, started by ${esc(latest.caller ?? "-")}.</p>${fieldTable(latest.results)}${missList(latest.results)}${
+        history.length > 1
+          ? `<p class="small">Earlier runs: ${history
+              .slice(1)
+              .map((h) => `${esc(iso(h.created_at).slice(0, 10))} ${h.summary.all_exact_pct}% (${esc(h.model ?? "-")})`)
+              .join(" · ")}</p>`
+          : ""
+      }`
+    : '<p class="muted">No model-backed run stored yet. The "Evals" GitHub workflow runs it on the deployed service and stores the result here.</p>'
+}
+<h3>Without any model (offline fallback, computed live)</h3>
+<p class="muted small">What an owner gets when every model call fails. Computed on every page load by <code>src/lib/extract-rules.ts</code>; the owner reviews the draft and answers a question for anything it could not read.</p>
+<div class="terms">${headline(rules.summary)}</div>
+${fieldTable(rules.results)}${missList(rules.results)}`;
   return new NextResponse(shell("Bakaya evals", body).replace('<p class="noprint small muted">Use your browser\'s Print command to save this as a PDF.</p>', ""), {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" },
   });

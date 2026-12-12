@@ -113,6 +113,7 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/webhooks/whatsapp", tag: "Webhooks", summary: "Meta subscription check (hub.verify_token, hub.challenge)", auth: "public", query: { "hub.mode": "subscribe", "hub.verify_token": "WHATSAPP_VERIFY_TOKEN", "hub.challenge": "Echoed back" } },
   { method: "post", path: "/api/webhooks/whatsapp", tag: "Webhooks", summary: "Inbound WhatsApp replies and delivery statuses (X-Hub-Signature-256)", auth: "webhook" },
   { method: "post", path: "/api/cron/tick", tag: "Webhooks", summary: "Daily ladder run for every business (GitHub OIDC bearer)", auth: "oidc" },
+  { method: "post", path: "/api/evals/run", tag: "Webhooks", summary: "Run the voice-note extraction eval on the deployed service and store it for /api/evals (GitHub OIDC bearer)", auth: "oidc", query: { mode: "production | model | rules", limit: "1-250", concurrency: "1-12" } },
 ];
 
 const SECURITY: Record<Auth, object[]> = {
