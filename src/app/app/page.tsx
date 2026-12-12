@@ -8,7 +8,7 @@ import { Download, FileText, Loader2, Mic, Pause, Play, RefreshCw, Scale } from 
 import { toast } from "sonner";
 import { cn } from "cn";
 import { useShell } from "@/components/app/shell";
-import { AgeingBar, AskBakaya, ImportLedger } from "@/components/app/dashboard-extras";
+import { AgeingBar, AskBakaya, ImportLedger, NegotiationLimits } from "@/components/app/dashboard-extras";
 import { DemoTour } from "@/components/app/demo-tour";
 import { Stamp, StatusStamp } from "@/components/brand/stamp";
 import { ACTION_LABEL, api, fmtDate, inr, LANG_NAME, STAGE_LABEL, type Dashboard, type InvoiceRow } from "@/lib/client";
@@ -188,6 +188,8 @@ export default function LedgerPage() {
       </section>
 
       {data.ageing && <AgeingBar a={data.ageing} />}
+
+      <NegotiationLimits />
 
       <div className="grid gap-14 lg:grid-cols-[1.4fr_1fr]">
         <BuyersSection buyers={buyers} />

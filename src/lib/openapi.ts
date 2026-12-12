@@ -28,6 +28,8 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/dashboard", tag: "Dashboard", summary: "KPIs, invoices, buyer scores, cash forecast", auth: "session", query: { tick: "1 to run due ladder steps first" } },
   { method: "post", path: "/api/clock", tag: "Dashboard", summary: "Move the demo clock and run what came due", auth: "session", body: S.ClockBody },
   { method: "post", path: "/api/ask", tag: "Dashboard", summary: "Ask Bakaya: a question by text or voice, answered in the owner's language from read-only tools", auth: "session", body: S.AskBody },
+  { method: "get", path: "/api/settings/negotiation", tag: "Dashboard", summary: "The owner's negotiation limits", auth: "session" },
+  { method: "post", path: "/api/settings/negotiation", tag: "Dashboard", summary: "Set what the agent may offer without asking (parts, latest date, minimum today)", auth: "session", body: S.NegotiationBody },
   { method: "get", path: "/api/digest", tag: "Dashboard", summary: "Owner briefing in the owner's language", auth: "session", query: { audio: "1 to include spoken audio", provider: "sarvam (default) or gnani" } },
   { method: "get", path: "/api/export", tag: "Dashboard", summary: "Invoices as CSV", auth: "session" },
   // Intake

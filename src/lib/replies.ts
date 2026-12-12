@@ -8,6 +8,7 @@ import { appUrl, id, payLink } from "./util";
 export { isStartWord, isStopWord } from "./keywords";
 import { isStopWord } from "./keywords";
 import { openDispute } from "./disputes";
+import { acceptIfAgreed, proposeIfNeeded } from "./negotiation";
 
 /**
  * A buyer's reply on one invoice, from the simulator or real WhatsApp. The agent
@@ -23,6 +24,13 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
   await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,language,body) VALUES ($1,$2,$3,'in','whatsapp',$4,$5)`, [id("msg"), biz.id, inv.id, buyer.language, text]);
 
   const isStop = isStopWord(text);
+  // A short "yes" to an open instalment proposal becomes the plan.
+  const agreed = isStop ? null : await acceptIfAgreed(biz, inv, text, normLang(buyer.language), channel);
+  if (agreed) {
+    await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp','auto_reply',$4,$5,$6)`, [id("msg"), biz.id, inv.id, buyer.language, agreed.reply, agreed.english]);
+    await audit(biz.id, inv.id, "buyer", "reply.received", { channel, intent: "plan_agreed" });
+    return { invoice_id: inv.id, intent: "plan_agreed", classification: null, sent_document: null };
+  }
   const turn = isStop
     ? null
     : await callTurn(
@@ -72,6 +80,11 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
     sentDocument = answers[doc] ?? answers.other;
     await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body) VALUES ($1,$2,$3,'out','whatsapp','document',$4,$5)`, [id("msg"), biz.id, inv.id, buyer.language, sentDocument]);
     await audit(biz.id, inv.id, "agent", "document.sent", { document: doc, owner_followup: ["statement", "delivery_proof", "other"].includes(doc) });
+  }
+  const offer = turn ? await proposeIfNeeded(biz, inv, turn, normLang(buyer.language), channel) : null;
+  if (turn && offer) {
+    turn.reply = `${turn.reply} ${offer.text}`;
+    turn.reply_english = `${turn.reply_english} ${offer.english}`;
   }
   if (turn && intent !== "stop") {
     await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,stage,language,body,body_en) VALUES ($1,$2,$3,'out','whatsapp','auto_reply',$4,$5,$6)`, [id("msg"), biz.id, inv.id, buyer.language, turn.reply, turn.reply_english]);

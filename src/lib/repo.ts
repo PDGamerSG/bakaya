@@ -3,6 +3,7 @@ import { draftReminder } from "./agent";
 import { deliverReminder } from "./whatsapp";
 import { offerExpired, offerOpen, type Offer } from "./offer-rules";
 import { combinedMessage, planMessages, type Due } from "./consolidate";
+import type { Proposal } from "./negotiate";
 import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
 import { one, q } from "./db";
 import { addDays, checkEligibility, daysBetween, isValidGstin, splitPayments, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
@@ -68,6 +69,7 @@ export type Invoice = {
   payments: Payment[];
   dispute: Dispute | null;
   offer: Offer | null;
+  proposal: (Proposal & { made_on: string; channel: string }) | null;
   interest_settled: { received: number; waived: number; on: string; option: string } | null;
   plan: PlanItem[] | null;
   gateway_link_id: string | null;
@@ -473,7 +475,7 @@ export async function markPaid(businessId: string, invoiceId: string, amount: nu
 }
 
 /** Instalment plan agreed with the buyer. Amounts must add up to the balance. */
-export async function setPlan(biz: Business, invoiceId: string, instalments: { amount: number; date: string }[]) {
+export async function setPlan(biz: Business, invoiceId: string, instalments: { amount: number; date: string }[], actor = "owner") {
   const inv = await getInvoice(biz.id, invoiceId);
   if (!inv) throw new HttpError(404, "Invoice not found");
   if (inv.status === "paid") throw new HttpError(409, "Invoice is already paid");
@@ -488,8 +490,8 @@ export async function setPlan(biz: Business, invoiceId: string, instalments: { a
   // paid_target = total that must have been paid by each date, counting earlier payments.
   let target = paid;
   const plan: PlanItem[] = sorted.map((it) => ({ ...it, paid_target: Math.round((target += it.amount) * 100) / 100 }));
-  await q(`UPDATE invoices SET plan = $3, status = 'promised', promise_date = $4 WHERE business_id = $1 AND id = $2`, [biz.id, invoiceId, JSON.stringify(plan), plan[0].date]);
-  await audit(biz.id, invoiceId, "owner", "plan.agreed", { instalments: sorted });
+  await q(`UPDATE invoices SET plan = $3, status = 'promised', promise_date = $4, proposal = NULL WHERE business_id = $1 AND id = $2`, [biz.id, invoiceId, JSON.stringify(plan), plan[0].date]);
+  await audit(biz.id, invoiceId, actor, "plan.agreed", { instalments: sorted });
   return getInvoice(biz.id, invoiceId);
 }
 

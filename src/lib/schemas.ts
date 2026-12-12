@@ -113,3 +113,9 @@ export const PortalPayBody = z.object({ invoices: z.array(z.string().max(40)).mi
 export const PortalLinkBody = z.object({ rotate: z.boolean().default(false) });
 
 export const DemoStartBody = z.object({ template: z.enum(DEMO_BUSINESSES).default("biz_utkal") });
+
+export const NegotiationBody = z.object({
+  max_instalments: z.number().int().min(1).max(6),
+  latest_days: z.number().int().min(7).max(180),
+  min_today_pct: z.number().int().min(0).max(100),
+});
