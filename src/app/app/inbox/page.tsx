@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useShell } from "@/components/app/shell";
 import { eventTime, indiaDay, rupees } from "@/lib/activity";
 import { api, fmtDate, LANG_NAME } from "@/lib/client";
+import { addDays } from "@/lib/legal";
 import type { Conversation, Thread, ThreadItem } from "@/lib/thread";
 
 export default function InboxPage() {
@@ -81,7 +82,7 @@ function LoadError({ retry }: { retry: () => void }) {
 }
 
 function ConversationView({ buyer, selected, back }: { buyer: Conversation; selected: boolean; back: () => void }) {
-  const { version, refresh } = useShell();
+  const { version, refresh, today } = useShell();
   const [thread, setThread] = useState<Thread | null>(null);
   const [error, setError] = useState(false);
   const [sending, setSending] = useState(false);
@@ -104,7 +105,7 @@ function ConversationView({ buyer, selected, back }: { buyer: Conversation; sele
     if (!thread?.invoice || !draft.trim() || sending) return;
     setSending(true);
     try {
-      await api(`/api/invoices/${thread.invoice.id}/reply`, { body: { text: draft.trim() } });
+      await api(`/api/invoices/${thread.invoice.id}/reply`, { body: { text: draft.trim(), classifier: "rules" } });
       setDraft("");
       setThread(null);
       refresh();
@@ -150,7 +151,7 @@ function ConversationView({ buyer, selected, back }: { buyer: Conversation; sele
                 </label>
                 <div className="flex gap-2">
                   <input id="buyer-reply" className="h-10 min-w-0 flex-1 rounded-xl border border-border px-3 text-ink focus:border-carbon md:text-sm"
-                    placeholder="Type a buyer reply…" maxLength={1000} value={draft} disabled={sending} onChange={(e) => setDraft(e.target.value)} />
+                    placeholder={`I’ll pay on ${addDays(today, 3)}`} maxLength={1000} value={draft} disabled={sending} onChange={(e) => setDraft(e.target.value)} />
                   <button aria-label="Send as buyer" disabled={!draft.trim() || sending}
                     className="grid size-10 place-items-center rounded-full bg-khata text-white hover:bg-khata-deep disabled:opacity-50">
                     <Send className="size-4" />
@@ -173,7 +174,7 @@ function Bubble({ item }: { item: ThreadItem }) {
       item.type !== "message" ? "mx-auto" : outbound ? "ml-auto rounded-br-sm bg-khata text-white" : "rounded-bl-sm")}>
       {item.type === "payment" ? (
         <p className="flex items-center gap-1.5 font-medium text-stamp">
-          <CircleCheck className="size-4 shrink-0" /> {item.partial ? "Part payment" : "Payment"} received · {rupees(item.amount)}
+          <CircleCheck className="size-4 shrink-0" /> {item.interest ? "Interest" : item.partial ? "Part payment" : "Payment"} received · {rupees(item.amount)}
         </p>
       ) : item.type === "call" ? (
         <details>

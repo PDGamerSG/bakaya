@@ -68,7 +68,10 @@ export const ExtractBody = z.object({ transcript: z.string().min(3).max(4000), l
 
 export const EinvoiceBody = z.object({ qr_text: z.string().min(1).max(4000) });
 
-export const ReplyBody = z.object({ text: z.string().min(1).max(1000) });
+export const ReplyBody = z.object({
+  text: z.string().trim().min(1).max(1000),
+  classifier: z.literal("rules").optional(),
+});
 
 export const CallStartBody = z.object({ provider: voiceProvider.optional() });
 

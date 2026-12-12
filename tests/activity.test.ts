@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activityFilter, activityLine, activitySummary, indiaDay, type AuditRow } from "@/lib/activity";
-import { ActivityQuery } from "@/lib/schemas";
+import { ActivityQuery, ReplyBody } from "@/lib/schemas";
 
 const at = "2026-12-12T18:30:00Z";
 const entry = (action: string, fields: Partial<AuditRow> = {}) =>
@@ -14,7 +14,7 @@ describe("ledger activity", () => {
     Promises: "partial_payment.offered promise_to_pay promise.broken plan.agreed negotiation.proposed negotiation.accepted",
     Disputes: "dispute.opened dispute.escalated dispute.resumed dispute.withdrawn dispute.credit_note balance.disputed",
     Legal: "letter.drafted letter.edited letter.approved packet.generated odr.application_prepared odr.case_updated",
-    Other: "business.created buyer.created buyer.credit_terms buyer.risk_checked invoice.created invoice.imported invoices.imported negotiation.limits_set statement.created balance.confirmed einvoice.checked portal.link_created portal.link_rotated voice.cloned voice.deleted voice_note.transcribed voice_note.extracted photo.extracted cron.tick clock.moved step.ready",
+    Other: "business.created buyer.created buyer.credit_terms buyer.risk_checked invoice.created invoice.imported invoices.imported negotiation.limits_set statement.created balance.confirmed einvoice.checked portal.link_created portal.link_rotated voice.cloned voice.deleted voice_note.transcribed voice_note.extracted photo.extracted cron.tick clock.moved step.ready lab.audit_tamper",
   };
 
   for (const [kind, keys] of Object.entries(actions)) {
@@ -83,6 +83,28 @@ describe("ledger activity", () => {
       entry("settlement.accepted", { detail: { amount: 620.5, received: 20.25 } }),
     ])).toBe("₹620.50 received");
     expect(activitySummary([])).toMatch(/No new activity/);
+  });
+
+  it("shows the balance requested by the reminder, not the original total or a deadline cost", () => {
+    const invoice_total = 100000;
+    expect(entry("reminder.sent", { invoice_total, detail: { amount: 60000 } }).amount).toBe(60000);
+    expect(entry("reminder.deadline", { invoice_total, detail: { amount: 3000, balance: 60000 } }).amount).toBe(60000);
+  });
+
+  it("distinguishes missed instalments from missed promises in the clock summary", () => {
+    const missed = entry("promise.broken", { detail: { kind: "instalment" } });
+    expect(missed.line).toBe("Instalment missed");
+    expect(activitySummary([missed, entry("promise.broken")])).toBe("1 missed promise · 1 missed instalment");
+  });
+
+  it("keeps payment URLs out of short activity excerpts", () => {
+    expect(entry("reminder.sent", { body: "Pay here https://example.test/pay/private-token" }).excerpt).toBe("Pay here [link]");
+  });
+
+  it("keeps inbox replies on the rules classifier and accepts existing simulator requests", () => {
+    expect(ReplyBody.parse({ text: " STOP ", classifier: "rules" })).toEqual({ text: "STOP", classifier: "rules" });
+    expect(ReplyBody.parse({ text: "Hello" })).toEqual({ text: "Hello" });
+    expect(ReplyBody.safeParse({ text: "  " }).success).toBe(false);
   });
 
   it("validates paging and ISO timestamps before querying the ledger", () => {

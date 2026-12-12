@@ -28,6 +28,15 @@ describe("buyer thread", () => {
     expect(items[3]).toMatchObject({ type: "payment", amount: 1000, partial: true });
   });
 
+  it("shows only the extra interest received on settlement, excluding waived interest", () => {
+    const settled = { ...receipt, id: 8, action: "settlement.accepted", detail: { amount: 1050, received: 50 } };
+    expect(mergeThread([], [], [{ ...receipt, action: "invoice.paid" }, settled])).toMatchObject([
+      { type: "payment", amount: 1000, interest: false },
+      { type: "payment", amount: 50, interest: true },
+    ]);
+    expect(mergeThread([], [], [{ ...settled, detail: { amount: 1000, received: 0 } }])).toEqual([]);
+  });
+
   it("matches classifications to the inbound message only and never treats a claim as cash", () => {
     const inbound = { ...message, direction: "in" as const, body_en: null };
     const intents = ["promise_to_pay", "dispute", "stop", "already_paid"];

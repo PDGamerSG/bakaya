@@ -26,7 +26,7 @@ export type Call = Base & {
 export type ThreadItem =
   | (Message & { type: "message"; intent: string | null })
   | (Call & { type: "call"; intent: string | null })
-  | (Base & { type: "payment"; amount: number; partial: boolean });
+  | (Base & { type: "payment"; amount: number; partial: boolean; interest: boolean });
 
 export type Thread = {
   items: ThreadItem[];
@@ -45,7 +45,7 @@ export function mergeThread(messages: Message[], calls: Call[], events: AuditRow
       items.push({
         type: "payment", id: `payment-${event.id}`, at: event.at, amount,
         invoice_id: event.invoice_id, invoice_number: event.invoice_number,
-        partial: event.action === "invoice.part_paid",
+        partial: event.action === "invoice.part_paid", interest: event.action === "settlement.accepted",
       });
     }
   }

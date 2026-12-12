@@ -13,7 +13,7 @@ import { one, q } from "./db";
 import { addDays, checkEligibility, invoicePrincipal, isCredit, isValidGstin, round2, settlement, statutoryDueDate, summarizeInvoice, type Payment } from "./legal";
 import { ageing, buyerCost, buyerDeadlines, cashForecast, financingHint, scoreBuyer, settlementBand, type BuyerScore } from "./insights";
 import { ladderFor, LADDER, STAGE_LABEL, type Stage } from "./ladder";
-import { collectionVars, normLang, type Lang } from "./templates";
+import { collectionVars, normLang, templateMessage, type Lang } from "./templates";
 import { id, inr, payLink, todayIso, token } from "./util";
 
 export type Business = {
@@ -406,7 +406,7 @@ async function deadlineNudge(biz: Business, inv: Invoice, buyer: Buyer, today: s
     language: buyer.language,
     params: { buyer: buyer.contact_name || buyer.name, supplier: biz.name, invoice: inv.number, amount: `₹${inr(balance)}`, due: nudge.date, link: payLink(inv.pay_token) },
   });
-  await audit(biz.id, inv.id, "agent", "reminder.deadline", { deadline: nudge.id, date: nudge.date, in_days: nudge.in_days, amount: nudge.amount, delivery: delivery.status });
+  await audit(biz.id, inv.id, "agent", "reminder.deadline", { message_id: msgId, deadline: nudge.id, date: nudge.date, in_days: nudge.in_days, amount: nudge.amount, balance, delivery: delivery.status });
   return key;
 }
 
@@ -426,6 +426,11 @@ async function sendLadderMessage(biz: Business, inv: Invoice, buyer: Buyer, step
   const variant = variantFor(baseId(buyer.id));
   let body = draft.body;
   let english = draft.english;
+  // Offline reminders have an English template with the same ledger values.
+  if (draft.source === "template" && buyer.language !== "en-IN") {
+    english = templateMessage(step.stage, "en-IN", vars);
+    if (leverage) english += `\n\n${leverage}`;
+  }
   // Optional early-payment discount on the first two messages (owner setting, off by default).
   if (step.stage === "invoice_sent" || step.stage === "pre_due_reminder") {
     const limits = validLimits(((biz as Business & { negotiation?: object | null }).negotiation ?? {}) as object);
@@ -455,7 +460,7 @@ async function sendLadderMessage(biz: Business, inv: Invoice, buyer: Buyer, step
     params: { buyer: vars.buyer, supplier: vars.supplier, invoice: vars.number, amount: `₹${vars.amount}`, due: vars.due, link: vars.link },
   });
   await q(`UPDATE ladder_steps SET status = 'done', done_at = now(), payload = $2 WHERE id = $1 AND business_id = $3`, [step.id, JSON.stringify({ source: draft.source, simulated_channel: "whatsapp" }), biz.id]);
-  await audit(biz.id, inv.id, "agent", `reminder.sent`, { stage: step.stage, language: buyer.language, wording: draft.source, delivery: delivery.status });
+  await audit(biz.id, inv.id, "agent", `reminder.sent`, { message_id: msgId, stage: step.stage, language: buyer.language, wording: draft.source, amount: account.remaining_principal, delivery: delivery.status });
 }
 
 export async function tickAll(biz: Business) {
@@ -514,9 +519,9 @@ async function sendPlanned(biz: Business, deferred: Due[]) {
       params: { buyer: buyer.contact_name || buyer.name, supplier: biz.name, invoice: `${lines.length} invoices`, amount: `₹${inr(total)}`, due: lines.map((l) => l.due).sort()[0], link: portal },
     });
     await q(`UPDATE messages SET delivery = $2 WHERE id = ANY($1::text[])`, [msgIds, JSON.stringify({ ...delivery, combined: groupId, invoices: lines.length })]);
-    for (const { inv, step } of items) {
+    for (const [index, { inv, step }] of items.entries()) {
       await q(`UPDATE ladder_steps SET status = 'done', done_at = now(), payload = $2 WHERE id = $1`, [step.id, JSON.stringify({ source: "template", combined: groupId, simulated_channel: "whatsapp" })]);
-      await audit(biz.id, inv.id, "agent", "reminder.sent", { stage: step.stage, language: buyer.language, wording: "combined", invoices: lines.length, delivery: delivery.status });
+      await audit(biz.id, inv.id, "agent", "reminder.sent", { message_id: msgIds[index], stage: step.stage, language: buyer.language, wording: "combined", amount: lines[index].balance, invoices: lines.length, delivery: delivery.status });
     }
   }
 }

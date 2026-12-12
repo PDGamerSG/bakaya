@@ -21,7 +21,7 @@ async function events(businessId: string, options: Query) {
       WHERE a.business_id = $1 AND ($2::text IS NULL OR b.id = $2)
         AND ($3::timestamptz IS NULL OR COALESCE(a.at::timestamptz, a.created_at) > $3)
         AND a.id > $4
-        AND (NOT $5::boolean OR a.action IN ('reply.received','invoice.paid','invoice.part_paid'))
+        AND (NOT $5::boolean OR a.action IN ('reply.received','invoice.paid','invoice.part_paid','settlement.accepted'))
         AND ($8::text[] IS NULL OR a.action = ANY($8)
           OR (a.action = 'step.ready' AND a.detail->>'stage' = ANY($9::text[]))
           OR (a.action = 'reply.received' AND a.detail->>'intent' = ANY($10::text[])))

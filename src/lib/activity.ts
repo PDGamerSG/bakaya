@@ -4,7 +4,7 @@ export const filters = ["Messages", "Calls", "Payments", "Promises", "Disputes",
 export type ActivityFilter = (typeof filters)[number];
 type Kind = ActivityFilter | "Other";
 type Detail = {
-  stage?: string; delivery?: string; language?: string; intent?: string; outcome?: string;
+  kind?: string; stage?: string; delivery?: string; language?: string; intent?: string; outcome?: string;
   date?: string; promise_date?: string; promised?: string; today?: string;
   amount?: number; total?: number; credit_amount?: number; balance?: number; total_claim?: number;
   received?: number; method?: string; owner_followup?: boolean; wording?: string;
@@ -113,6 +113,7 @@ const descriptions: Record<string, Description> = {
   "voice_note.transcribed": ["Other", "Voice note transcribed"],
   "voice_note.extracted": ["Other", "Sale details read from a voice note"],
   "photo.extracted": ["Other", "Sale details read from a photo"],
+  "lab.audit_tamper": ["Other", "Guard lab simulated a change to the audit log"],
   "cron.tick": ["Other", "Scheduled follow-ups ran"],
 };
 
@@ -137,8 +138,13 @@ function describe(action: string, d: Detail, language?: string): Description {
     }
     case "document.sent": return ["Messages", d.owner_followup ? "Document request needs owner follow-up" : "Document details shared"];
     case "reply.received": return ["Messages", label ? `Buyer replied · ${label}` : "Buyer replied"];
+    case "settlement.accepted":
+      if (d.received) return ["Payments", `Settlement accepted · ${rupees(d.received)} interest received`];
+      return descriptions[action];
     case "promise_to_pay": return ["Promises", d.date ? `Buyer promised payment by ${shortDate(d.date)}` : "Buyer promised payment"];
-    case "promise.broken": return ["Promises", d.promised ? `Missed payment promised for ${shortDate(d.promised)}` : "Promised payment missed"];
+    case "promise.broken":
+      if (d.kind === "instalment") return ["Promises", "Instalment missed"];
+      return ["Promises", d.promised ? `Missed payment promised for ${shortDate(d.promised)}` : "Promised payment missed"];
     case "step.ready":
       if (d.stage === "voice_call") return ["Calls", "Ready to call the buyer"];
       if (d.stage === "demand_letter") return ["Legal", "Ready to draft a demand letter"];
@@ -166,6 +172,8 @@ export function activityFilter(kind: ActivityFilter) {
 // A bank match, portal payment and call outcome can all describe a receipt
 // already recorded against the invoice. Only count the underlying cash once.
 export function cashReceipt({ action, detail }: AuditRow) {
+  // Settlement amount includes the principal already logged on the invoice.
+  if (action === "settlement.accepted") return detail?.received ?? 0;
   if (action !== "invoice.paid" && action !== "invoice.part_paid") return 0;
   if (detail?.method === "credit_note" || detail?.method === "early_discount" || detail?.method === "imported") return 0;
   return detail?.amount ?? 0;
@@ -176,8 +184,10 @@ export function activityLine(row: AuditRow) {
   const d = row.detail ?? {};
   const language = LANGS.find((l) => l.code === (row.language ?? d.language))?.name;
   const [kind, line] = describe(action, d, language);
-  const amount = d.amount ?? d.credit_amount ?? d.balance ?? d.total_claim ?? d.total ?? row.invoice_total ?? null;
-  const text = row.body?.replace(/\s+/g, " ").trim();
+  const amount = action === "settlement.accepted" ? d.amount ?? null
+    : action === "reminder.deadline" ? d.balance ?? row.invoice_total ?? null
+    : d.amount ?? d.credit_amount ?? d.balance ?? d.total_claim ?? d.total ?? row.invoice_total ?? null;
+  const text = row.body?.replace(/https?:\/\/\S+/gi, "[link]").replace(/\s+/g, " ").trim();
   const promise = action === "promise_to_pay" || (action === "reply.received" && d.intent === "promise_to_pay");
   const reminder = (action === "reminder.sent" || action === "reminder.deadline") &&
     d.stage !== "invoice_sent" && d.delivery !== "failed" && d.delivery !== "skipped";
@@ -189,7 +199,8 @@ export function activityLine(row: AuditRow) {
     reminder: reminder ? row.combined ?? String(id) : null,
     ready: action === "step.ready",
     missed: action === "promise.broken",
-    promise, received: cashReceipt(row) + (action === "settlement.accepted" ? d.received ?? 0 : 0),
+    missedInstalment: action === "promise.broken" && d.kind === "instalment",
+    promise, received: cashReceipt(row),
   };
 }
 
@@ -205,9 +216,11 @@ export function activitySummary(rows: Activity[]) {
   if (count) parts.push(`${count} reminder${count === 1 ? "" : "s"}` + (languages.length ? " in " + new Intl.ListFormat("en-IN").format(languages) : ""));
   if (promises) parts.push(`${promises} promise${promises === 1 ? "" : "s"}`);
   if (received) parts.push(`${rupees(received)} received`);
-  const missed = rows.filter((r) => r.missed).length;
+  const missed = rows.filter((r) => r.missed && !r.missedInstalment).length;
+  const instalments = rows.filter((r) => r.missedInstalment).length;
   const ready = rows.filter((r) => r.ready).length;
   if (missed) parts.push(`${missed} missed promise${missed === 1 ? "" : "s"}`);
+  if (instalments) parts.push(`${instalments} missed instalment${instalments === 1 ? "" : "s"}`);
   if (ready) parts.push(`${ready} follow-up${ready === 1 ? "" : "s"} ready for review`);
   const other = rows.filter((r) => !r.reminder && !r.promise && !r.received && !r.ready && !r.missed).length;
   if (other) parts.push(`${other}${parts.length ? " other" : ""} update${other === 1 ? "" : "s"}`);
