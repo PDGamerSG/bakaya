@@ -8,6 +8,7 @@
  */
 import { z } from "zod";
 import type { CashForecast } from "./insights";
+import { addDays } from "./legal";
 import type { Lang } from "./templates";
 
 export type SnapInvoice = {
@@ -58,7 +59,9 @@ const compact = (i: SnapInvoice) => ({
 
 /** Loose name match: every word of the query appears in the buyer name, else any word does. */
 export function matchBuyer<T extends { buyer_name: string }>(rows: T[], name: string): T | null {
-  const words = name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 && !["pvt", "ltd", "the", "and"].includes(w));
+  const exact = rows.find((r) => r.buyer_name.toLowerCase() === name.toLowerCase());
+  if (exact) return exact;
+  const words = name.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter((w) => w.length > 1 && !["pvt", "ltd", "the", "and"].includes(w));
   if (!words.length) return null;
   const all = rows.find((r) => words.every((w) => r.buyer_name.toLowerCase().includes(w)));
   return all ?? rows.find((r) => words.some((w) => r.buyer_name.toLowerCase().includes(w))) ?? null;
@@ -85,12 +88,12 @@ export const TOOL_DESCRIPTIONS: Record<ToolName, string> = {
   business_summary: "Totals for the owner's business today: outstanding, overdue, interest accrued, recovered, actions waiting, and the buyers who owe most.",
   list_invoices: "Invoices filtered by status and optionally by buyer, with balance, due date, days overdue, interest so far, promise date and next ladder step.",
   buyer_profile: "One buyer: amount owed, oldest delay, payment-behaviour grade and their open invoices.",
-  cash_forecast: "Scheduled balances in the next 30 days, weighted by payment history. Disputed and unscheduled overdue amounts are excluded from expected cash.",
+  cash_forecast: "Money expected in the next 7 and 30 days from scheduled balances, weighted by each buyer's payment record. Disputed and unscheduled overdue amounts are excluded from expected cash.",
   receivables_ageing: "How old the unpaid money is (not due, 1–15, 16–45, 46–90, 90+ days late), the amount beyond 45 days, days sales outstanding, average days to pay and the on-time share.",
   next_actions: "What needs the owner now (approve a letter, start a call, file on ODR) and the ladder steps due in the next 7 days.",
 };
 
-export function runTool(snap: Snapshot, name: ToolName, rawInput: unknown): unknown {
+export function runTool(snap: Snapshot, name: ToolName, rawInput: unknown) {
   const parsed = TOOL_INPUTS[name].safeParse(rawInput ?? {});
   if (!parsed.success) return { error: "invalid input", issues: parsed.error.issues.map((i) => i.message) };
   const open = snap.invoices.filter((i) => i.status !== "paid");
@@ -117,15 +120,25 @@ export function runTool(snap: Snapshot, name: ToolName, rawInput: unknown): unkn
         const b = matchBuyer(rows, input.buyer);
         rows = b ? rows.filter((i) => i.buyer_id === b.buyer_id) : [];
       }
-      rows = [...rows].sort((a, b) => b.days_overdue - a.days_overdue || b.balance - a.balance);
-      return { count: rows.length, invoices: rows.slice(0, input.limit).map(compact) };
+      rows = [...rows].sort((a, b) => input.status === "promised"
+        ? (a.promise_date ?? "9999").localeCompare(b.promise_date ?? "9999")
+        : b.days_overdue - a.days_overdue || b.balance - a.balance);
+      const countBy = (end: string) => rows.filter((i) => i.promise_date && i.promise_date <= end).length;
+      return {
+        count: rows.length,
+        invoices: rows.slice(0, input.limit).map(compact),
+        ...(input.status === "promised" && {
+          due_by_today: countBy(snap.today),
+          due_within_week: countBy(addDays(snap.today, 7)),
+        }),
+      };
     }
     case "buyer_profile": {
       const { name: q } = parsed.data as { name: string };
-      const b = matchBuyer(snap.buyers, q) ?? matchBuyer(snap.invoices, q);
+      const b = matchBuyer([...snap.buyers, ...snap.invoices], q);
       if (!b) return { found: false, known_buyers: snap.buyers.map((x) => x.buyer_name) };
-      const invs = snap.invoices.filter((i) => i.buyer_name === b.buyer_name);
-      const owed = snap.buyers.find((x) => x.buyer_name === b.buyer_name);
+      const invs = snap.invoices.filter((i) => i.buyer_id === b.buyer_id);
+      const owed = snap.buyers.find((x) => x.buyer_id === b.buyer_id);
       return {
         found: true,
         buyer: b.buyer_name,
@@ -133,21 +146,30 @@ export function runTool(snap: Snapshot, name: ToolName, rawInput: unknown): unkn
         max_days_overdue: owed?.max_days_overdue ?? 0,
         grade: owed?.score?.grade ?? null,
         record: owed?.score?.summary ?? null,
+        paid_invoices: invs.filter((i) => i.status === "paid").length,
         invoices: invs.map(compact),
       };
     }
-    case "cash_forecast":
-      return snap.cash_forecast;
+    case "cash_forecast": {
+      const { by_date, ...forecast } = snap.cash_forecast;
+      const end = addDays(snap.today, 7);
+      const expected_week = by_date.filter((r) => r.date >= snap.today && r.date <= end).reduce((sum, r) => sum + r.weighted, 0);
+      return { ...forecast, expected_week, by_date: by_date.slice(0, 10) };
+    }
     case "receivables_ageing":
       return snap.ageing ? { buckets: snap.ageing.buckets, beyond_45_days: snap.ageing.beyond_45_days, dso_days: snap.ageing.dso_days, avg_days_to_pay: snap.ageing.avg_days_to_pay, on_time_share: snap.ageing.on_time_share } : { error: "not available" };
     case "next_actions": {
-      const soon = addDaysIso(snap.today, 7);
+      const soon = addDays(snap.today, 7);
+      const active = open.filter((i) => i.status !== "disputed" && i.status !== "stopped");
+      const onHold = (i: SnapInvoice, stage: string | null) =>
+        i.status === "promised" && i.promise_date && i.promise_date >= snap.today &&
+        ["pre_due_reminder", "due_day_reminder", "firm_reminder", "voice_call"].includes(stage ?? "");
       return {
         waiting_for_owner: [
-          ...open.filter((i) => i.open_action).map((i) => ({ invoice: i.number, buyer: i.buyer_name, action: i.open_action })),
+          ...active.filter((i) => i.open_action && !onHold(i, i.open_action)).map((i) => ({ invoice: i.number, buyer: i.buyer_name, action: i.open_action })),
           ...open.filter((i) => i.status === "disputed").map((i) => ({ invoice: i.number, buyer: i.buyer_name, action: "resolve_dispute" })),
         ],
-        due_this_week: open.filter((i) => i.next_date && i.next_date <= soon).map((i) => ({ invoice: i.number, buyer: i.buyer_name, step: i.next_stage, date: i.next_date })),
+        due_this_week: active.filter((i) => i.next_date && i.next_date <= soon && !onHold(i, i.next_stage)).map((i) => ({ invoice: i.number, buyer: i.buyer_name, step: i.next_stage, date: i.next_date })),
       };
     }
   }

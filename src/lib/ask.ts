@@ -1,17 +1,19 @@
 import "server-only";
 import { z } from "zod";
-import { fallbackAnswer, runTool, scriptLanguage, TOOL_DESCRIPTIONS, TOOL_INPUTS, type Snapshot, type ToolName } from "./ask-tools";
-import { claudeTools, MODELS, type ClientTool } from "./claude";
+import { runTool, scriptLanguage, TOOL_DESCRIPTIONS, TOOL_INPUTS, type Snapshot, type ToolName } from "./ask-tools";
+import { answerQuestion } from "./ask-rules";
+import { claudeEnabled, claudeTools, MODELS, type ClientTool } from "./claude";
 import { dashboard, type Business } from "./repo";
 import { langName, normLang, type Lang } from "./templates";
 
 /**
  * Owner asks a question about their receivables, in their own language. Claude
- * answers from read-only tools over this business's data only. Without a model
- * key the owner gets the standard summary in their language.
+ * answers from read-only tools over this business's data only. The rules use the same
+ * tools when Claude is unavailable, without a second provider round trip.
  */
 export async function askBakaya(biz: Business, question: string, language?: string | null) {
   const snap = (await dashboard(biz)) as unknown as Snapshot;
+  if (!claudeEnabled()) return answerQuestion(snap, question);
   const lang: Lang = normLang(language || scriptLanguage(question) || biz.language);
   const mirror = !language && !scriptLanguage(question);
   const tools: ClientTool[] = (Object.keys(TOOL_INPUTS) as ToolName[]).map((name) => {
@@ -34,5 +36,5 @@ export async function askBakaya(biz: Business, question: string, language?: stri
   ].join("\n");
   const out = await claudeTools({ feature: "ask", businessId: biz.id }, { model: MODELS.agent, system, user: question, tools, maxTurns: 4, effort: "low" });
   if (out) return { answer: out.text, language: mirror ? normLang(scriptLanguage(out.text) ?? (/[a-z]/i.test(out.text) ? "en-IN" : lang)) : lang, source: "claude" as const, tool_calls: out.calls, today: snap.today };
-  return { answer: fallbackAnswer(snap, lang), language: lang, source: "template" as const, tool_calls: [], today: snap.today };
+  return answerQuestion(snap, question);
 }

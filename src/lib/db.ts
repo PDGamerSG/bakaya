@@ -112,16 +112,36 @@ export async function createSandbox(template: SandboxTemplate): Promise<string> 
   const s = state();
   await s.ready;
   const suffix = randomBytes(6).toString("base64url").replace(/[^A-Za-z0-9]/g, "x");
-  await seed(s.run, { only: template, suffix });
-  return `${template}_${suffix}`;
+  const businessId = `${template}_${suffix}`;
+  // Seed inserts the business first. Clean up partial seeds, but never drop
+  // an existing sandbox if the initial insert itself failed (e.g. duplicate id).
+  let inserted = false;
+  try {
+    await seed(async (sql, params) => {
+      const rows = await s.run(sql, params);
+      if (sql.startsWith("INSERT INTO businesses ")) inserted = true;
+      return rows;
+    }, { only: template, suffix });
+    return businessId;
+  } catch (error) {
+    if (inserted) await dropSandbox(businessId);
+    throw error;
+  }
 }
 
 /** Removes one sandbox (used by the guard lab's throwaway copies). */
 export async function dropSandbox(businessId: string): Promise<void> {
-  const s = state();
-  await s.ready;
-  const row = (await s.run(`SELECT sandbox_of FROM businesses WHERE id = $1`, [businessId]))[0] as { sandbox_of: string | null } | undefined;
-  if (row?.sandbox_of) await wipeBusiness(s.run, businessId);
+  // Buyers, invoices and their children cascade. The two event tables have
+  // no foreign key, so delete their rows in the same atomic round trip.
+  await q(
+    `WITH removed AS (
+       DELETE FROM businesses WHERE id = $1 AND sandbox_of IS NOT NULL RETURNING id
+     ), events AS (
+       DELETE FROM ai_events WHERE business_id IN (SELECT id FROM removed)
+     )
+     DELETE FROM audit_log WHERE business_id IN (SELECT id FROM removed)`,
+    [businessId],
+  );
 }
 
 /** Drops sandboxes older than `hours` (called by the daily tick). */

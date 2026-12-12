@@ -1,6 +1,6 @@
 import { settlement } from "./legal";
 import "server-only";
-import { callTurn } from "./agent";
+import { callTurn, callTurnByRules } from "./agent";
 import { q } from "./db";
 import { audit, businessToday, getBuyer, getInvoice, HttpError, type Business } from "./repo";
 import { normLang } from "./templates";
@@ -16,7 +16,7 @@ import { acceptIfAgreed, proposeIfNeeded } from "./negotiation";
  * promise to pay, a dispute pauses and flags for the owner, a document request
  * is answered from the database. Buyer text is untrusted data.
  */
-export async function handleBuyerReply(biz: Business, invoiceId: string, text: string, channel: "simulator" | "whatsapp" = "simulator") {
+export async function handleBuyerReply(biz: Business, invoiceId: string, text: string, channel: "simulator" | "whatsapp" = "simulator", classifier: "auto" | "rules" = "auto") {
   const inv = await getInvoice(biz.id, invoiceId);
   if (!inv) throw new HttpError(404, "Invoice not found");
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
@@ -35,6 +35,7 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
   }
   const turn = isStop
     ? null
+    : classifier === "rules" ? callTurnByRules({ utterance: text, today, lang: normLang(buyer.language) })
     : await callTurn(
         { businessId: biz.id, invoiceId: inv.id },
         {
