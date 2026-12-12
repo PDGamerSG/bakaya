@@ -33,6 +33,7 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/insights/reminders", tag: "Dashboard", summary: "Reminder wording experiment: paid and replied within 7 days, per variant", auth: "session" },
   { method: "get", path: "/api/settings/negotiation", tag: "Dashboard", summary: "The owner's negotiation limits", auth: "session" },
   { method: "post", path: "/api/settings/negotiation", tag: "Dashboard", summary: "Set what the agent may offer without asking (parts, latest date, minimum today)", auth: "session", body: S.NegotiationBody },
+  { method: "get", path: "/api/audit/verify", tag: "Dashboard", summary: "Re-compute the audit log's hash chain; reports where it breaks", auth: "session" },
   { method: "get", path: "/api/digest", tag: "Dashboard", summary: "Owner briefing in the owner's language", auth: "session", query: { audio: "1 to include spoken audio", provider: "sarvam (default) or gnani" } },
   { method: "get", path: "/api/export", tag: "Dashboard", summary: "Invoices as CSV", auth: "session" },
   // Intake

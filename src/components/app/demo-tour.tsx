@@ -132,6 +132,25 @@ export function DemoTour({ businessId, onChange, onClock }: { businessId: string
       {done ? (
         <div className="mt-5">
           <p className="text-[16px]">That is the whole story: a spoken sale became an invoice, the law set the clock, the agent chased politely, then firmly, and the case was ready to file.</p>
+          <p className="mt-4 text-[14px] text-paper/70">More to try:</p>
+          <ul className="mt-2 grid gap-2 text-[14px] sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              s.invoiceId && { href: `/app/invoices/${s.invoiceId}#call`, label: "Call the buyer and get paid on the call" },
+              s.invoiceId && { href: `/app/invoices/${s.invoiceId}`, label: "Record a dispute, then issue a credit note" },
+              s.buyerId && { href: `/app/buyers/${s.buyerId}/odr`, label: "Start the case clock after filing" },
+              { href: "#ask-h", label: "Ask Bakaya in Odia: who owes me most?" },
+              { href: "#neg-h", label: "Set what the agent may offer, then reply “need more time”" },
+              { href: "/lab", label: "Watch the guard lab block 11 attacks" },
+            ]
+              .filter(Boolean)
+              .map((x) => (
+                <li key={(x as { href: string }).href}>
+                  <Link href={(x as { href: string }).href} className="block rounded-[4px] bg-paper/[0.08] px-3 py-2 hover:bg-paper/[0.14]">
+                    {(x as { label: string }).label}
+                  </Link>
+                </li>
+              ))}
+          </ul>
           <div className="mt-4 flex flex-wrap gap-3 text-[14px]">
             {s.invoiceId && (
               <Link href={`/app/invoices/${s.invoiceId}`} className="underline underline-offset-4">

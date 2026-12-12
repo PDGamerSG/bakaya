@@ -16,7 +16,7 @@ No account needed. On the landing page, the dark "Judge it in two minutes" strip
 |---|---|---|
 | 1. Guided demo | Click through the 7 steps on the dashboard | A spoken sale becomes an invoice; the clock jumps; reminders go out one per buyer; a promise breaks; the letter and ODR application are ready |
 | 2. Paid on a call | Start the call → "Send pay link now" → open the buyer's pay page → pay | The agent confirms the payment in Hindi while the call is live; a Paid stamp appears |
-| 3. Guard lab | Open [/lab](https://bakaya.pallabdas.me/lab) → Run all | 10/10 attacks blocked (prompt injection, a model writing its own amount, forged webhook, another tenant's data, STOP, negotiation past limits, …), each with evidence |
+| 3. Guard lab | Open [/lab](https://bakaya.pallabdas.me/lab) → Run all | 11/11 attacks blocked (prompt injection, a model writing its own amount, forged webhook, another tenant's data, an edited audit log, STOP, negotiation past limits, …), each with evidence |
 | 4. Evals | Open [/api/evals](https://bakaya.pallabdas.me/api/evals) | 19/19 legal cases pass, computed live against hand-worked values |
 | 5. Buyer portal | Open it from the strip | Every open invoice, interest so far, pay several in one tap |
 
@@ -172,6 +172,10 @@ Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 o
   - Replying **STOP** withdraws consent and halts the reminders; **START** gives it. Inbound replies arrive on a signed webhook (`X-Hub-Signature-256`) and go through the same agent as the in-app simulator.
   - Without Cloud API keys, messages are stored and shown, marked `simulated`.
 - **Calls.** Every call says up front that it is an automated assistant and offers a human callback. There is a cap on attempts per day and an optional 08:00–19:00 IST window. That window is RBI's rule for lenders' recovery agents, used here as best practice. Production calls need an approved number; for service calls TRAI uses the 1600 series.
+
+## Tamper-evident audit log
+
+Every audit entry stores the SHA-256 of the previous entry's hash plus its own fields (canonical JSON), per business. `GET /api/audit/verify` recomputes the chain; the invoice's activity log shows "Chain verified" or where it breaks. The guard lab edits an entry and shows verification fail.
 
 ## Honest limits
 

@@ -5,6 +5,7 @@ import { offerExpired, offerOpen, type Offer } from "./offer-rules";
 import { combinedMessage, planMessages, type Due } from "./consolidate";
 import { earlyDiscountLine, earlyDiscountOffer, validLimits, type Proposal } from "./negotiate";
 import { baseId, normDays, variantFor, variantLine } from "./experiments";
+import { entryHash } from "./audit-chain";
 import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
 import { one, q } from "./db";
 import { addDays, checkEligibility, daysBetween, isValidGstin, splitPayments, type Payment, statutoryDueDate, statutoryInterest, invoiceInterest } from "./legal";
@@ -97,8 +98,22 @@ export function businessToday(b: Pick<Business, "clock_offset_days">): string {
   return addDays(todayIso(), Number(b.clock_offset_days || 0));
 }
 
+// One writer per business at a time, so each entry chains from the one before (single app instance).
+const auditLocks = new Map<string, Promise<unknown>>();
+
+/** Appends a hash-chained audit entry (lib/audit-chain.ts). */
 export async function audit(businessId: string, invoiceId: string | null, actor: string, action: string, detail: unknown = null) {
-  await q(`INSERT INTO audit_log (business_id,invoice_id,actor,action,detail) VALUES ($1,$2,$3,$4,$5)`, [businessId, invoiceId, actor, action, detail ? JSON.stringify(detail) : null]);
+  const prevLock = auditLocks.get(businessId) ?? Promise.resolve();
+  const job = prevLock.then(async () => {
+    const last = await one<{ hash: string | null }>(`SELECT hash FROM audit_log WHERE business_id = $1 AND hash IS NOT NULL ORDER BY id DESC LIMIT 1`, [businessId]);
+    const at = new Date().toISOString();
+    // Round-trip the detail through JSON so the hash matches what JSONB returns later.
+    const stored = detail ? JSON.parse(JSON.stringify(detail)) : null;
+    const hash = entryHash(last?.hash ?? null, { business_id: businessId, invoice_id: invoiceId, actor, action, detail: stored, at });
+    await q(`INSERT INTO audit_log (business_id,invoice_id,actor,action,detail,at,prev_hash,hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [businessId, invoiceId, actor, action, stored ? JSON.stringify(stored) : null, at, last?.hash ?? null, hash]);
+  });
+  auditLocks.set(businessId, job.catch(() => {}));
+  await job;
 }
 
 export async function listBuyers(businessId: string) {

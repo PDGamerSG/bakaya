@@ -1,6 +1,7 @@
 "use client";
 
-import { fmtDateTime, inr } from "@/lib/client";
+import { useEffect, useState } from "react";
+import { api, fmtDateTime, inr } from "@/lib/client";
 import { Chip, Section } from "./section";
 import type { AuditRow, InvoiceDetail } from "./types";
 
@@ -95,8 +96,16 @@ const ACTOR_TONE: Record<string, "neutral" | "carbon" | "khata" | "stamp" | "hal
 /** Append-only log of everything done on this invoice. The same log becomes the packet's annexure. */
 export function AuditLog({ d }: { d: InvoiceDetail }) {
   const rows = [...d.audit].reverse();
+  const [chain, setChain] = useState<{ ok: boolean; checked: number; broken_at: number | null } | null>(null);
+  useEffect(() => {
+    api<{ ok: boolean; checked: number; broken_at: number | null }>("/api/audit/verify").then(setChain).catch(() => {});
+  }, [d.audit.length]);
   return (
-    <Section title="Activity log" note="Every action, in order. This log is attached to the filing packet.">
+    <Section
+      title="Activity log"
+      note="Every action, in order. Each entry is hash-chained to the one before, so an edit or deletion shows. This log is attached to the filing packet."
+      aside={chain ? <Chip tone={chain.ok ? "stamp" : "khata"}>{chain.ok ? `Chain verified · ${chain.checked} entries` : `Chain broken at entry ${chain.broken_at}`}</Chip> : null}
+    >
       {rows.length === 0 ? (
         <p className="text-[14px] text-ink-soft">Nothing logged yet.</p>
       ) : (
