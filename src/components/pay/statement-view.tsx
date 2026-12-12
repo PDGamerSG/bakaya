@@ -1,99 +1,50 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import { Stamp } from "@/components/brand/stamp";
-import { api, fmtDate, fmtDateTime, inr } from "@/lib/client";
+import { api, inr } from "@/lib/client";
+import type { publicStatement } from "@/lib/statements";
+import { useBuyerText } from "./buyer-frame";
 
-type Line = {
-  invoice: string;
-  invoice_date: string;
-  due_date: string;
-  amount: number;
-  days_overdue: number;
-  statutory_interest: number;
-};
+type Statement = Awaited<ReturnType<typeof publicStatement>>;
 
-type Statement = {
-  supplier: string;
-  supplier_gstin: string | null;
-  buyer: string;
-  as_of: string;
-  balance: number;
-  lines: Line[];
-  confirmed_at: string | null;
-  confirmed_by: string | null;
-  disputed_note: string | null;
-};
-
-export function StatementView({ token }: { token: string }) {
-  const [st, setSt] = useState<Statement | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api<Statement>(`/api/statement/${token}`)
-      .then(setSt)
-      .catch((e: Error & { status?: number }) =>
-        setError(e.status === 404 ? "This statement link is not valid. Ask the supplier to send it again." : e.message),
-      );
-  }, [token]);
-
-  if (error) {
-    return (
-      <Shell>
-        <div className="py-20 text-center">
-          <h1 className="text-[28px] font-medium tracking-[-0.04em] text-ink">Statement not found</h1>
-          <p className="mx-auto mt-3 max-w-[24rem] text-[15px] leading-[1.6] text-ink-soft">{error}</p>
-        </div>
-      </Shell>
-    );
-  }
-  if (!st) {
-    return (
-      <Shell>
-        <div className="space-y-4 py-10" aria-busy="true" aria-label="Loading statement">
-          <div className="h-8 w-2/3 animate-pulse rounded-full bg-paper-2" />
-          <div className="h-48 animate-pulse rounded-2xl bg-paper-2" />
-        </div>
-      </Shell>
-    );
-  }
-
-  const interest = st.lines.reduce((s, l) => s + (l.statutory_interest || 0), 0);
+export function StatementView({ token, data }: { token: string; data: Statement }) {
+  const { text, date } = useBuyerText();
+  const [response, setResponse] = useState<Statement | null>(null);
+  const st = response ?? data;
   const answered = !!(st.confirmed_at || st.disputed_note);
 
   return (
-    <Shell>
-      <p className="text-[14px] text-ink-soft">
-        Statement of account from <span className="text-ink">{st.supplier}</span>
-        {st.supplier_gstin ? ` · GSTIN ${st.supplier_gstin}` : ""}
+    <>
+      <p className="text-sm text-ink-soft">
+        {text("statement")} · <span className="text-ink">{st.supplier}</span>
+        {st.supplier_gstin && ` · GSTIN ${st.supplier_gstin}`}
       </p>
-      <h1 className="mt-3 text-[28px] leading-[1.15] font-medium tracking-[-0.04em] text-ink md:text-[34px]">
-        {st.buyer} owes {inr(st.balance)} as of {fmtDate(st.as_of)}.
+      <p className="mt-3 text-sm text-ink-soft">{st.buyer} · {text("asOf", { date: date(st.as_of) })}</p>
+      <h1 className="mt-2 text-[28px] leading-tight font-medium text-ink md:text-[34px]">
+        {text("principal")} · {inr(st.balance)}
       </h1>
-      <p className="mt-4 max-w-[34rem] text-[15px] leading-[1.6] text-ink-soft">
-        Please check the invoices below and confirm the balance, or tell {st.supplier} what you disagree with. Your
-        answer is recorded with your name and the time.
-      </p>
+      {!answered && <p className="mt-4 max-w-[34rem] text-[15px] leading-[1.6] text-ink-soft">{text("review")}</p>}
 
       <div className="mt-8 overflow-x-auto rounded-2xl border border-border bg-surface">
         <table className="w-full min-w-[560px] text-left text-[14px]">
           <thead>
             <tr className="border-b border-border text-[12px] text-ink-soft">
-              <th className="px-4 py-3 font-normal">Invoice</th>
-              <th className="px-4 py-3 font-normal">Dated</th>
-              <th className="px-4 py-3 font-normal">Due</th>
-              <th className="px-4 py-3 text-right font-normal">Days late</th>
-              <th className="px-4 py-3 text-right font-normal">Amount</th>
-              <th className="px-4 py-3 text-right font-normal">Interest (s.16)</th>
+              <th className="px-4 py-3 font-normal">{text("invoice")}</th>
+              <th className="px-4 py-3 font-normal">{text("date")}</th>
+              <th className="px-4 py-3 font-normal">{text("due")}</th>
+              <th className="px-4 py-3 text-right font-normal">{text("late")}</th>
+              <th className="px-4 py-3 text-right font-normal">{text("principal")}</th>
+              <th className="px-4 py-3 text-right font-normal">{text("interest")}</th>
             </tr>
           </thead>
           <tbody className="figures">
             {st.lines.map((l) => (
               <tr key={l.invoice} className="border-b border-border last:border-0">
                 <td className="px-4 py-3 font-mono text-[13px] text-ink">{l.invoice}</td>
-                <td className="px-4 py-3 text-ink-soft">{fmtDate(l.invoice_date)}</td>
-                <td className="px-4 py-3 text-ink-soft">{fmtDate(l.due_date)}</td>
+                <td className="px-4 py-3 text-ink-soft">{date(l.invoice_date)}</td>
+                <td className="px-4 py-3 text-ink-soft">{date(l.due_date)}</td>
                 <td className={`px-4 py-3 text-right ${l.days_overdue > 0 ? "text-danger" : "text-ink-soft"}`}>
                   {l.days_overdue > 0 ? l.days_overdue : "–"}
                 </td>
@@ -105,43 +56,30 @@ export function StatementView({ token }: { token: string }) {
           <tfoot className="figures">
             <tr className="border-t border-border bg-paper/60">
               <td colSpan={4} className="px-4 py-3 text-[13px] text-ink-soft">
-                Balance (interest shown separately, as the law allows)
+                {text("principal")} · {text("interest")}
               </td>
               <td className="px-4 py-3 text-right text-[15px] font-medium text-ink">{inr(st.balance)}</td>
-              <td className="px-4 py-3 text-right text-[15px] font-medium text-danger">{inr(interest, 2)}</td>
+              <td className="px-4 py-3 text-right text-[15px] font-medium text-danger">{inr(st.interest_so_far, 2)}</td>
             </tr>
           </tfoot>
         </table>
       </div>
 
-      {answered ? <Answered st={st} /> : <RespondForm token={token} supplier={st.supplier} onDone={setSt} />}
-    </Shell>
-  );
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-svh flex-col">
-      <main className="mx-auto w-full max-w-[52rem] flex-1 px-4 pt-8 pb-16 sm:px-5 sm:pt-16">{children}</main>
-      <footer className="pb-8 text-center text-[12px] text-ink-soft/80">
-        Balance confirmation by <span className="font-semibold tracking-[-0.03em] text-ink-soft">bakaya</span>, for the supplier
-        named above.
-      </footer>
-    </div>
+      {answered ? <Answered st={st} /> : <RespondForm token={token} supplier={st.supplier} onDone={setResponse} />}
+    </>
   );
 }
 
 function Answered({ st }: { st: Statement }) {
+  const { text, date } = useBuyerText();
   const disputed = !!st.disputed_note;
   return (
     <section className="mt-6 flex flex-col items-start gap-4 rounded-2xl border border-border bg-surface p-5 md:p-6" role="status">
       <Stamp tone={disputed ? "waiting" : "paid"} slam className="px-3 py-1 text-[14px]">
-        {disputed ? "Disputed" : "Balance confirmed"}
+        {text(disputed ? "disputed" : "confirmed")}
       </Stamp>
       <p className="text-[15px] leading-[1.6] text-ink">
-        {disputed
-          ? `${st.confirmed_by ?? "The buyer"} disputed this statement.`
-          : `${st.confirmed_by ?? "The buyer"} confirmed this balance${st.confirmed_at ? ` on ${fmtDateTime(st.confirmed_at)}` : ""}.`}
+        {st.confirmed_by ?? text("buyer")}{st.confirmed_at && ` · ${date(st.confirmed_at, true)}`}
       </p>
       {disputed && (
         <blockquote className="max-w-[36rem] rounded-xl border border-border bg-paper px-4 py-3 text-[14px] leading-[1.6] text-ink-soft">
@@ -161,6 +99,7 @@ function RespondForm({
   supplier: string;
   onDone: (s: Statement) => void;
 }) {
+  const { text } = useBuyerText();
   const [name, setName] = useState("");
   const [mode, setMode] = useState<"confirm" | "dispute">("confirm");
   const [note, setNote] = useState("");
@@ -179,14 +118,14 @@ function RespondForm({
         body: { action: mode, name: name.trim(), note: mode === "dispute" ? note.trim() : null },
       });
       onDone(r);
-      toast.success(mode === "confirm" ? "Balance confirmed." : "Dispute sent.");
+      toast.success(text(mode === "confirm" ? "confirmed" : "disputed"));
     } catch (err) {
       const status = (err as Error & { status?: number }).status;
       if (status === 409) {
-        toast.message("This statement already has a response.");
+        toast.message(text("answered"));
         api<Statement>(`/api/statement/${token}`).then(onDone).catch(() => {});
       } else {
-        toast.error((err as Error).message);
+        toast.error(text("error"));
       }
     } finally {
       setBusy(false);
@@ -195,9 +134,9 @@ function RespondForm({
 
   return (
     <form onSubmit={submit} className="mt-6 max-w-[34rem] rounded-2xl border border-border bg-surface p-5 md:p-6">
-      <h2 className="text-[15px] font-medium text-ink">Your answer</h2>
+      <h2 className="text-[15px] font-medium text-ink">{text("answer")}</h2>
       <fieldset className="mt-5">
-        <legend className="sr-only">Confirm or dispute</legend>
+        <legend className="sr-only">{text("answer")}</legend>
         <div className="inline-flex max-w-full rounded-full border border-border bg-paper p-0.5">
           {(["confirm", "dispute"] as const).map((m) => (
             <label
@@ -214,7 +153,7 @@ function RespondForm({
                 onChange={() => setMode(m)}
                 className="sr-only"
               />
-              {m === "confirm" ? "The balance is correct" : "I disagree"}
+              {text(m)}
             </label>
           ))}
         </div>
@@ -222,13 +161,13 @@ function RespondForm({
 
       <div className="mt-6">
         <label htmlFor={nameId} className="text-[13px] text-ink-soft">
-          Your name and role
+          {text("name")}
         </label>
         <input
           id={nameId}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Full name, role (for example: accounts head)"
+          maxLength={120}
           autoComplete="name"
           className="mt-1 h-10 w-full rounded-xl border border-border bg-surface px-3 text-[14px] text-ink outline-none focus:border-carbon"
         />
@@ -237,7 +176,7 @@ function RespondForm({
       {mode === "dispute" && (
         <div className="mt-6">
           <label htmlFor={noteId} className="text-[13px] text-ink-soft">
-            What is wrong with the statement?
+            {text("details")}
           </label>
           <textarea
             id={noteId}
@@ -245,7 +184,6 @@ function RespondForm({
             onChange={(e) => setNote(e.target.value)}
             rows={4}
             maxLength={1000}
-            placeholder="For example: invoice UHW/26-27/052 was paid by NEFT on 20 Nov."
             className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2.5 text-[14px] leading-[1.6] text-ink outline-none focus:border-carbon"
           />
         </div>
@@ -254,11 +192,11 @@ function RespondForm({
       <button
         type="submit"
         disabled={!valid || busy}
-        className="mt-6 inline-flex h-11 items-center rounded-full bg-ink px-6 text-[15px] font-medium text-white transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.98] disabled:opacity-50"
+        className="mt-6 inline-flex min-h-11 py-2 items-center rounded-full bg-ink px-6 text-[15px] font-medium text-white transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.98] disabled:opacity-50"
       >
-        {busy ? "Sending…" : mode === "confirm" ? "Confirm balance" : "Send dispute"}
+        {text(mode === "confirm" ? "confirmBalance" : "send")}{busy && "…"}
       </button>
-      <p className="mt-3 text-[13px] text-ink-soft">{supplier} sees your answer. You can answer once.</p>
+      <p className="mt-3 text-[13px] text-ink-soft">{text("once", { supplier })}</p>
     </form>
   );
 }

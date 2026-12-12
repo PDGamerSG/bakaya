@@ -1,4 +1,4 @@
-import { settlement } from "./legal";
+import { round2, settlement } from "./legal";
 import "server-only";
 import { one, q } from "./db";
 import { appUrl, id, token } from "./util";
@@ -25,16 +25,17 @@ export async function createStatement(biz: Business, buyerId: string) {
   return { id: stId, buyer, as_of: today, balance, lines, confirm_url: `${appUrl()}/statement/${tok}`, token: tok };
 }
 
-type StatementRow = { id: string; business_id: string; buyer_id: string; token: string; as_of: string; balance: number; lines: unknown; confirmed_at: string | null; confirmed_by: string | null; disputed_note: string | null };
+type StatementRow = { id: string; business_id: string; buyer_id: string; token: string; as_of: string; balance: number; lines: Awaited<ReturnType<typeof createStatement>>["lines"]; confirmed_at: string | null; confirmed_by: string | null; disputed_note: string | null };
 
 export async function publicStatement(tok: string) {
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(tok)) throw new HttpError(404, "Not found");
-  const st = await one<StatementRow & { supplier: string; supplier_gstin: string | null; buyer: string }>(
-    `SELECT s.*, b.name AS supplier, b.gstin AS supplier_gstin, y.name AS buyer FROM statements s JOIN businesses b ON b.id = s.business_id JOIN buyers y ON y.id = s.buyer_id WHERE s.token = $1`,
+  const st = await one<StatementRow & { supplier: string; supplier_gstin: string | null; buyer: string; language: string }>(
+    `SELECT s.*, b.name AS supplier, b.gstin AS supplier_gstin, y.name AS buyer, y.language FROM statements s JOIN businesses b ON b.id = s.business_id JOIN buyers y ON y.id = s.buyer_id AND y.business_id = s.business_id WHERE s.token = $1`,
     [tok],
   );
   if (!st) throw new HttpError(404, "Not found");
-  return { supplier: st.supplier, supplier_gstin: st.supplier_gstin, buyer: st.buyer, as_of: st.as_of, balance: st.balance, lines: st.lines, confirmed_at: st.confirmed_at, confirmed_by: st.confirmed_by, disputed_note: st.disputed_note };
+  const interest_so_far = round2(st.lines.reduce((sum, line) => sum + (line.statutory_interest ?? 0), 0));
+  return { language: st.language, interest_so_far, supplier: st.supplier, supplier_gstin: st.supplier_gstin, buyer: st.buyer, as_of: st.as_of, balance: st.balance, lines: st.lines, confirmed_at: st.confirmed_at, confirmed_by: st.confirmed_by, disputed_note: st.disputed_note };
 }
 
 export async function respondToStatement(tok: string, input: { action: "confirm" | "dispute"; name: string; note?: string | null }) {
