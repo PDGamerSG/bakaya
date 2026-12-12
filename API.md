@@ -261,3 +261,9 @@ The invoice packet (`GET /api/invoices/:id/packet`) now also includes `odr_appli
 - `GET /api/pay/:token` adds `gateway_url` when a link exists. Show "Pay with Razorpay (test)" next to the UPI QR.
 - **POST `/api/webhooks/razorpay`** (server to server): header `X-Razorpay-Signature` is checked against `RAZORPAY_WEBHOOK_SECRET`. Duplicate deliveries (same `x-razorpay-event-id`) are ignored. Handles `payment_link.paid` and `payment_link.partially_paid`.
 - `/api/config` reports `providers.razorpay`.
+
+## WhatsApp delivery and opt-in
+
+- **POST `/api/pay/:token/opt-in`** (public) `{ consent: boolean }` → `{ ok, consent, supplier }`. Add a checkbox on the buyer pay page: "Send me payment reminders from {supplier} on WhatsApp". STOP replies withdraw consent.
+- Every outgoing message has a `delivery` field: `{ channel: "whatsapp", status: "sent" | "simulated" | "skipped" | "failed", reason?, message_id?, template?, at }`. Show it as a small status chip.
+- `/api/config` adds `providers.whatsapp` and `whatsapp_policy`: `{ sender, category, templates, requires_opt_in, stop_withdraws_opt_in, note }`.

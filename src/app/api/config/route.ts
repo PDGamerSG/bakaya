@@ -7,6 +7,7 @@ import { LANGS } from "@/lib/templates";
 import { gnaniEnabled, sarvamEnabled } from "@/lib/voice";
 import { featherlessEnabled } from "@/lib/featherless";
 import { razorpayEnabled } from "@/lib/razorpay";
+import { TEMPLATE_FOR, whatsappEnabled } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export const GET = publicRoute(async () =>
       gnani: gnaniEnabled(),
       featherless: featherlessEnabled(),
       razorpay: razorpayEnabled(),
+      whatsapp: whatsappEnabled(),
     },
     models: MODELS,
     languages: LANGS,
@@ -33,6 +35,14 @@ export const GET = publicRoute(async () =>
       default_credit_days: 15,
     },
     call_policy: CALL_POLICY,
+    whatsapp_policy: {
+      sender: "supplier's own WhatsApp Business number",
+      category: "UTILITY templates from Meta's Template Library (PAYMENTS)",
+      templates: TEMPLATE_FOR,
+      requires_opt_in: true,
+      stop_withdraws_opt_in: true,
+      note: "Meta's Business Messaging Policy prohibits debt collection as a business type; Bakaya sends only the supplier's own invoice and payment reminders.",
+    },
     simulated: [
       "Elapsed days run on a demo clock (POST /api/clock).",
       "Buyer WhatsApp messages are stored and shown, not delivered.",

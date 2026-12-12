@@ -63,6 +63,9 @@ CREATE INDEX IF NOT EXISTS invoices_biz ON invoices(business_id);
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payments JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS plan JSONB;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gateway_link_id TEXT;
+ALTER TABLE buyers ADD COLUMN IF NOT EXISTS whatsapp_opt_in_at TIMESTAMPTZ;
+ALTER TABLE buyers ADD COLUMN IF NOT EXISTS whatsapp_opt_in_source TEXT;
+ALTER TABLE messages ADD COLUMN IF NOT EXISTS delivery JSONB;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gateway_link_url TEXT;
 CREATE TABLE IF NOT EXISTS webhook_events (
   id TEXT PRIMARY KEY,
