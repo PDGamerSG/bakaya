@@ -62,6 +62,13 @@ CREATE TABLE IF NOT EXISTS invoices (
 CREATE INDEX IF NOT EXISTS invoices_biz ON invoices(business_id);
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payments JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS plan JSONB;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gateway_link_id TEXT;
+ALTER TABLE invoices ADD COLUMN IF NOT EXISTS gateway_link_url TEXT;
+CREATE TABLE IF NOT EXISTS webhook_events (
+  id TEXT PRIMARY KEY,
+  source TEXT NOT NULL,
+  received_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS ladder_steps (
   id TEXT PRIMARY KEY,
   business_id TEXT NOT NULL,

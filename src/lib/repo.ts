@@ -62,6 +62,8 @@ export type Invoice = {
   paid_amount: number | null;
   payments: Payment[];
   plan: PlanItem[] | null;
+  gateway_link_id: string | null;
+  gateway_link_url: string | null;
   created_at: string;
 };
 export type PlanItem = { amount: number; date: string; paid_target: number; broken?: boolean };
