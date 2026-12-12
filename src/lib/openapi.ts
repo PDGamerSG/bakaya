@@ -52,6 +52,7 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/intake/extract", tag: "Intake", summary: "Invoice fields from a transcript, with a second-model cross-check when configured", auth: "session", body: S.ExtractBody },
   { method: "post", path: "/api/intake/photo", tag: "Intake", summary: "Invoice fields from a photo of a handwritten bill", auth: "session", body: { multipart: { image: { type: "file", description: "JPEG, PNG, WebP or GIF, up to 5 MB", required: true }, note: { type: "string", description: "Optional hint" } } } },
   // Buyers
+  { method: "get", path: "/api/reports", tag: "Dashboard", summary: "Monthly invoiced vs collected, receivables, DSO, Collection Effectiveness Index, on-time share and buyer concentration", auth: "session", query: { months: "3 to 12, default 9" } },
   { method: "get", path: "/api/buyers", tag: "Buyers", summary: "List buyers with balances, payment history and credit summaries (?inbox=1 for conversation previews)", auth: "session", query: { inbox: "1 for conversation previews and follow-up counts" } },
   { method: "get", path: "/api/buyers/{id}/overview", tag: "Buyers", summary: "Buyer profile, payment timing, invoices and timeline", auth: "session" },
   { method: "get", path: "/api/buyers/{id}/thread", tag: "Buyers", summary: "Buyer messages, calls, payments and oldest open invoice", auth: "session" },
