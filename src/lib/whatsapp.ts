@@ -35,7 +35,7 @@ export const TEMPLATE_FOR: Partial<Record<DeliveryStage, string>> = {
 
 const WA_LANG: Record<string, string> = { "hi-IN": "hi", "bn-IN": "bn", "en-IN": "en", "od-IN": "or" };
 
-export type Delivery = { channel: "whatsapp"; status: "sent" | "simulated" | "skipped" | "failed"; reason?: string; message_id?: string; template?: string; at: string };
+export type Delivery = { channel: "whatsapp"; status: "sent" | "delivered" | "read" | "simulated" | "skipped" | "failed"; status_at?: string; error?: string | null; reason?: string; message_id?: string; template?: string; at: string };
 
 export async function deliverReminder(opts: {
   messageId: string;

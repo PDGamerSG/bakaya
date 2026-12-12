@@ -76,6 +76,10 @@ services:
         sync: false
       - key: WHATSAPP_PHONE_NUMBER_ID
         sync: false
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        generateValue: true
       - key: PRUNE_RUN_BUDGET_USD
         value: "0.50"
       - key: RBI_BANK_RATE_PCT

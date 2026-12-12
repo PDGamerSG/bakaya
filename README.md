@@ -123,7 +123,7 @@ Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 o
   - Each reminder goes from the **supplier's own** WhatsApp Business number, about the supplier's own invoice.
   - Reminders are **utility** templates from Meta's Template Library (PAYMENTS topic: payment due reminder, payment overdue).
   - They go only to buyers who **opted in** on the invoice page. The opt-in names the supplier.
-  - Replying **STOP** withdraws consent and halts the reminders.
+  - Replying **STOP** withdraws consent and halts the reminders; **START** gives it. Inbound replies arrive on a signed webhook (`X-Hub-Signature-256`) and go through the same agent as the in-app simulator.
   - Without Cloud API keys, messages are stored and shown, marked `simulated`.
 - **Calls.** Every call says up front that it is an automated assistant and offers a human callback. There is a cap on attempts per day and an optional 08:00–19:00 IST window. That window is RBI's rule for lenders' recovery agents, used here as best practice. Production calls need an approved number; for service calls TRAI uses the 1600 series.
 

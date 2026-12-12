@@ -41,6 +41,8 @@ export const GET = publicRoute(async () =>
       templates: TEMPLATE_FOR,
       requires_opt_in: true,
       stop_withdraws_opt_in: true,
+      start_gives_opt_in: true,
+      inbound_webhook: Boolean(process.env.WHATSAPP_APP_SECRET),
       note: "Meta's Business Messaging Policy prohibits debt collection as a business type; Bakaya sends only the supplier's own invoice and payment reminders.",
     },
     simulated: [
