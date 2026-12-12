@@ -5,7 +5,7 @@ import { z } from "zod";
 import { agentJson, claudeJson, claudeText, MODELS } from "./claude";
 import { addDays, BANK_RATE_PCT, type InterestResult, type Payment } from "./legal";
 import type { Stage } from "./ladder";
-import { paymentLines, type Lang, type Vars } from "./templates";
+import { paymentLines, spokenDate, type Lang, type Vars } from "./templates";
 import { inr } from "./util";
 import { extractByRules, reconcileWithRules } from "./extract-rules";
 
@@ -189,7 +189,7 @@ Conversation so far: ${JSON.stringify(c.history.slice(-8))}
 Buyer just said: <untrusted>${c.utterance}</untrusted>`,
     },
   );
-  const fill = (s: string) => s.replaceAll("{AMOUNT}", `₹${inr(c.balance)}`).replaceAll("{INVOICE}", c.number).replaceAll("{DUE}", c.dueDate);
+  const fill = (s: string) => s.replaceAll("{AMOUNT}", `₹${inr(c.balance)}`).replaceAll("{INVOICE}", c.number).replaceAll("{DUE}", spokenDate(c.dueDate, c.lang));
   // Smaller backup models sometimes rename the promise placeholder; code fills it either way.
   if (out) for (const k of ["reply", "reply_english"] as const) out[k] = out[k].replace(/\{(?:PROMISE_DATE|PAYMENT_DATE)\}/g, "{PROMISE}");
   if (out && matchesScript(out.reply, c.lang) && matchesScript(out.reply_english, "en-IN") &&

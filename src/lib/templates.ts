@@ -69,13 +69,23 @@ const T: Record<Lang, Partial<Record<Stage, (v: Vars) => string>>> = {
   },
 };
 
-export function templateMessage(stage: Stage, lang: Lang, v: Vars): string {
+const INTL: Record<Lang, string> = { "en-IN": "en-IN", "hi-IN": "hi-IN", "od-IN": "or-IN", "bn-IN": "bn-IN" };
+
+/** "8 December 2026" in the buyer's language; anything that is not a yyyy-mm-dd date passes through. */
+export function spokenDate(value: string, lang: Lang): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  return new Intl.DateTimeFormat(INTL[lang] ?? "en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
+}
+
+export function templateMessage(stage: Stage, lang: Lang, vars: Vars): string {
+  const v = { ...vars, due: spokenDate(vars.due, lang) };
   const f = T[lang]?.[stage] ?? T["en-IN"][stage];
   return f ? f(v) : `${v.supplier}: invoice ${v.number} for ₹${v.amount}. ${v.link}`;
 }
 
 /** Opening line of the AI call. Discloses it is automated (consent + telecom rules). */
-export function callOpening(lang: Lang, v: { buyer: string; supplier: string; number: string; amount: string; due: string; owner?: string }): string {
+export function callOpening(lang: Lang, vars: { buyer: string; supplier: string; number: string; amount: string; due: string; owner?: string }): string {
+  const v = { ...vars, due: spokenDate(vars.due, lang) };
   switch (lang) {
     case "hi-IN":
       return `नमस्ते ${v.buyer} जी, मैं ${v.supplier} की ओर से एक automated assistant${v.owner ? `, ${v.owner} की आवाज़ में` : ""} बोल रही हूँ। Invoice ${v.number} की देय तारीख ${v.due} थी और ₹${v.amount} अभी बकाया हैं। क्या आप बता सकते हैं कि भुगतान कब तक हो जाएगा? अगर आप किसी इंसान से बात करना चाहें, तो बताइए।`;

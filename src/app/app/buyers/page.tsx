@@ -45,7 +45,7 @@ export default function BuyersPage() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="eyebrow">Ledger</p>
+        <p className="eyebrow">Buyers</p>
         <h1 className="mt-2 text-[32px] leading-[1.05] tracking-[-0.045em] text-ink md:text-[40px]">Buyers</h1>
         <p className="mt-2 text-[14px] text-ink-soft">Grades reflect how each buyer has paid your business.</p>
       </header>
