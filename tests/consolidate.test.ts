@@ -33,3 +33,15 @@ describe("one message per buyer", () => {
     expect(combinedMessage("en-IN", { buyer: "M", supplier: "U", lines: lines.map((l) => ({ ...l, daysLate: 0 })) })).not.toContain("15–16");
   });
 });
+
+describe("portal link in combined reminders", () => {
+  it("adds one link to all invoices in every language", () => {
+    const lines = [{ number: "A", balance: 100, due: "2026-12-01", daysLate: 3, link: "https://x/pay/a" }, { number: "B", balance: 200, due: "2026-12-05", daysLate: 0, link: "https://x/pay/b" }];
+    for (const l of ["en-IN", "hi-IN", "od-IN", "bn-IN"] as const) {
+      const m = combinedMessage(l, { buyer: "M", supplier: "U", lines, portal: "https://x/portal/t" });
+      expect(m).toContain("https://x/portal/t");
+      expect(m.indexOf("https://x/portal/t")).toBeLessThan(m.indexOf("STOP"));
+    }
+    expect(combinedMessage("en-IN", { buyer: "M", supplier: "U", lines })).not.toContain("portal");
+  });
+});

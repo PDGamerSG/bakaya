@@ -108,3 +108,6 @@ export const OwnerDisputeBody = z.discriminatedUnion("action", [
 export const OfferBody = z.union([z.object({ option: z.enum(["fast", "middle"]) }), z.object({ action: z.literal("withdraw") })]);
 
 export const ImportBody = z.object({ csv: z.string().min(10).max(500_000), dry_run: z.boolean().default(true) });
+
+export const PortalPayBody = z.object({ invoices: z.array(z.string().max(40)).min(1).max(50).nullish() });
+export const PortalLinkBody = z.object({ rotate: z.boolean().default(false) });

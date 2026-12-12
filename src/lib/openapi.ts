@@ -37,6 +37,8 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/buyers", tag: "Buyers", summary: "Add a buyer (GSTIN checksum validated)", auth: "session", body: S.BuyerBody },
   { method: "get", path: "/api/buyers/{id}/statement", tag: "Buyers", summary: "Statements of account sent to this buyer", auth: "session" },
   { method: "post", path: "/api/buyers/{id}/statement", tag: "Buyers", summary: "Create a balance-confirmation statement with a buyer link", auth: "session" },
+  { method: "get", path: "/api/buyers/{id}/portal", tag: "Buyers", summary: "Buyer portal link (all open invoices in one place)", auth: "session" },
+  { method: "post", path: "/api/buyers/{id}/portal", tag: "Buyers", summary: "Get or rotate the buyer portal link", auth: "session", body: S.PortalLinkBody },
   { method: "post", path: "/api/buyers/{id}/risk", tag: "Buyers", summary: "Public-web risk note on the buyer (web search)", auth: "session" },
   { method: "get", path: "/api/buyers/{id}/odr-application", tag: "Buyers", summary: "MSME ODR application, Guidelines §12.1.4 items a–h", auth: "session" },
   // Invoices
@@ -73,6 +75,8 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/pay/{token}/dispute", tag: "Buyer pages", summary: "Buyer raises a dispute (pauses reminders)", auth: "token", body: S.BuyerDisputeBody },
   { method: "get", path: "/api/pay/{token}/qr", tag: "Buyer pages", summary: "UPI QR code (SVG)", auth: "token" },
   { method: "post", path: "/api/pay/{token}/opt-in", tag: "Buyer pages", summary: "Buyer opts in or out of WhatsApp reminders", auth: "token", body: S.OptInBody },
+  { method: "get", path: "/api/portal/{token}", tag: "Buyer pages", summary: "Buyer portal: every open invoice, balances, interest, offers, disputes", auth: "token" },
+  { method: "post", path: "/api/portal/{token}/pay", tag: "Buyer pages", summary: "Test payment of chosen (or all payable) invoices in full", auth: "token", body: S.PortalPayBody },
   { method: "get", path: "/api/statement/{token}", tag: "Buyer pages", summary: "Statement of account for the buyer", auth: "token" },
   { method: "post", path: "/api/statement/{token}", tag: "Buyer pages", summary: "Buyer confirms or disputes the balance (once)", auth: "token", body: S.StatementResponseBody },
   // Server to server
