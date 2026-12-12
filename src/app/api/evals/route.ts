@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { json, rateLimit } from "@/lib/api";
 import { q } from "@/lib/db";
+import type { ScenarioResult } from "@/lib/benchmark";
 import { GUARDS, legalEvals } from "@/lib/evals";
 import { runIntakeEval, summarise } from "@/lib/intake-eval";
 import { FIELDS, groupBy, accuracy, LANGUAGE_NAME, type Scored } from "@/lib/intake-score";
@@ -31,6 +32,34 @@ async function storedRuns(): Promise<{ latest: RunRow | null; history: Omit<RunR
   } catch {
     return { latest: null, history: [] };
   }
+}
+
+/** The committed ladder benchmark (pnpm bench:ladder); a unit test keeps it in step with the code. */
+async function ladderBench(): Promise<ScenarioResult[] | null> {
+  try {
+    return JSON.parse(await readFile(join(process.cwd(), "results", "ladder-benchmark.json"), "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function benchTable(rs: ScenarioResult[]): string {
+  const pp = (x: number) => `${x > 0 ? "+" : ""}${x}`;
+  return `<table class="tight"><thead><tr><th>Assumptions</th><th class="n">By hand</th><th class="n">Ladder</th><th class="n">Difference (95% CI)</th><th class="n">Runs ahead / behind</th><th class="n">Owner steps: hand</th><th class="n">ladder</th></tr></thead><tbody>${rs
+    .map(
+      (s) =>
+        `<tr><td title="${esc(s.why)}">${esc(s.label)}</td><td class="n">${s.manual.within90Pct.mean}%</td><td class="n">${s.bakaya.within90Pct.mean}%</td><td class="n">${pp(s.gain90.mean)} pts (${s.gain90.lo} to ${s.gain90.hi})</td><td class="n">${s.ladderAhead} / ${s.ladderBehind}</td><td class="n">${s.manual.ownerStepsPerInvoice.mean}</td><td class="n">${s.bakaya.ownerStepsPerInvoice.mean}</td></tr>`,
+    )
+    .join("")}</tbody></table>`;
+}
+
+/** Plain statement of the baseline the ladder does not beat, computed from the numbers so it never goes stale. */
+function diligentNote(rs: ScenarioResult[]): string {
+  const d = rs.find((r) => r.id === "diligent-owner");
+  if (!d) return "";
+  const ratio = d.bakaya.ownerStepsPerInvoice.mean > 0 ? Math.round(d.manual.ownerStepsPerInvoice.mean / d.bakaya.ownerStepsPerInvoice.mean) : null;
+  const verb = d.gain90.mean < 0 ? `collects ${Math.abs(d.gain90.mean)} points more` : `collects ${d.gain90.mean} points less`;
+  return `An owner who personally follows up every week ${verb} within 90 days than the ladder in this model${ratio ? `, with about ${ratio} times as many owner steps (${d.manual.ownerStepsPerInvoice.mean} vs ${d.bakaya.ownerStepsPerInvoice.mean} per invoice)` : ""}.`;
 }
 
 const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
@@ -63,6 +92,7 @@ export async function GET(req: NextRequest) {
   const dataset = { train: await lineCount("data/intake/train.jsonl"), test: await lineCount("data/intake/test.jsonl") };
   const rules = await runIntakeEval({ mode: "rules" });
   const { latest, history } = await storedRuns();
+  const bench = await ladderBench();
   const data = {
     generated_at: new Date().toISOString(),
     bank_rate_pct: BANK_RATE_PCT,
@@ -75,6 +105,7 @@ export async function GET(req: NextRequest) {
       history: history.map((h) => ({ id: h.id, mode: h.mode, model: h.model, ran_at: iso(h.created_at), summary: h.summary })),
       rules_fallback: { ran_at: rules.ran_at, summary: rules.summary, results: rules.results },
     },
+    ladder_benchmark: bench,
   };
   if (req.nextUrl.searchParams.get("format") === "json") return json(data);
 
@@ -110,7 +141,14 @@ ${
 <h3>Without any model (offline fallback, computed live)</h3>
 <p class="muted small">What an owner gets when every model call fails. Computed on every page load by <code>src/lib/extract-rules.ts</code>; the owner reviews the draft and answers a question for anything it could not read.</p>
 <div class="terms">${headline(rules.summary)}</div>
-${fieldTable(rules.results)}${missList(rules.results)}`;
+${fieldTable(rules.results)}${missList(rules.results)}
+<h2>Reminder ladder vs chasing by hand (simulation)</h2>
+<p>A simulation, not field data. Each row runs ${bench?.[0]?.runs ?? 30} seeded simulations of 400 invoices through the real ladder offsets and the real s.15/s.16 rules, and compares the share of invoice value collected within 90 days of the sale. Both arms get the same random draws for each invoice, so a difference comes only from how it is chased. Buyer behaviour is assumed; change the assumptions yourself at <a href="/simulate">/simulate</a>.</p>
+${
+  bench
+    ? `${benchTable(bench)}<p class="small muted">Owner steps per invoice: by hand, every follow-up is the owner's own message or call; with the ladder, messages go out by themselves and only calls, demand letters and case packets wait for one approval. ${diligentNote(bench)} Source: <code>src/lib/benchmark.ts</code>, <code>results/ladder-benchmark.json</code>.</p>`
+    : '<p class="muted">Benchmark file not found.</p>'
+}`;
   return new NextResponse(shell("Bakaya evals", body).replace('<p class="noprint small muted">Use your browser\'s Print command to save this as a PDF.</p>', ""), {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" },
   });
