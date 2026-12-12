@@ -116,6 +116,9 @@ export function InvoiceHeader({ d }: { d: InvoiceDetail }) {
         <a href={path} target="_blank" rel="noopener noreferrer" className={actionClass("ghost")}>
           <ExternalLink aria-hidden /> Buyer&apos;s pay page
         </a>
+        <a href={`/api/invoices/${inv.id}/print`} target="_blank" rel="noopener noreferrer" className={actionClass("ghost")}>
+          <FileText aria-hidden /> Print invoice
+        </a>
         <Link href={`/app/invoices/${inv.id}/packet`} className={actionClass("ghost")}>
           <FileText aria-hidden /> Open ODR packet
         </Link>

@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { fmtDate, inr } from "@/lib/client";
+import { fmtDate } from "@/lib/client";
 import { Chip } from "./section";
 import type { InvoiceDetail } from "./types";
 
@@ -52,28 +52,6 @@ export function BuyerPanel({ d }: { d: InvoiceDetail }) {
               </li>
             ))}
           </ul>
-        </div>
-      )}
-
-      {d.settlement && (
-        <div>
-          <h3 className="font-display text-[20px] text-ink">Settlement offers</h3>
-          <p className="mt-1 text-[13px] text-ink-soft figures">Full claim today {inr(d.settlement.full_claim, 2)}</p>
-          <ul className="mt-3 space-y-2">
-            {d.settlement.options.map((o) => (
-              <li key={o.id} className="rounded-[4px] bg-[#fbfcf7] px-3 py-2.5 shadow-[0_0_0_1px_rgb(28_35_64/0.08)]">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="text-[13px] text-ink">{o.label}</p>
-                  <p className="text-[14px] font-semibold text-ink figures">{inr(o.amount)}</p>
-                </div>
-                <p className="mt-0.5 text-[12px] text-ink-soft">
-                  {o.pay_by ? `Pay by ${fmtDate(o.pay_by)} · ` : ""}
-                  {o.waives === "nothing" ? "You give up nothing" : `You give up ${o.waives}`}
-                </p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-[12px] leading-snug text-ink-soft">{d.settlement.note}</p>
         </div>
       )}
 

@@ -1,0 +1,379 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { FileUp, Loader2, Mic, Send, Square } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "cn";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { api, fmtDate, inr } from "@/lib/client";
+
+/* ---------------------------------------------------------------- Ask Bakaya */
+
+type AskResult = {
+  question: string;
+  heard: { transcript: string } | null;
+  answer: string;
+  language: string;
+  source: "claude" | "template";
+  tool_calls: { name: string; input: unknown }[];
+  audio: { audioBase64: string; mime: string } | null;
+};
+
+const TOOL_LABEL: Record<string, string> = {
+  business_summary: "your totals",
+  list_invoices: "invoices",
+  buyer_profile: "a buyer's record",
+  cash_forecast: "the cash forecast",
+  next_actions: "what waits for you",
+  receivables_ageing: "how late the money is",
+};
+
+const EXAMPLES = ["Who owes me the most?", "କେତେ ଟଙ୍କା ବାକି ଅଛି?", "इस हफ्ते क्या करना है?", "How much is more than 45 days late?"];
+
+function pickMime() {
+  if (typeof MediaRecorder === "undefined") return undefined;
+  for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"]) if (MediaRecorder.isTypeSupported(m)) return m;
+  return undefined;
+}
+
+/** Ask a question by voice or text, in any of the four languages; the answer is read from the owner's own records. */
+export function AskBakaya() {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [result, setResult] = useState<AskResult | null>(null);
+  const recRef = useRef<MediaRecorder | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => () => audioRef.current?.pause(), []);
+
+  const show = async (r: AskResult) => {
+    setResult(r);
+    if (r.audio) {
+      audioRef.current?.pause();
+      const a = new Audio(`data:${r.audio.mime};base64,${r.audio.audioBase64}`);
+      audioRef.current = a;
+      await a.play().catch(() => {});
+    }
+  };
+
+  const ask = async (q: string) => {
+    if (q.trim().length < 2) return;
+    setBusy(true);
+    try {
+      await show(await api<AskResult>("/api/ask", { body: { question: q.trim(), speak: true } }));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleMic = async () => {
+    if (recording) {
+      recRef.current?.stop();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = pickMime();
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setRecording(false);
+        const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+        const form = new FormData();
+        form.append("audio", blob, "question.webm");
+        form.append("speak", "true");
+        setBusy(true);
+        try {
+          await show(await api<AskResult>("/api/ask", { form }));
+        } catch (e) {
+          toast.error((e as Error).message);
+        } finally {
+          setBusy(false);
+        }
+      };
+      recRef.current = rec;
+      rec.start();
+      setRecording(true);
+      setTimeout(() => rec.state === "recording" && rec.stop(), 15_000);
+    } catch {
+      toast.error("The microphone is not available. Type the question instead.");
+    }
+  };
+
+  return (
+    <section aria-labelledby="ask-h" className="rounded-[6px] border border-ink/15 bg-paper-2/60 p-5 md:p-6">
+      <h2 id="ask-h" className="font-display text-[22px] text-ink">
+        Ask Bakaya
+      </h2>
+      <p className="mt-1 text-[14px] text-ink-soft">Speak or type in Odia, Hindi, Bengali or English. Answers come from your own ledger, read aloud.</p>
+      <form
+        className="mt-4 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void ask(text);
+        }}
+      >
+        <button
+          type="button"
+          onClick={toggleMic}
+          disabled={busy}
+          aria-label={recording ? "Stop recording" : "Ask by voice"}
+          className={cn(
+            "inline-flex size-10 shrink-0 items-center justify-center rounded-full transition-[background-color,transform] active:scale-[0.95] disabled:opacity-60",
+            recording ? "animate-pulse bg-khata text-[#fbf6f2]" : "bg-ink text-paper hover:bg-ink/85",
+          )}
+        >
+          {recording ? <Square className="size-4" /> : <Mic className="size-4" />}
+        </button>
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={recording ? "Listening… tap the square to stop" : "Who owes me the most?"}
+          aria-label="Your question"
+          className="h-10 min-w-0 flex-1 rounded-md border border-ink/15 bg-paper px-3 text-[15px] text-ink outline-none focus:border-carbon"
+        />
+        <button
+          type="submit"
+          disabled={busy || text.trim().length < 2}
+          className="inline-flex h-10 items-center gap-1.5 rounded-md bg-khata px-3.5 text-[14px] font-medium text-[#fbf6f2] disabled:opacity-50"
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
+          Ask
+        </button>
+      </form>
+      {!result && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {EXAMPLES.map((q) => (
+            <button key={q} type="button" onClick={() => { setText(q); void ask(q); }} className="rounded-full border border-ink/15 px-2.5 py-1 text-[12px] text-ink-soft hover:border-ink/40 hover:text-ink">
+              {q}
+            </button>
+          ))}
+        </div>
+      )}
+      {result && (
+        <div className="mt-4 border-t border-ink/10 pt-4">
+          {result.heard && <p className="text-[13px] text-ink-soft">You asked: “{result.heard.transcript}”</p>}
+          <p className="mt-1 text-[16px] leading-[1.6] text-ink">{result.answer}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-soft">
+            {result.tool_calls.length > 0 ? (
+              <>
+                <span>Looked at</span>
+                {[...new Set(result.tool_calls.map((t) => t.name))].map((n) => (
+                  <span key={n} className="rounded-full bg-carbon/10 px-2 py-0.5 text-carbon">
+                    {TOOL_LABEL[n] ?? n}
+                  </span>
+                ))}
+              </>
+            ) : (
+              <span>{result.source === "template" ? "Standard summary (no model key set)" : "Answered from your ledger"}</span>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ---------------------------------------------------------------- Ageing */
+
+export type Ageing = {
+  buckets: { id: string; label: string; amount: number; share: number }[];
+  beyond_45_days: number;
+  dso_days: number | null;
+  avg_days_to_pay: number | null;
+  on_time_share: number | null;
+};
+
+const BUCKET_COLOR: Record<string, string> = {
+  not_due: "bg-stamp/70",
+  d1_15: "bg-haldi/70",
+  d16_45: "bg-[#c8691a]",
+  d46_90: "bg-khata/80",
+  d90_plus: "bg-khata-deep",
+};
+
+/** How old the unpaid money is, as one stacked bar, with the usual collection measures. */
+export function AgeingBar({ a }: { a: Ageing }) {
+  const total = a.buckets.reduce((s, b) => s + b.amount, 0);
+  if (!total) return null;
+  return (
+    <section aria-labelledby="ageing-h">
+      <h2 id="ageing-h" className="font-display text-[24px] text-ink">
+        How late the money is
+      </h2>
+      <p className="mt-1 text-[14px] text-ink-soft">Days past the s.15 due date. Past 45 days, the buyer loses the tax deduction and must report you in MSME Form I.</p>
+      <div className="mt-5 flex h-4 w-full overflow-hidden rounded-full bg-ink/[0.06]" role="img" aria-label="Unpaid money by days late">
+        {a.buckets.filter((b) => b.amount > 0).map((b) => (
+          <div key={b.id} className={cn("h-full", BUCKET_COLOR[b.id])} style={{ width: `${(b.amount / total) * 100}%` }} title={`${b.label}: ${inr(b.amount)}`} />
+        ))}
+      </div>
+      <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px] md:grid-cols-5">
+        {a.buckets.map((b) => (
+          <li key={b.id} className="flex items-center gap-2">
+            <span className={cn("size-2.5 shrink-0 rounded-full", BUCKET_COLOR[b.id])} aria-hidden />
+            <span className="text-ink-soft">{b.label}</span>
+            <span className="ml-auto text-ink figures md:ml-0">{inr(b.amount)}</span>
+          </li>
+        ))}
+      </ul>
+      <dl className="mt-5 grid grid-cols-2 gap-4 text-[13px] md:grid-cols-4">
+        <Fact label="Beyond 45 days" value={inr(a.beyond_45_days)} />
+        <Fact label="Days sales outstanding" value={a.dso_days === null ? "–" : `${a.dso_days} days`} />
+        <Fact label="Average days to pay" value={a.avg_days_to_pay === null ? "–" : `${a.avg_days_to_pay} days`} />
+        <Fact label="Paid on time" value={a.on_time_share === null ? "–" : `${Math.round(a.on_time_share * 100)}%`} />
+      </dl>
+    </section>
+  );
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-ink-soft">{label}</dt>
+      <dd className="mt-0.5 font-display text-[20px] text-ink figures">{value}</dd>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------- Import */
+
+type Preview = {
+  summary: { invoices: number; duplicates: number; fully_paid_skipped: number; new_buyers: number; outstanding: number; overdue: number; interest_accrued: number };
+  rows: { line: number; number: string | null; buyer: string; buyer_status: string; duplicate: boolean; due_date: string; balance: number; days_overdue: number; interest: number }[];
+  errors: { line: number; errors: string[] }[];
+};
+
+/** Bring an existing ledger in from a CSV or Tally export: preview first, then import. */
+export function ImportLedger({ onDone }: { onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [csv, setCsv] = useState("");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const readFile = async (f: File | undefined) => {
+    if (!f) return;
+    setCsv(await f.text());
+    setPreview(null);
+  };
+
+  const run = async (dry: boolean) => {
+    setBusy(true);
+    try {
+      if (dry) setPreview(await api<Preview>("/api/invoices/import", { body: { csv, dry_run: true } }));
+      else {
+        const r = await api<{ imported: number }>("/api/invoices/import", { body: { csv, dry_run: false } });
+        toast.success(`Imported ${r.imported} invoices. Each buyer gets one up-to-date reminder.`);
+        setOpen(false);
+        setCsv("");
+        setPreview(null);
+        onDone();
+      }
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/15 px-3 text-[13px] text-ink transition-colors hover:border-ink/40"
+      >
+        <FileUp className="size-3.5" /> Import ledger
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-[720px]">
+          <DialogHeader>
+            <DialogTitle>Import unpaid invoices</DialogTitle>
+            <DialogDescription>
+              From Excel or a Tally export, saved as CSV. Nothing is created until you check the preview.{" "}
+              <a href="/api/invoices/import" download className="text-carbon underline underline-offset-4">
+                Download the template
+              </a>
+              .
+            </DialogDescription>
+          </DialogHeader>
+          <input type="file" accept=".csv,text/csv" onChange={(e) => readFile(e.target.files?.[0])} className="text-[13px]" aria-label="CSV file" />
+          <textarea
+            value={csv}
+            onChange={(e) => {
+              setCsv(e.target.value);
+              setPreview(null);
+            }}
+            rows={5}
+            placeholder="…or paste the CSV here"
+            className="w-full rounded-md border border-ink/15 bg-paper p-2 font-mono text-[12px] text-ink outline-none focus:border-carbon"
+          />
+          {preview && (
+            <div className="space-y-3 text-[13px]">
+              <p className="text-ink">
+                {preview.summary.invoices} to import ({preview.summary.new_buyers} new buyers), {inr(preview.summary.outstanding)} owed, {inr(preview.summary.interest_accrued)} interest built up.
+                {preview.summary.duplicates ? ` ${preview.summary.duplicates} already on file.` : ""}
+                {preview.summary.fully_paid_skipped ? ` ${preview.summary.fully_paid_skipped} fully paid, skipped.` : ""}
+              </p>
+              {preview.errors.length > 0 && (
+                <ul className="rounded-[3px] bg-khata/[0.08] px-3 py-2 text-khata">
+                  {preview.errors.map((e) => (
+                    <li key={e.line}>
+                      Line {e.line}: {e.errors.join("; ")}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-left">
+                  <thead className="text-ink-soft">
+                    <tr>
+                      <th className="py-1 pr-3 font-normal">Invoice</th>
+                      <th className="py-1 pr-3 font-normal">Buyer</th>
+                      <th className="py-1 pr-3 font-normal">Due (s.15)</th>
+                      <th className="py-1 pr-3 text-right font-normal">Balance</th>
+                      <th className="py-1 text-right font-normal">Interest</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {preview.rows.map((r) => (
+                      <tr key={r.line} className={cn("border-t border-ink/10", r.duplicate && "opacity-50")}>
+                        <td className="py-1 pr-3 font-mono text-[12px]">{r.number ?? "new"}</td>
+                        <td className="py-1 pr-3">
+                          {r.buyer} {r.buyer_status === "new" && <span className="text-ink-soft">(new)</span>}
+                        </td>
+                        <td className="py-1 pr-3">
+                          {fmtDate(r.due_date)}
+                          {r.days_overdue > 0 && <span className="text-khata"> · {r.days_overdue}d late</span>}
+                        </td>
+                        <td className="py-1 pr-3 text-right figures">{inr(r.balance)}</td>
+                        <td className="py-1 text-right figures text-khata">{inr(r.interest, 2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => run(true)} disabled={busy || csv.length < 10} className="inline-flex h-9 items-center gap-1.5 rounded-md border border-ink/15 px-3 text-[13px] text-ink disabled:opacity-50">
+              {busy && !preview ? <Loader2 className="size-3.5 animate-spin" /> : null} Preview
+            </button>
+            <button
+              type="button"
+              onClick={() => run(false)}
+              disabled={busy || !preview || preview.errors.length > 0 || preview.summary.invoices === 0}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-khata px-3.5 text-[13px] font-medium text-[#fbf6f2] disabled:opacity-50"
+            >
+              {busy && preview ? <Loader2 className="size-3.5 animate-spin" /> : null} Import {preview?.summary.invoices ?? ""} invoices
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
