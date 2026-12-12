@@ -144,3 +144,69 @@ export async function claudeText(
   }
   return null;
 }
+
+export type ClientTool = { def: Anthropic.Tool; run: (input: unknown) => Promise<unknown> | unknown };
+
+/**
+ * Manual tool loop over client tools the caller defines (read-only in Bakaya).
+ * The full assistant content, thinking blocks included, goes back unchanged on
+ * every turn. Returns the final text and the calls made, or null when no key is
+ * configured, the model refuses, or every connection fails.
+ */
+export async function claudeTools(
+  ctx: Ctx,
+  opts: { model: string; system: string; user: string; tools: ClientTool[]; maxTurns?: number; maxTokens?: number; effort?: Effort },
+): Promise<{ text: string; calls: { name: string; input: unknown }[] } | null> {
+  const byName = new Map(opts.tools.map((t) => [t.def.name, t]));
+  for (const conn of connections()) {
+    try {
+      const messages: Anthropic.MessageParam[] = [{ role: "user", content: opts.user }];
+      const calls: { name: string; input: unknown }[] = [];
+      for (let turn = 0; turn < (opts.maxTurns ?? 5); turn++) {
+        const msg = await conn.client.messages.create(
+          {
+            model: opts.model,
+            max_tokens: opts.maxTokens ?? 2000,
+            system: opts.system,
+            messages,
+            tools: opts.tools.map((t) => t.def),
+            tool_choice: { type: "auto" },
+            output_config: { effort: opts.effort ?? "low" },
+          },
+          { headers: headersFor(ctx, conn.gateway) },
+        );
+        await record(ctx, opts.model, conn.gateway, msg.usage, (msg as unknown as { prune_metadata?: unknown }).prune_metadata);
+        if (msg.stop_reason === "refusal") break;
+        if (msg.stop_reason !== "tool_use") {
+          const text = msg.content
+            .filter((b): b is Anthropic.TextBlock => b.type === "text")
+            .map((b) => b.text)
+            .join("")
+            .trim();
+          return text ? { text, calls } : null;
+        }
+        messages.push({ role: "assistant", content: msg.content });
+        const results: Anthropic.ToolResultBlockParam[] = [];
+        for (const block of msg.content) {
+          if (block.type !== "tool_use") continue;
+          const tool = byName.get(block.name);
+          calls.push({ name: block.name, input: block.input });
+          let content: string;
+          let isError = false;
+          try {
+            content = tool ? JSON.stringify(await tool.run(block.input)) : JSON.stringify({ error: `unknown tool ${block.name}` });
+            isError = !tool;
+          } catch (err) {
+            content = JSON.stringify({ error: err instanceof Error ? err.message : "tool failed" });
+            isError = true;
+          }
+          results.push({ type: "tool_result", tool_use_id: block.id, content, ...(isError ? { is_error: true } : {}) });
+        }
+        messages.push({ role: "user", content: results });
+      }
+    } catch (err) {
+      console.error(`[claude:${ctx.feature}] ${conn.gateway} failed:`, err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : err);
+    }
+  }
+  return null;
+}

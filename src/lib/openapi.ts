@@ -25,6 +25,7 @@ export const OPERATIONS: Op[] = [
   // Dashboard
   { method: "get", path: "/api/dashboard", tag: "Dashboard", summary: "KPIs, invoices, buyer scores, cash forecast", auth: "session", query: { tick: "1 to run due ladder steps first" } },
   { method: "post", path: "/api/clock", tag: "Dashboard", summary: "Move the demo clock and run what came due", auth: "session", body: S.ClockBody },
+  { method: "post", path: "/api/ask", tag: "Dashboard", summary: "Ask Bakaya: a question by text or voice, answered in the owner's language from read-only tools", auth: "session", body: S.AskBody },
   { method: "get", path: "/api/digest", tag: "Dashboard", summary: "Owner briefing in the owner's language", auth: "session", query: { audio: "1 to include spoken audio", provider: "sarvam (default) or gnani" } },
   { method: "get", path: "/api/export", tag: "Dashboard", summary: "Invoices as CSV", auth: "session" },
   // Intake
