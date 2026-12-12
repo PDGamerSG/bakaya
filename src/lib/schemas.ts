@@ -191,3 +191,8 @@ export const Gstr1Query = z.object({
   period: z.string().regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/, "Use a month such as 2026-11."),
   format: z.enum(["json", "csv"]).default("json"),
 });
+
+export const OwnerChatBody = z.object({
+  text: z.string().trim().min(1).max(600),
+  language: z.enum(["hi-IN", "od-IN", "bn-IN", "en-IN"]).nullish(),
+});

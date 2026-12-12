@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CircleCheck, Phone, Send } from "lucide-react";
 import { cn } from "cn";
 import { toast } from "sonner";
+import { OwnerChat } from "@/components/app/owner-chat";
 import { useShell } from "@/components/app/shell";
 import { eventTime, indiaDay, rupees } from "@/lib/activity";
 import { api, fmtDate, LANG_NAME } from "@/lib/client";
@@ -28,6 +29,7 @@ export default function InboxPage() {
     return () => controller.abort();
   }, [version]);
 
+  const ownerOpen = selected === "__owner" || !selected;
   const current = buyers?.find((b) => b.id === selected) ?? buyers?.[0];
   return (
     <div className="mx-auto max-w-4xl">
@@ -45,10 +47,19 @@ export default function InboxPage() {
               </span>
             </header>
             <div className="divide-y divide-border border-t border-border md:max-h-[min(66dvh,620px)] md:overflow-y-auto">
+              <button type="button" onClick={() => setSelected("__owner")}
+                className={cn("flex w-full items-center gap-3 px-4 py-4 text-left hover:bg-paper", ownerOpen && "md:bg-khata/6")}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-khata font-medium text-white" aria-hidden>B</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-ink">You ↔ Bakaya</span>
+                  <span className="mt-0.5 block truncate text-[13px] text-ink-soft">Say a sale or ask about your money</span>
+                </span>
+                <span className="rounded-full bg-stamp/10 px-2 py-0.5 text-xs font-medium text-stamp">Owner</span>
+              </button>
               {buyers.map((b) => (
                 <button type="button" key={b.id} onClick={() => setSelected(b.id)}
                   className={cn("flex w-full items-center gap-3 px-4 py-4 text-left hover:bg-paper",
-                    b.id === current.id && "md:bg-khata/6")}>
+                    !ownerOpen && b.id === current.id && "md:bg-khata/6")}>
                   <span className="grid size-9 shrink-0 place-items-center rounded-full bg-paper-2 font-medium text-khata" aria-hidden>{b.name.slice(0, 1)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-ink">{b.name}</span>
@@ -64,7 +75,11 @@ export default function InboxPage() {
             </div>
           </section>
           <div className={cn(!selected && "hidden md:block")}>
-            <ConversationView key={current.id} selected={!!selected} buyer={current} back={() => setSelected("")} />
+            {ownerOpen ? (
+              <OwnerChat selected={!!selected} back={() => setSelected("")} />
+            ) : (
+              <ConversationView key={current.id} selected={!!selected} buyer={current} back={() => setSelected("")} />
+            )}
           </div>
         </div>
       )}
