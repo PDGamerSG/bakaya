@@ -31,10 +31,12 @@ function pickMime() {
 export function Recorder({
   onRecorded,
   onUseTyping,
+  consent = false,
   busy,
 }: {
   onRecorded: (audio: Blob) => void;
-  onUseTyping: () => void;
+  onUseTyping?: () => void;
+  consent?: boolean;
   busy?: boolean;
 }) {
   const [state, setState] = useState<"idle" | "requesting" | "recording">("idle");
@@ -61,7 +63,10 @@ export function Recorder({
     bars.current?.querySelectorAll<HTMLElement>("[data-bar]").forEach((b) => (b.style.transform = "scaleY(0.08)"));
   }, []);
 
-  useEffect(() => cleanup, [cleanup]);
+  useEffect(() => () => {
+    if (recorder.current) recorder.current.onstop = null;
+    cleanup();
+  }, [cleanup]);
 
   const stop = useCallback(() => {
     if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
@@ -76,6 +81,10 @@ export function Recorder({
     setState("requesting");
     try {
       const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      if (!bars.current) {
+        s.getTracks().forEach((track) => track.stop());
+        return;
+      }
       stream.current = s;
       const mime = pickMime();
       const rec = new MediaRecorder(s, mime ? { mimeType: mime } : undefined);
@@ -171,7 +180,8 @@ export function Recorder({
             <span className="figures">{Math.ceil(left)} s left</span>. Tap the button when you are done.
           </>
         )}
-        {state === "idle" && !busy && (
+        {state === "idle" && !busy && consent && "Tap to record. Read the full sentence in 5 to 30 seconds."}
+        {state === "idle" && !busy && !consent && (
           <>
             Tap and say who bought, what, how many, at what rate, and when they will pay.
             <br />
@@ -183,10 +193,10 @@ export function Recorder({
 
       {error && (
         <div role="alert" className="w-full max-w-[30rem] rounded-xl border border-danger/25 bg-danger/[0.05] px-4 py-3 text-left text-[14px] leading-[1.55] text-ink">
-          <p>{MIC_MESSAGE[error]}</p>
-          <button type="button" onClick={onUseTyping} className="mt-2 font-medium text-carbon underline underline-offset-4">
+          <p>{consent ? "Could not record. Check your microphone and browser permissions." : MIC_MESSAGE[error]}</p>
+          {onUseTyping && <button type="button" onClick={onUseTyping} className="mt-2 font-medium text-carbon underline underline-offset-4">
             Type the sale instead
-          </button>
+          </button>}
         </div>
       )}
     </div>

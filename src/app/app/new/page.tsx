@@ -1,5 +1,7 @@
 "use client";
 
+import { recordingWav } from "@/lib/recording";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
@@ -33,7 +35,7 @@ export default function NewInvoicePage() {
 
   const [mode, setMode] = useState<Mode>("speak");
   const [language, setLanguage] = useState<string>("");
-  const [provider, setProvider] = useState<"sarvam" | "gnani">("sarvam");
+  const [provider, setProvider] = useState("");
   const [busy, setBusy] = useState<Busy>(null);
   const [typed, setTyped] = useState("");
   const [heard, setHeard] = useState<TranscribeResponse | null>(null);
@@ -53,10 +55,9 @@ export default function NewInvoicePage() {
     setExtractError(null);
     try {
       const form = new FormData();
-      const ext = audio.type.includes("ogg") ? "ogg" : audio.type.includes("mp4") ? "m4a" : "webm";
-      form.append("audio", audio, `voice-note.${ext}`);
+      form.append("audio", await recordingWav(audio), "voice-note.wav");
       if (language) form.append("language", language);
-      form.append("provider", provider);
+      if (provider) form.append("provider", provider);
       const r = await api<TranscribeResponse>("/api/intake/transcribe", { form });
       if (!r.transcript?.trim()) {
         toast.error("Nothing was heard in that recording. Try again a little closer to the microphone.");
@@ -194,9 +195,10 @@ export default function NewInvoicePage() {
                       <NativeSelect
                         id={providerId}
                         value={provider}
-                        onChange={(e) => setProvider(e.target.value as "sarvam" | "gnani")}
+                        onChange={(e) => setProvider(e.target.value)}
                         className="mt-1"
                       >
+                        <option value="">Automatic</option>
                         <option value="sarvam">Sarvam</option>
                         <option value="gnani">Gnani</option>
                       </NativeSelect>
@@ -206,7 +208,7 @@ export default function NewInvoicePage() {
               )}
             </div>
             {mode === "speak" && provider === "gnani" && language === "od-IN" && (
-              <p className="-mt-2 text-[13px] text-ink-soft">Gnani does not list Odia. Choose Sarvam for an Odia voice note.</p>
+              <p className="-mt-2 text-[13px] text-ink-soft">Odia recordings use Sarvam when it is available.</p>
             )}
 
             <div className="rounded-2xl border border-border bg-surface p-5 md:p-6">

@@ -1,5 +1,7 @@
 "use client";
 
+import { recordingWav } from "@/lib/recording";
+
 import { useEffect, useRef, useState } from "react";
 import { FileUp, Landmark, Loader2, Mic, Send, Square } from "lucide-react";
 import { toast } from "sonner";
@@ -87,10 +89,10 @@ export function AskBakaya() {
         setRecording(false);
         const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
         const form = new FormData();
-        form.append("audio", blob, "question.webm");
         form.append("speak", "true");
         setBusy(true);
         try {
+          form.append("audio", await recordingWav(blob), "question.wav");
           await show(await api<AskResult>("/api/ask", { form }));
         } catch (e) {
           toast.error((e as Error).message);

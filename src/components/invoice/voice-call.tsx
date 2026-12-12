@@ -1,5 +1,7 @@
 "use client";
 
+import { recordingWav } from "@/lib/recording";
+
 import { useEffect, useRef, useState } from "react";
 import { IndianRupee, Mic, PhoneCall, PhoneOff, Square, Volume2 } from "lucide-react";
 import { toast } from "sonner";
@@ -166,9 +168,9 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
     stopAudio();
     setBusy("turn");
     const form = new FormData();
-    if (input.audio) form.append("audio", input.audio, "buyer.webm");
     if (input.text) form.append("text", input.text);
     try {
+      if (input.audio) form.append("audio", await recordingWav(input.audio), "buyer.wav");
       const r = await api<TurnRes>(`/api/invoices/${inv.id}/call/${live.id}/turn`, { form });
       push({ role: "buyer", text: r.heard || input.text || "…", intent: r.intent });
       push({ role: "agent", text: r.reply, english: r.reply_english });

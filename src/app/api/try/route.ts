@@ -24,7 +24,7 @@ export const POST = publicRoute(async (req) => {
   const fromModel = await extractInvoice({ businessId: "biz_utkal" }, args);
   const extracted = fromModel ?? extractByRules(args);
   return json({
-    extractor: fromModel ? "claude" : "rules",
+    extractor: fromModel?.extractor ?? "rules",
     extracted,
     preview: previewSale(extracted, today),
     today,

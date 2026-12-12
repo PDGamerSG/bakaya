@@ -390,7 +390,7 @@ async function deadlineNudge(biz: Business, inv: Invoice, buyer: Buyer, today: s
 
 /** Writes, stores and delivers one ladder reminder for one invoice. */
 async function sendLadderMessage(biz: Business, inv: Invoice, buyer: Buyer, step: Step, today: string) {
-  const prev = await q<{ body: string }>(`SELECT body FROM messages WHERE invoice_id = $1 AND direction = 'out' ORDER BY created_at`, [inv.id]);
+  const prev = await q<{ body: string }>(`SELECT body FROM messages WHERE invoice_id = $1 AND business_id = $2 AND direction = 'out' ORDER BY created_at`, [inv.id, biz.id]);
   const interest = step.stage === "firm_reminder" ? invoiceInterest(inv, today) : null;
   const cost = step.stage === "firm_reminder" ? buyerCost(inv, buyer.name, today, checkEligibility(biz).eligible) : null;
   const leverage = cost?.applies ? `Note: ${cost.headline} (MSMED Act s.16/s.23, Income-tax s.43B(h)${cost.items.some((i) => i.id === "msme_form_1" && i.status !== "not_applicable") ? ", MSME Form I" : ""}).` : null;
@@ -430,7 +430,7 @@ async function sendLadderMessage(biz: Business, inv: Invoice, buyer: Buyer, step
     language: buyer.language,
     params: { buyer: buyer.contact_name || buyer.name, supplier: biz.name, invoice: inv.number, amount: `₹${inv.total.toLocaleString("en-IN")}`, due: inv.due_date, link: payLink(inv.pay_token) },
   });
-  await q(`UPDATE ladder_steps SET status = 'done', done_at = now(), payload = $2 WHERE id = $1`, [step.id, JSON.stringify({ source: draft.source, simulated_channel: "whatsapp" })]);
+  await q(`UPDATE ladder_steps SET status = 'done', done_at = now(), payload = $2 WHERE id = $1 AND business_id = $3`, [step.id, JSON.stringify({ source: draft.source, simulated_channel: "whatsapp" }), biz.id]);
   await audit(biz.id, inv.id, "agent", `reminder.sent`, { stage: step.stage, language: buyer.language, wording: draft.source, delivery: delivery.status });
 }
 

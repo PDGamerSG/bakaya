@@ -63,5 +63,10 @@ export async function clearSession() {
 export async function currentBusiness(): Promise<Business | null> {
   const bizId = verifySession((await cookies()).get(SESSION_COOKIE)?.value);
   if (!bizId) return null;
-  return one<Business>("SELECT * FROM businesses WHERE id = $1", [bizId]);
+  // Session and dashboard responses include this object. Keep private embeddings out.
+  return one<Business>(
+    `SELECT id,name,owner_name,phone,email,address,city,state,udyam_no,category,nic_code,
+            gstin,upi_id,language,clock_offset_days,created_at,wa_phone_number_id,sandbox_of,negotiation
+       FROM businesses WHERE id = $1`, [bizId],
+  );
 }

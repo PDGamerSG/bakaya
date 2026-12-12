@@ -1,6 +1,6 @@
+import { voiceProvider } from "@/lib/schemas";
 import { audioFromForm, json, rateLimit, route } from "@/lib/api";
 import { callTurnFromBuyer } from "@/lib/calls";
-import type { VoiceProvider } from "@/lib/voice";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 90;
@@ -14,6 +14,6 @@ export const POST = route<{ id: string; callId: string }>(async (req, { biz, par
   rateLimit(req, "call-turn", 60);
   const { audio, form } = await audioFromForm(req);
   const text = (form.get("text") as string | null)?.slice(0, 1000) ?? null;
-  const provider = ((form.get("provider") as string | null) || "sarvam") as VoiceProvider;
+  const provider = voiceProvider.safeParse(form.get("provider")).data;
   return json(await callTurnFromBuyer(biz, params.id, params.callId, { audio, text, provider }));
 });

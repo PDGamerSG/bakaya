@@ -22,7 +22,7 @@ export const POST = route(async (req, { biz }) => {
   const args = { transcript: input.transcript, language: input.language ?? null, today, buyers: buyers.map((b) => ({ id: b.id, name: b.name })), defaultGst: biz.gstin ? 5 : 0 };
   // No model key, or the model is down: fall back to simple rules so intake still works.
   const fromModel = await extractInvoice({ businessId: biz.id }, args);
-  const extractor = fromModel ? "claude" : "rules";
+  const extractor = fromModel?.extractor ?? "rules";
   const x = fromModel ?? extractByRules(args);
   const checks = checkExtraction(x);
   if (extractor === "rules") checks.issues.unshift("Read by simple rules because the AI model is not available. Check every field.");
