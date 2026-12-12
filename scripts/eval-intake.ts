@@ -1,7 +1,7 @@
 /**
  * Field-level accuracy of voice-note-to-invoice extraction on the held-out set.
  *
- *   pnpm eval:intake [--mode production|model|rules] [--limit 80] [--concurrency 4]
+ *   pnpm eval:intake [--mode production|model|rules] [--offset 0] [--limit 80] [--concurrency 1]
  *
  * Modes:
  *   production  what the app does: model first, the rules extractor when every
@@ -29,7 +29,8 @@ async function main() {
   const run = await runIntakeEval({
     mode,
     limit: Number(flag("limit") ?? Infinity),
-    concurrency: Number(flag("concurrency") ?? 4),
+    concurrency: Number(flag("concurrency") ?? 1),
+    offset: Number(flag("offset") ?? 0),
     onResult: (s) => process.stdout.write(s.score?.all ? "." : s.score ? "x" : "E"),
   });
   console.log();

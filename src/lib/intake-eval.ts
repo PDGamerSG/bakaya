@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { extractInvoice, type Extracted } from "./agent";
 import { claudeEnabled, MODELS } from "./claude";
+import { EVON, evonEnabled } from "./evon";
 import { extractByRules } from "./extract-rules";
 import { accuracy, FIELDS, percentile, renderReport, scoreExtraction, wilson, type IntakeRecord, type Scored } from "./intake-score";
 
@@ -10,6 +11,14 @@ export type EvalMode = "production" | "model" | "rules";
 
 /** Model calls made by eval runs are logged under this id, apart from real businesses. */
 export const EVAL_BUSINESS_ID = "biz_eval";
+
+/**
+ * The extraction models this service would try, in order: Claude when a key is
+ * set, then Gnani's Evon. Empty when neither is configured.
+ */
+export function extractionModels(): string[] {
+  return [...(claudeEnabled() ? [MODELS.extract] : []), ...(evonEnabled() ? [EVON] : [])];
+}
 
 export async function loadHeldOut(limit = Infinity): Promise<IntakeRecord[]> {
   const raw = await readFile(join(process.cwd(), "data/intake/test.jsonl"), "utf8");
@@ -44,11 +53,12 @@ export async function scoreRecord(r: IntakeRecord, mode: EvalMode): Promise<Scor
   }
 }
 
-export async function runIntakeEval(opts: { mode: EvalMode; limit?: number; concurrency?: number; onResult?: (s: Scored) => void }) {
-  const recs = await loadHeldOut(opts.limit);
+export async function runIntakeEval(opts: { mode: EvalMode; offset?: number; limit?: number; concurrency?: number; onResult?: (s: Scored) => void }) {
+  const start = opts.offset ?? 0;
+  const recs = (await loadHeldOut()).slice(start, start + (opts.limit ?? Infinity));
   const results: Scored[] = [];
   let next = 0;
-  const workers = opts.mode === "rules" ? 1 : Math.max(1, opts.concurrency ?? 4);
+  const workers = opts.mode === "rules" ? 1 : Math.max(1, opts.concurrency ?? 1);
   await Promise.all(
     Array.from({ length: workers }, async () => {
       while (next < recs.length) {
@@ -58,23 +68,27 @@ export async function runIntakeEval(opts: { mode: EvalMode; limit?: number; conc
       }
     }),
   );
-  results.sort((a, b) => a.id.localeCompare(b.id));
-  const ranAt = new Date().toISOString();
-  const model = opts.mode === "rules" ? null : MODELS.extract;
+  return buildRun(opts.mode, results);
+}
+
+/** Summary and report for a set of scored records (one batch, or several batches of the same run merged). */
+export function buildRun(mode: EvalMode, scored: Scored[], ranAt = new Date().toISOString()) {
+  const results = [...scored].sort((a, b) => a.id.localeCompare(b.id));
+  const model = mode === "rules" ? null : extractionModels().join(" → ") || null;
   const report = renderReport({
-    title: opts.mode === "rules" ? "Intake extraction eval: rules fallback" : "Intake extraction eval",
-    mode: opts.mode,
+    title: mode === "rules" ? "Intake extraction eval: rules fallback" : "Intake extraction eval",
+    mode,
     model,
     results,
     ranAt,
     note:
-      opts.mode === "rules"
+      mode === "rules"
         ? "The rules extractor runs with no network. It is what an owner gets when every model call fails. The owner sees the draft and a question for anything it could not read before an invoice is created. It was tuned on the training split only, but both splits are generated from the same sentence templates, so a high score here shows it covers those templates, not that it reads free speech."
-        : opts.mode === "production" && !claudeEnabled()
-          ? "No model key was configured for this run, so every record fell back to the rules extractor."
+        : mode === "production" && !extractionModels().length
+          ? "No model was configured for this run, so every record fell back to the rules extractor."
           : undefined,
   });
-  return { mode: opts.mode, model, ran_at: ranAt, summary: summarise(results), report, results };
+  return { mode, model, ran_at: ranAt, summary: summarise(results), report, results };
 }
 
 export function summarise(results: Scored[]) {
