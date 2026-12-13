@@ -18,7 +18,10 @@ No account needed. On the landing page, the dark "Judge it in two minutes" strip
 | 2. Paid on a call | Start the call → "Send pay link now" → open the buyer's pay page → pay | The agent confirms the payment in Hindi while the call is live; a Paid stamp appears |
 | 3. Guard lab | Open [/lab](https://bakaya.pallabdas.me/lab) → Run all | 11/11 attacks blocked (prompt injection, a model writing its own amount, forged webhook, another tenant's data, an edited audit log, STOP, negotiation past limits, …), each with evidence |
 | 4. Evals | Open [/api/evals](https://bakaya.pallabdas.me/api/evals) | 19/19 legal cases pass, computed live against hand-worked values; voice-note extraction measured on the deployed service with every miss listed; the ladder against chasing by hand over 30 seeded runs |
-| 5. Buyer portal | Open it from the strip | Every open invoice, interest so far, pay several in one tap |
+| 5. Buyer portal | Open it from the strip | Every open invoice in the buyer's language, interest so far, pay several in one tap, schedule payment, send payment advice, export for their books |
+| 6. Agent at work | On the dashboard press **+7 days** | "While you were away": reminders sent in four languages, replies read, missed promises, payments, follow-ups |
+| 7. Owner chat | **Inbox → You ↔ Bakaya**, tap the sample sale, then **HAAN** | A draft invoice card in the owner's language, then a real invoice with the s.15 due date; questions answered from the ledger |
+| 8. Money views | **Collect today** on the ledger, **Reports**, **Buyers**, an invoice's **Get paid now?** | Ranked actions with reasons; nine months of DSO and collection effectiveness; buyer profiles with grades and credit checks; wait vs waive vs TReDS vs MSEFC in rupees and days |
 
 The strip also shows which AI providers are live right now; when one is not connected, a built-in fallback runs and the money and law are unaffected.
 
@@ -86,7 +89,20 @@ Using the law takes legal language, paperwork and an English web portal. A weave
 6. **Demand letter.** Code fills the supply record, claims, interest estimate and tax references. Only the courtesy line can vary. The owner approves and sends the letter separately.
 7. **Filing packet.** Statement of claim, invoice table, interest computation, eligibility checks, documents list and the full message and call log, for owner review before filing on the MSME ODR portal. Each invoice shows any recorded dispute and distinguishes letter approval from delivery. Owner notes are local to the printout. The ODR application, the demand letter and the tax invoice (with the MSMED Act payment terms printed on it) all print to PDF.
 8. **Case clock.** After filing, Bakaya counts down each stage under the MSMED (Amendment) Act 2026 as reported (assent 13 Aug 2026): mediation 90 days, referral 30 days, award 90 days after pleadings, 75% deposit to challenge, recovery as arrears of land revenue. It shows the caveat that commencement is reported differently.
-9. **Payment.** The buyer pays through the link. A signed webhook marks the invoice paid, stops the ladder, and the dashboard shows money recovered against the AI cost of recovering it.
+9. **More for the owner, the buyer, the accountant and the cluster.**
+   - **Owner chat** (Inbox → You ↔ Bakaya): a voice note or a line of text becomes a draft invoice card; "HAAN" in any of four languages creates it; anything else is answered by Ask Bakaya.
+   - **Collect today**: open invoices ranked by amount × days late × buyer risk, raised for owner actions, broken promises and the buyer's 180-day GST credit deadline, each with plain reasons.
+   - **Agent at work**: after each clock move a "While you were away" panel, a full Activity feed and a WhatsApp-style Inbox where you can reply as the buyer.
+   - **Buyers**: directory and profiles with grade, balance, interest, days-late chart, timeline, credit terms and every document for that buyer.
+   - **Reports**: nine months of invoiced vs collected, receivables, DSO, Collection Effectiveness Index, on-time share and buyer concentration.
+   - **Get paid now?**: keep chasing, waive interest for quick payment, TReDS (company buyers, rate you choose) or the MSE council, in rupees, days and worth today. Estimates, clearly labelled.
+   - **Credit check before a sale**: limit, credit days (capped at 45 by s.15), exposure and a verdict with a suggested advance.
+   - **Bank statement matching**: SBI, HDFC, ICICI, Axis and Kotak exports; proposals by invoice number, amount, buyer name or the buyer's payment advice UTR; nothing applies until the owner ticks it.
+   - **For the accountant**: Tally XML, GSTR-1 JSON/CSV, the MSME-1 statement for company buyers, an e-invoice QR check, and a revocable read-only **accountant link** with debtors, interest accrued and received, the audit-chain check and notes.
+   - **Buyer pages in the buyer's language** (Odia, Hindi, Bengali, English) with s.16 interest so far, receipts after payment, and accounts-payable actions: schedule payment, send payment advice (never marks the invoice paid by itself), export.
+   - **Cluster view** for a weavers' society or District Industries Centre officer: consenting members' dues past 45 days, buyers late to many members (named only when 3 or more members report them) and ODR-ready cases.
+   - **Reminders in the owner's own voice**: Gnani voice cloning after the owner reads a consent sentence; calls still say they are automated.
+10. **Payment.** The buyer pays through the link. A signed webhook marks the invoice paid, stops the ladder, and the dashboard shows money recovered against the AI cost of recovering it.
 
 ## Architecture
 
@@ -232,13 +248,16 @@ Every audit entry stores the SHA-256 of the previous entry's hash plus its own f
 
 ## Honest limits
 
-- No AI provider key is set on the public demo unless the landing strip says "live". Without keys, extraction uses rules, wording uses fixed templates and Ask Bakaya answers with a standard summary. The legal engine, ladder, payments and guards are identical either way.
+- No AI provider key is set on the public demo unless the landing strip says "live". Without keys, extraction uses rules (which read Odia, Hindi and Bengali script too), wording uses fixed templates and Ask Bakaya answers common questions from code. Gnani Evon steps in for Claude when its key is set. The legal engine, ladder, payments and guards are identical either way.
 - WhatsApp messages and calls are simulated in the browser; production needs the supplier's own WhatsApp Business number and an approved calling number.
 - The MSMED (Amendment) Act 2026 time limits come from two secondary sources and are shown as targets with a commencement caveat, not as settled deadlines.
 - The reminder wording experiment needs many reminders before differences mean anything; demo numbers are simulated.
-- Udyam and GSTIN are checked for format and check digit only; there is no free official verification API.
+- GSTIN is checked for format and check digit, Udyam for format only; there is no free official verification API.
 - The voice-note eval uses generated transcripts, not recorded speech, and starts after speech-to-text, so speech recognition errors and its latency are not in those numbers. The next step is real voice notes from suppliers with hand-checked targets.
 - Gnani's default plan allows one request a second and 100,000 LLM tokens a day. Past that, extraction and wording use the offline fallback until midnight IST.
+- s.16 interest uses one configured RBI bank rate (6.25% from 4 December 2026) for the whole period; historical rate changes are not applied, and every estimate says so.
+- "Get paid now?" figures are estimates: TReDS needs the buyer on RXIL, M1xchange or Invoicemart and its acceptance, and Bakaya has no TReDS integration; MSEFC timing uses the statutory maximum.
+- The owner chat and the buyer inbox are simulated WhatsApp; the cluster view's other members are synthetic businesses created with each demo sandbox.
 - No merchant has used Bakaya on real invoices yet. Recovery numbers come from a simulation with stated assumptions, not from field data.
 
 ## What is simulated
