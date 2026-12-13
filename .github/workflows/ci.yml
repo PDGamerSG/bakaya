@@ -7,7 +7,9 @@ permissions:
   contents: read
 jobs:
   check:
+    name: Lint, typecheck, tests and build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -16,7 +18,37 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
       - run: pnpm exec next typegen
       - run: pnpm exec tsc --noEmit
       - run: pnpm test
+      - name: Ladder benchmark reproduces
+        run: |
+          pnpm bench:ladder
+          git diff --exit-code results/ladder-benchmark.json
       - run: pnpm build
+
+  docker:
+    name: Docker image builds and serves /api/health
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t bakaya:ci .
+      - name: Run with the example environment and check /api/health
+        run: |
+          # docker --env-file keeps inline comments as part of the value, so strip them first.
+          sed -E 's/[[:space:]]+#.*$//; /^[[:space:]]*#/d; /^[[:space:]]*$/d' .env.example > docker.env
+          docker run -d --name bakaya --env-file docker.env \
+            -e SESSION_SECRET="$(openssl rand -hex 32)" \
+            -e PAYMENT_WEBHOOK_SECRET="$(openssl rand -hex 32)" \
+            -p 3000:3000 bakaya:ci
+          for _ in $(seq 1 60); do
+            if curl -sf http://localhost:3000/api/health | grep -q '"db":true'; then
+              curl -s http://localhost:3000/api/health; echo
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs bakaya
+          exit 1
