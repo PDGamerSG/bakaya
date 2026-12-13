@@ -14,6 +14,7 @@ type Summary = {
   notes: { text: string; at: string }[];
   notices: string[];
   tds: { invoice: string; buyer: string; amount: number; date: string; kind: string | null }[];
+  gst_on_interest?: { rows: { invoice: string; buyer: string; received_on: string | null; interest: number; gst_rate: number; tax: number }[]; interest: number; tax: number; note: string };
 };
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -138,6 +139,24 @@ export function CaView({ token }: { token: string }) {
                 <li key={t.invoice + t.date + t.amount} className="flex justify-between gap-3">
                   <span className="text-ink">{t.buyer} · <span className="font-mono text-[12px]">{t.invoice}</span> · {t.date}</span>
                   <span>{inr(t.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {data.gst_on_interest && data.gst_on_interest.rows.length > 0 && (
+          <section className="rounded-[20px] border border-border bg-surface p-4 md:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-[16px] font-semibold text-ink">GST on interest received</h2>
+              <p className="text-[13px] text-ink figures">{inr(data.gst_on_interest.interest)} received · GST in it {inr(data.gst_on_interest.tax)}</p>
+            </div>
+            <p className="mt-1 text-[13px] text-ink-soft">{data.gst_on_interest.note}</p>
+            <ul className="mt-3 space-y-1.5 text-[13px] figures">
+              {data.gst_on_interest.rows.map((r) => (
+                <li key={r.invoice} className="flex justify-between gap-3">
+                  <span className="text-ink">{r.buyer} · <span className="font-mono text-[12px]">{r.invoice}</span>{r.received_on ? ` · ${r.received_on}` : ""}</span>
+                  <span>{inr(r.interest)} · {r.gst_rate}% · {inr(r.tax)}</span>
                 </li>
               ))}
             </ul>
