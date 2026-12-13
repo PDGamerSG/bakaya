@@ -6,7 +6,7 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { useShell } from "@/components/app/shell";
 import { api, fmtDate, inr } from "@/lib/client";
 import { CaseClockView } from "./case-clock-view";
-import { CheckRow, CopyButton, DocSection, DocState, Fields, PrintButton } from "./doc-bits";
+import { CheckRow, CopyButton, DocSection, DocState, Fields, OwnerReview, PrintButton } from "./doc-bits";
 
 type Person = {
   name: string;
@@ -20,7 +20,7 @@ type Person = {
 type AmountRow = {
   invoice_no: string;
   invoice_date: string;
-  acceptance_date: string;
+  supply_status: string;
   due_date: string;
   invoice_amount: number;
   amount_received: number;
@@ -54,6 +54,7 @@ type OdrApplication = {
     };
     b_buyers: Person[];
     c_undertaking_buyer_details: string;
+    owner_review: string[];
     d_brief_facts: string[];
     d_supporting_documents: { document: string; status: string }[];
     e_payments_received: { invoice_no: string; date: string; amount: number; mode: string | null }[];
@@ -117,12 +118,11 @@ export function OdrView({ buyerId }: { buyerId: string }) {
             ODR application against {a.b_buyers.map((b) => b.name).join(", ")}
           </h1>
           <p className="mt-4 max-w-[42rem] text-[15px] leading-[1.65] text-ink-soft print:text-[11px]">
-            Laid out in the order of the ODR Scheme Guidelines&apos; list of what an application contains. Copy each
-            field into the portal after you log in with the Udyam OTP.
+            This draft follows the indicative list in the ODR Scheme Guidelines. Check the details and invoice grouping against the portal before filing.
           </p>
         </header>
 
-        <DocSection title={d.eligible ? "Eligible to file" : "Not ready to file"}>
+        <DocSection title={d.eligible ? "Supplier pre-check passed" : "Check supplier eligibility"}>
           <ul className="divide-y divide-border">
             {d.eligibility.checks.map((c) => (
               <CheckRow key={c.id} ok={c.pass} label={c.label} detail={c.detail} />
@@ -182,6 +182,8 @@ export function OdrView({ buyerId }: { buyerId: string }) {
           </div>
         </DocSection>
 
+        <OwnerReview fields={a.owner_review} />
+
         <DocSection marker="(c)" title="Undertaking on the buyer's details">
           <CopyBlock text={a.c_undertaking_buyer_details} label="undertaking" />
         </DocSection>
@@ -230,7 +232,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
                 {a.e_payments_received.map((p, i) => (
                   <tr key={i} className="border-b border-border">
                     <td className="py-2 font-mono text-[13px]">{p.invoice_no}</td>
-                    <td className="py-2">{fmtDate(p.date)}</td>
+                    <td className="py-2">{p.mode === "imported" ? "Confirm receipt date" : fmtDate(p.date)}</td>
                     <td className="py-2">{p.mode ?? "–"}</td>
                     <td className="py-2 text-right">{inr(p.amount, 2)}</td>
                   </tr>
@@ -238,7 +240,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
               </tbody>
             </table>
           ) : (
-            <p className="text-[14px] text-ink print:text-[11px]">No payment has been received against these invoices.</p>
+            <p className="text-[14px] text-ink print:text-[11px]">No cash receipts are recorded for these invoices.</p>
           )}
         </DocSection>
 
@@ -248,10 +250,10 @@ export function OdrView({ buyerId }: { buyerId: string }) {
               <thead>
                 <tr className="border-b border-border text-[12px] text-ink-soft print:text-[9px]">
                   <th className="py-2 pr-3 font-normal">Invoice</th>
-                  <th className="py-2 pr-3 font-normal">Accepted</th>
+                  <th className="py-2 pr-3 font-normal">Supply record</th>
                   <th className="py-2 pr-3 font-normal">Due</th>
                   <th className="py-2 pr-3 text-right font-normal">Invoice amount</th>
-                  <th className="py-2 pr-3 text-right font-normal">Received</th>
+                  <th className="py-2 pr-3 text-right font-normal">Applied</th>
                   <th className="py-2 pr-3 text-right font-normal">Due amount</th>
                   <th className="py-2 pr-3 text-right font-normal">Interest</th>
                   <th className="py-2 text-right font-normal">Claim</th>
@@ -264,7 +266,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
                       {r.invoice_no}
                       <span className="block font-sans text-[12px] text-ink-soft print:text-[9px]">{fmtDate(r.invoice_date)}</span>
                     </td>
-                    <td className="py-2.5 pr-3">{fmtDate(r.acceptance_date)}</td>
+                    <td className="py-2.5 pr-3">{r.supply_status}</td>
                     <td className="py-2.5 pr-3">{fmtDate(r.due_date)}</td>
                     <td className="py-2.5 pr-3 text-right">{inr(r.invoice_amount)}</td>
                     <td className="py-2.5 pr-3 text-right">{inr(r.amount_received)}
@@ -321,7 +323,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
           <p className="text-[14px] leading-[1.6] text-ink print:text-[11px]">
             {a.h_representative.applicable
               ? `A representative files for the seller. The portal needs their ${a.h_representative.needs.join(", ")}.`
-              : `Not applicable: the proprietor files in person. If you later appoint a representative, the portal needs their ${a.h_representative.needs.join(", ")}.`}
+              : `Confirm who will file. If you appoint a representative, check the requirements for their ${a.h_representative.needs.join(", ")}.`}
           </p>
         </DocSection>
 

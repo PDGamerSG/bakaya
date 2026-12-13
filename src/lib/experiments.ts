@@ -6,9 +6,10 @@
  *   reminders worked when they named the loan officer)
  * - social_norm: "most of our buyers pay within N days", N from real data
  *   (Hallsworth et al., NBER w20007: norm letters raised tax payment)
- * - loss_frame: the buyer's own tax cost of paying late (s.43B(h))
+ * - loss_frame: possible timing of the purchase deduction
  * The added line is fixed text with numbers written by code. Pure.
  */
+import { FIRST_MSE_DEDUCTION_YEAR, taxReference } from "./legal-wording";
 import type { Lang } from "./templates";
 
 export const VARIANTS = ["control", "owner_name", "social_norm", "loss_frame"] as const;
@@ -26,7 +27,7 @@ export function baseId(id: string): string {
   return m ? m[1] : id;
 }
 
-type Ctx = { owner: string; supplier: string; normDays: number | null; taxCost: number | null };
+type Ctx = { owner: string; supplier: string; normDays: number | null; taxCost: number | null; today?: string };
 const inr = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 
 const LINES: Record<Exclude<Variant, "control">, Record<Lang, (c: Ctx) => string | null>> = {
@@ -43,18 +44,20 @@ const LINES: Record<Exclude<Variant, "control">, Record<Lang, (c: Ctx) => string
     "bn-IN": (c) => (c.normDays === null ? null : `আমাদের বেশিরভাগ ক্রেতা শেষ তারিখের ${c.normDays} দিনের মধ্যে পেমেন্ট করেন।`),
   },
   loss_frame: {
-    "en-IN": (c) => (c.taxCost ? `Paying now also keeps about ${inr(c.taxCost)} of your tax deduction for this year (Income-tax s.43B(h)).` : null),
-    "hi-IN": (c) => (c.taxCost ? `अभी भुगतान करने से इस साल आपकी लगभग ${inr(c.taxCost)} की tax छूट भी बची रहेगी (Income-tax धारा 43B(h))।` : null),
-    "od-IN": (c) => (c.taxCost ? `ଏବେ ଦେୟ କଲେ ଏ ବର୍ଷ ଆପଣଙ୍କ ପ୍ରାୟ ${inr(c.taxCost)} tax ଛାଡ଼ ମଧ୍ୟ ରହିବ (Income-tax ଧାରା 43B(h))।` : null),
-    "bn-IN": (c) => (c.taxCost ? `এখন পেমেন্ট করলে এ বছর আপনার প্রায় ${inr(c.taxCost)} tax ছাড়ও থাকবে (Income-tax ধারা 43B(h))।` : null),
+    "en-IN": (c) => c.taxCost ? `Late payment under MSMED s.15 may defer an eligible deduction to the year of actual payment. Illustrative tax timing effect: ${inr(c.taxCost)}.` : null,
+    "hi-IN": (c) => c.taxCost ? `धारा 15 के बाद भुगतान पर पात्र कटौती वास्तविक भुगतान के वर्ष तक टल सकती है। कर के समय पर अनुमानित असर ${inr(c.taxCost)}।` : null,
+    "od-IN": (c) => c.taxCost ? `ଧାରା 15 ର ସମୟସୀମା ପରେ ଯୋଗ୍ୟ କଟୌତି ପ୍ରକୃତ ଦେୟ ବର୍ଷକୁ ଘୁଞ୍ଚିପାରେ। କର ଦେବା ସମୟ ଉପରେ ଆନୁମାନିକ ପ୍ରଭାବ ${inr(c.taxCost)}।` : null,
+    "bn-IN": (c) => c.taxCost ? `ধারা 15-এর সময়সীমা পেরোলে প্রাপ্য ছাড় প্রকৃত অর্থপ্রদানের বছর পর্যন্ত পিছোতে পারে। কর দেওয়ার সময়ের উপর আনুমানিক প্রভাব ${inr(c.taxCost)}।` : null,
   },
 };
 
 export function variantLine(v: Variant, lang: Lang, c: Ctx): { line: string; english: string } | null {
-  if (v === "control") return null;
+  if (v === "control" || (v === "loss_frame" && c.today && c.today < FIRST_MSE_DEDUCTION_YEAR)) return null;
   const line = (LINES[v][lang] ?? LINES[v]["en-IN"])(c);
   const english = LINES[v]["en-IN"](c);
-  return line && english ? { line, english } : null;
+  // Historical imports can lack a tax year. Never guess one from the wall clock.
+  const ref = v === "loss_frame" && c.today ? ` (${taxReference(c.today)})` : "";
+  return line && english ? { line: line + ref, english: english + ref } : null;
 }
 
 /** Typical days from due date to payment, over paid invoices (median, rounded up to a whole week). */

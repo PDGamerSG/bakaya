@@ -10,9 +10,20 @@
  *         (now filed through the MSME ODR portal).
  */
 
+import { RATE_NOTE } from "./legal-wording";
+
+// https://dcmsme.gov.in/MSMED2006.pdf ss.2(b),15: "before the appointed day"
+// (after "fifteen days") or written terms that cannot "exceed forty-five days".
+// s.16: "compound interest with monthly rests" at "three times of the bank rate".
+// RBI MPC, 4 Dec 2026, para 2: "the Bank Rate at 6.25 per cent".
+// https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116
+// RBI/2026-27/324 para 2: "from 5.75 per cent to 6.25 per cent with immediate effect".
+// https://www.rbi.org.in/scripts/NotificationUser.aspx?Id=13777&Mode=0
 export const BANK_RATE_PCT = Number(process.env.RBI_BANK_RATE_PCT ?? 6.25);
-export const BANK_RATE_AS_OF = process.env.RBI_BANK_RATE_AS_OF ?? "2026-12-01";
-export const BANK_RATE_SOURCE = "RBI bank rate (configurable; verify on rbi.org.in before filing)";
+export const BANK_RATE_AS_OF = process.env.RBI_BANK_RATE_AS_OF || (BANK_RATE_PCT === 6.25 ? "2026-12-04" : "unverified");
+export const BANK_RATE_SOURCE = BANK_RATE_PCT === 6.25 && BANK_RATE_AS_OF === "2026-12-04"
+  ? "RBI Monetary Policy Statement, 4 December 2026, para 2 (6.25%) https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116"
+  : "Configured Bank Rate. Verify the rate and date with RBI before filing.";
 
 const DAY = 86_400_000;
 
@@ -113,7 +124,7 @@ export function statutoryInterest(principal: number, dueDate: string, asOf: stri
     totalDue: round2(principal + interest),
     formula: "A = P × (1 + 3r/12)^m  (+ pro-rata for days after the last monthly rest)",
     workings: `P = ₹${fmt(principal)}, r = ${bankRatePct}% (bank rate), 3r = ${round2(annual)}% p.a., m = ${months} monthly rest(s) + ${extraDays} day(s) since ${start}`,
-    note: "Statutory upper bound under MSMED Act s.16; councils may award less. Not legal advice.",
+    note: RATE_NOTE,
   };
 }
 
@@ -248,7 +259,7 @@ export function interestWithPayments(total: number, dueDate: string, asOf: strin
     outstanding_principal: outstanding,
     tranches,
     workings: payments.length
-      ? `${tranches.length} tranche(s): each part of ₹${fmt(total)} accrues at ${rest.annualRatePct}% p.a. (3 × ${bankRatePct}% bank rate), compounded monthly from ${addDays(dueDate, 1)} until the day it was paid`
+      ? `${tranches.length} tranche(s): each part of ₹${fmt(total)} accrues at ${rest.annualRatePct}% p.a. (3 × ${bankRatePct}% bank rate), compounded monthly from ${addDays(dueDate, 1)} until payment or the calculation date. Credits reduce the principal used for interest.`
       : rest.workings,
   };
 }

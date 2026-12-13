@@ -144,7 +144,7 @@ The tester plays the buyer.
 
 ## Reminder wording experiment
 
-- Every buyer is assigned one wording variant by a stable hash of their id: `control`, `owner_name` (signed by the owner), `social_norm` ("most of our buyers pay within N days", with N from this ledger's real payment history), or `loss_frame` (the buyer's s.43B(h) tax cost). Each reminder after the invoice gets the variant's extra line; numbers are written by code. Messages carry `variant` and `sent_on` (business date).
+- Every buyer is assigned one wording variant by a stable hash of their id: `control`, `owner_name` (signed by the owner), `social_norm` ("most of our buyers pay within N days", with N from this ledger's real payment history), or `loss_frame` (illustrative tax timing for an eligible deduction). Each reminder after the invoice gets the variant's extra line; numbers are written by code. Messages carry `variant` and `sent_on` (business date).
 - **GET `/api/insights/reminders`** 🔒 → `{ variants: [{ variant, buyers, reminders, paid_within_7d, replied_within_7d, paid_rate }], reminders, note, evidence: [{ variant, source, url }] }`. Shown as "Which reminder works" on the dashboard; demo numbers are simulated and small.
 
 ## Negotiation within the owner's limits
@@ -166,7 +166,7 @@ The tester plays the buyer.
 - **GET `/api/invoices/:id/letter`** 🔒 → `{ letter | null }`
 - **POST `/api/invoices/:id/letter`** 🔒 `{}` → `201 { letter: { id, body, status: "draft", source: "claude" | "template" }, interest }`. Only when overdue. Slow (Opus).
 - **PATCH `/api/invoices/:id/letter`** 🔒 `{ letter_id, body }` → `{ letter }`. Owner edits the draft.
-- **POST `/api/invoices/:id/letter/approve`** 🔒 `{ letter_id }` → `{ letter }`. Nothing with legal weight is final without this call.
+- **POST `/api/invoices/:id/letter/approve`** 🔒 `{ letter_id }` → `{ letter }`. Records approval only. The owner sends the letter separately.
 
 Render the letter as plain text in a serif, print-ready layout (`white-space: pre-wrap`).
 
@@ -179,12 +179,14 @@ Render the letter as plain text in a serif, print-ready layout (`white-space: pr
   "title", "generated_on", "portal": "https://odr.msme.gov.in", "recommended_route",
   "claimant": { "name", "proprietor", "udyam_no", "category", "nic_code", "gstin", "address", "phone", "email" },
   "respondent": { … },
+  "owner_review": [string],
+  "payments": [{ "date", "amount", "method", "reference" }],
   "statement_of_claim": [string],          // numbered paragraphs
-  "invoice_table": [{ "number", "date", "acceptance_date", "due_date", "items", "subtotal", "gst_rate", "gst_amount", "total" }],
+  "invoice_table": [{ "number", "date", "acceptance_date", "supply_status", "due_date", "items", "subtotal", "gst_rate", "gst_amount", "total" }],
   "interest_computation": { …same as interest },
   "eligibility": { … },
   "documents_to_attach": [string],
-  "annexures": { "messages", "calls", "demand_letter", "audit_log" },
+  "annexures": { "messages", "calls", "demand_letter", "demand_letter_status", "balance_confirmations", "audit_log" },
   "readiness": [{ "id", "label", "ok" }],
   "disclaimer"
 }
@@ -209,7 +211,7 @@ Render as a printable page and use `window.print()` for the PDF.
 
 Extra fields on **GET `/api/invoices/:id`**:
 
-- `buyer_cost`: `{ applies, headline, note, items: [{ id: "s16_interest" | "s43bh" | "gst_r37" | "msme_form_1", label, amount | null, date, status: "now" | "upcoming" | "not_applicable", basis }] }`. This is what staying unpaid costs the buyer. Show it as a second meter next to the interest meter.
+- `buyer_cost`: `{ applies, headline, note, items: [{ id: "s16_interest" | "s43bh" | "gst_r37" | "msme_form_1", label, amount | null, date, status: "now" | "upcoming" | "not_applicable", basis }] }`. Show the items separately. The legacy `s43bh` key estimates a possible timing effect on tax, excluded from interest owed. The label uses s.43B(h) for earlier applicable years and s.37(2)(g) read with s.37(1) and (3) from 1 April 2026.
 - `buyer_deadlines`: `[{ id, date, label, in_days, nudge_window_days, nudged }]`. Upcoming dates that hurt the buyer. `id` is `due`, `day45`, `fy_end`, `gst_180` or `form_i`. When an overdue invoice comes within `nudge_window_days` of one of these dates, the ladder tick sends the buyer one short factual message about it (a deadline nudge). Its message row has `stage` `deadline:<id>:<date>`, and `nudged` turns true. Show nudges in the message timeline like other reminders; `ran` lists in `/clock` and `/tick` include the same `deadline:…` key.
 - `buyer_score`: `{ score, grade: "A"–"D", invoices, paid, paid_on_time, avg_days_late, open_overdue, broken_promises, summary }`.
 - `settlement`: `{ as_of, full_claim, options: [{ id, label, amount, pay_by, waives }], note } | null`. Offer bands for the ODR pre-council stage.
@@ -243,7 +245,7 @@ Extra fields on **GET `/api/dashboard`**:
 - **GET `/api/statement/:token`** (public) → `{ supplier, supplier_gstin, buyer, as_of, balance, lines, confirmed_at, confirmed_by, disputed_note }`. The frontend owns the page at `/statement/:token`.
 - **POST `/api/statement/:token`** (public) `{ action: "confirm" | "dispute", name, note? }` → the updated statement. Only one response per statement (`409` after that).
 
-The ODR packet now includes `annexures.balance_confirmations`, `settlement_offer`, `buyer_cost`, and the optional readiness item `acknowledged`.
+The application and packet include `owner_review` prompts and per-invoice `supply_status`. The packet includes `annexures.demand_letter_status`, `annexures.balance_confirmations`, `settlement_offer`, `buyer_cost`, and the optional readiness item `acknowledged`.
 
 ## Owner briefing, buyer risk, export
 
@@ -271,19 +273,21 @@ The ODR packet now includes `annexures.balance_confirmations`, `settlement_offer
 
 ## ODR application (one per buyer)
 
-**GET `/api/buyers/:id/odr-application`** 🔒 builds one application covering every overdue unpaid invoice to that buyer. The portal allows several invoices in one application. It follows the ODR Scheme Guidelines §12.1.4 indicative list:
+**GET `/api/buyers/:id/odr-application`** 🔒 builds one application covering every overdue unpaid invoice to that buyer. Confirm invoice grouping on the portal before filing. It follows the ODR Scheme Guidelines §12.1.4 indicative list:
 
 ```jsonc
 {
   "portal", "filing_channel", "prepared_on", "eligible", "eligibility", "blockers": [string],
   "application": {
+    "owner_review": [string],
+    "evidence": [{ invoice_no, supply, letter }],
     "a_seller": { name, proprietor, udyam_registration_no, enterprise_category, nic_code, gstin, email, mobile, address, legal_representative, note },
     "b_buyers": [{ name, contact_person, email, mobile, gstin, address }],
     "c_undertaking_buyer_details": string,
     "d_brief_facts": [string],
     "d_supporting_documents": [{ document, status }],
     "e_payments_received": [{ invoice_no, date, amount, mode }],
-    "f_amount_due": { invoices: [{ invoice_no, invoice_date, acceptance_date, due_date, invoice_amount, amount_received, due_amount, due_interest, total_claim, interest_basis }], totals: { … } },
+    "f_amount_due": { invoices: [{ invoice_no, invoice_date, acceptance_date, supply_status, due_date, invoice_amount, amount_received, credited, due_amount, due_interest, total_claim, interest_basis }], totals: { … } },
     "g_signature_and_id": { signatory, id_proof, place, date },
     "h_representative": { applicable, needs },
     "no_other_proceedings_undertaking": string
@@ -293,7 +297,7 @@ The ODR packet now includes `annexures.balance_confirmations`, `settlement_offer
 }
 ```
 
-The invoice packet (`GET /api/invoices/:id/packet`) now also includes `odr_application` for that single invoice. Render it as a form-style page with sections a–h so the owner can copy fields into the portal.
+Imported receipts and credit notes use the due date for interest calculations. Verify actual transaction dates before filing. The invoice packet (`GET /api/invoices/:id/packet`) also includes `odr_application` for that single invoice. Render it as a form-style page with sections a–h so the owner can copy fields into the portal.
 
 ## Case clock (MSMED Amendment Act 2026, as reported)
 
@@ -371,7 +375,7 @@ Server-rendered HTML pages, A4 print styles, all database text escaped. Open the
 ## Ageing and collection measures
 
 Dashboard `ageing`: `{ as_of, buckets: [{ id, label, amount, share }], beyond_45_days, by_buyer: [{ buyer_id, buyer_name, total, buckets: { not_due, d1_15, d16_45, d46_90, d90_plus } }], dso_days, dso_window_days, avg_days_to_pay, on_time_share }`.
-- Buckets count days past the s.15 due date: `not_due`, `d1_15`, `d16_45`, `d46_90`, `d90_plus`. `beyond_45_days` is the money the buyer's tax deduction and Form I reporting depend on.
+- Buckets count days past the s.15 due date: `not_due`, `d1_15`, `d16_45`, `d46_90`, `d90_plus`. `beyond_45_days` counts balances more than 45 days past due. Check the s.15 deadline for deduction timing and count from acceptance or deemed acceptance for specified-company MSME-1 reporting.
 - `dso_days` = outstanding ÷ invoiced in the last 90 days × 90 (null with no recent sales). `avg_days_to_pay` = invoice date to payment over paid invoices. `on_time_share` = share of paid invoices settled by the due date (0–1).
 - Draw the buckets as one stacked bar and the per-buyer rows as a small table. Ask Bakaya has a matching `receivables_ageing` tool.
 

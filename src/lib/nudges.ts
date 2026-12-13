@@ -10,6 +10,7 @@
  */
 import { settlement } from "./legal";
 import { buyerDeadlines, buyerCost, type DeadlineId } from "./insights";
+import { taxReference } from "./legal-wording";
 import type { Lang } from "./templates";
 
 /** Days before each deadline that the nudge goes out. `due` is the ladder's job. */
@@ -32,7 +33,7 @@ export type Nudge = { id: DeadlineId; date: string; in_days: number; label: stri
  * - Only for an open invoice already past its s.15 due date (before that, the
  *   ordinary reminders apply and no regulator cost exists yet).
  * - Not while a promise to pay is still within its date.
- * - s.43B(h), Form I and the day-45 notice apply only when the supplier is an
+ * - The deduction rule, Form I and the day-45 notice apply only when the supplier is an
  *   eligible micro or small enterprise; the GST rule applies to any supplier
  *   but only when the invoice carries GST.
  */
@@ -66,32 +67,32 @@ export function nudgeKey(id: DeadlineId, date: string): string {
   return `deadline:${id}:${date}`;
 }
 
-type Vars = { buyer: string; supplier: string; number: string; balance: string; date: string; amount: string; link: string };
+type Vars = { reference: string; buyer: string; supplier: string; number: string; balance: string; date: string; amount: string; link: string };
 
 const T: Record<Lang, Record<Exclude<DeadlineId, "due">, (v: Vars) => string>> = {
   "en-IN": {
-    day45: (v) => `${v.buyer}, invoice ${v.number} from ${v.supplier} (₹${v.balance} unpaid) crosses 45 days on ${v.date}. After that date the amount is not deductible for your business this year under Income-tax s.43B(h) until paid, and company buyers must report it in MSME Form I. Paying before ${v.date} avoids both: ${v.link}`,
-    form_i: (v) => `${v.buyer}, MSME Form I is due on ${v.date}. Invoice ${v.number} from ${v.supplier} (₹${v.balance}) is unpaid beyond 45 days, so the company must list it with the reason for delay. Paying before the period closes keeps it off the return: ${v.link}`,
+    day45: (v) => `${v.buyer}, ${v.supplier} invoice ${v.number} (₹${v.balance} unpaid) reaches 45 days from acceptance on ${v.date}. The s.15 due date has already passed. Please pay here: ${v.link}`,
+    form_i: (v) => `${v.buyer}, please check MSME-1 reporting for ${v.supplier} invoice ${v.number} (₹${v.balance} unpaid beyond 45 days). The usual filing date for specified companies is ${v.date}. ${v.link}`,
     gst_180: (v) => `${v.buyer}, invoice ${v.number} from ${v.supplier} reaches 180 days on ${v.date}. If it is still unpaid, CGST rule 37 requires you to reverse the input tax credit of ₹${v.amount}, with interest. Pay before ${v.date} to keep the credit: ${v.link}`,
-    fy_end: (v) => `${v.buyer}, the financial year ends on ${v.date}. Invoice ${v.number} from ${v.supplier} (₹${v.balance}) is past the MSMED Act time limit; if it is unpaid on ${v.date}, s.43B(h) disallows the expense for this year (about ₹${v.amount} of extra tax). Pay here: ${v.link}`,
+    fy_end: (v) => `${v.buyer}, ${v.supplier} invoice ${v.number} (₹${v.balance} unpaid) is past the s.15 deadline. At year end on ${v.date}, check whether any otherwise allowable deduction is deferred to the year of actual payment (${v.reference}). ${v.link}`,
   },
   "hi-IN": {
-    day45: (v) => `${v.buyer} जी, ${v.supplier} का invoice ${v.number} (₹${v.balance} बकाया) ${v.date} को 45 दिन पार कर लेगा। उसके बाद Income-tax धारा 43B(h) के तहत यह खर्च भुगतान होने तक इस साल deductible नहीं रहेगा, और company buyers को इसे MSME Form I में दिखाना होगा। ${v.date} से पहले भुगतान करें: ${v.link}`,
-    form_i: (v) => `${v.buyer} जी, MSME Form I की तारीख ${v.date} है। ${v.supplier} का invoice ${v.number} (₹${v.balance}) 45 दिन से ज़्यादा बकाया है, इसलिए company को इसे देरी के कारण के साथ दिखाना होगा। भुगतान करें: ${v.link}`,
+    day45: (v) => `${v.buyer} जी, ${v.supplier} के invoice ${v.number} (₹${v.balance} बकाया) की स्वीकृति को ${v.date} पर 45 दिन होंगे। धारा 15 की भुगतान तिथि बीत चुकी है। ${v.link}`,
+    form_i: (v) => `${v.buyer} जी, ${v.supplier} के invoice ${v.number} (₹${v.balance} बकाया) को 45 दिन से अधिक हो गए हैं। कृपया MSME-1 की जाँच करें। निर्दिष्ट कंपनियों के लिए सामान्य दाखिल तिथि ${v.date} है। ${v.link}`,
     gst_180: (v) => `${v.buyer} जी, ${v.supplier} का invoice ${v.number} ${v.date} को 180 दिन का हो जाएगा। तब तक भुगतान न होने पर CGST rule 37 के तहत ₹${v.amount} का input tax credit ब्याज सहित reverse करना होगा। ${v.date} से पहले भुगतान करें: ${v.link}`,
-    fy_end: (v) => `${v.buyer} जी, वित्त वर्ष ${v.date} को समाप्त हो रहा है। ${v.supplier} का invoice ${v.number} (₹${v.balance}) MSMED Act की समय-सीमा पार कर चुका है; ${v.date} तक भुगतान न होने पर धारा 43B(h) के तहत यह खर्च इस साल disallow होगा (लगभग ₹${v.amount} अतिरिक्त tax)। भुगतान करें: ${v.link}`,
+    fy_end: (v) => `${v.buyer} जी, ${v.supplier} के invoice ${v.number} (₹${v.balance} बकाया) की धारा 15 की समय सीमा बीत गई है। वर्ष के अंत ${v.date} पर जाँचें कि क्या इस खर्च की पात्र कटौती वास्तविक भुगतान के वर्ष तक टलेगी (${v.reference})। ${v.link}`,
   },
   "od-IN": {
-    day45: (v) => `${v.buyer}, ${v.supplier} ଙ୍କ invoice ${v.number} (₹${v.balance} ବାକି) ${v.date} ରେ 45 ଦିନ ପାର କରିବ। ତା’ପରେ Income-tax ଧାରା 43B(h) ଅନୁଯାୟୀ ଦେୟ ନହେବା ପର୍ଯ୍ୟନ୍ତ ଏହି ଖର୍ଚ୍ଚ ଏ ବର୍ଷ deductible ହେବ ନାହିଁ, ଏବଂ company buyer ଙ୍କୁ MSME Form I ରେ ଦେଖାଇବାକୁ ପଡ଼ିବ। ${v.date} ପୂର୍ବରୁ ଦେୟ କରନ୍ତୁ: ${v.link}`,
-    form_i: (v) => `${v.buyer}, MSME Form I ର ତାରିଖ ${v.date}। ${v.supplier} ଙ୍କ invoice ${v.number} (₹${v.balance}) 45 ଦିନରୁ ଅଧିକ ବାକି ଅଛି, ତେଣୁ company ଏହାକୁ ବିଳମ୍ବର କାରଣ ସହ ଦେଖାଇବା ଆବଶ୍ୟକ। ଦେୟ କରନ୍ତୁ: ${v.link}`,
+    day45: (v) => `${v.buyer}, ${v.supplier} ଙ୍କ invoice ${v.number} (₹${v.balance} ବାକି) ସ୍ୱୀକୃତିର 45 ଦିନ ${v.date} ରେ ପୂରିବ। ଧାରା 15 ର ସମୟସୀମା ବିତିଛି। ${v.link}`,
+    form_i: (v) => `${v.buyer}, ${v.supplier} ଙ୍କ invoice ${v.number} (₹${v.balance} ବାକି) 45 ଦିନ ପାର କରିଛି। MSME-1 ଯାଞ୍ଚ କରନ୍ତୁ। ନିର୍ଦ୍ଦିଷ୍ଟ କମ୍ପାନୀଙ୍କ ସାଧାରଣ ଦାଖଲ ତାରିଖ ${v.date}। ${v.link}`,
     gst_180: (v) => `${v.buyer}, ${v.supplier} ଙ୍କ invoice ${v.number} ${v.date} ରେ 180 ଦିନ ହେବ। ସେତେବେଳେ ବି ବାକି ରହିଲେ CGST rule 37 ଅନୁଯାୟୀ ₹${v.amount} input tax credit ସୁଧ ସହ reverse କରିବାକୁ ପଡ଼ିବ। ${v.date} ପୂର୍ବରୁ ଦେୟ କରନ୍ତୁ: ${v.link}`,
-    fy_end: (v) => `${v.buyer}, ଆର୍ଥିକ ବର୍ଷ ${v.date} ରେ ଶେଷ ହେଉଛି। ${v.supplier} ଙ୍କ invoice ${v.number} (₹${v.balance}) MSMED Act ସମୟସୀମା ପାର କରିଛି; ${v.date} ସୁଦ୍ଧା ଦେୟ ନହେଲେ ଧାରା 43B(h) ଅନୁଯାୟୀ ଏ ବର୍ଷ ଖର୍ଚ୍ଚ disallow ହେବ (ପ୍ରାୟ ₹${v.amount} ଅତିରିକ୍ତ tax)। ଦେୟ କରନ୍ତୁ: ${v.link}`,
+    fy_end: (v) => `${v.buyer}, ${v.supplier} ଙ୍କ invoice ${v.number} (₹${v.balance} ବାକି) ଧାରା 15 ର ସମୟସୀମା ପାର କରିଛି। ବର୍ଷ ଶେଷରେ ${v.date} ରେ ଯାଞ୍ଚ କରନ୍ତୁ ଯେ ଏହି ଖର୍ଚ୍ଚର ଯୋଗ୍ୟ କଟୌତି ପ୍ରକୃତ ଦେୟ ବର୍ଷ ପର୍ଯ୍ୟନ୍ତ ଘୁଞ୍ଚିବ କି ନାହିଁ (${v.reference})। ${v.link}`,
   },
   "bn-IN": {
-    day45: (v) => `${v.buyer}, ${v.supplier}-এর invoice ${v.number} (₹${v.balance} বাকি) ${v.date} তারিখে 45 দিন পার করবে। তারপর Income-tax ধারা 43B(h) অনুযায়ী পেমেন্ট না হওয়া পর্যন্ত এই খরচ এ বছর deductible থাকবে না, এবং company buyer-দের MSME Form I-এ দেখাতে হবে। ${v.date}-এর আগে পেমেন্ট করুন: ${v.link}`,
-    form_i: (v) => `${v.buyer}, MSME Form I-এর শেষ তারিখ ${v.date}। ${v.supplier}-এর invoice ${v.number} (₹${v.balance}) 45 দিনের বেশি বাকি, তাই company-কে দেরির কারণসহ এটি দেখাতে হবে। পেমেন্ট করুন: ${v.link}`,
+    day45: (v) => `${v.buyer}, ${v.supplier}-এর invoice ${v.number} (₹${v.balance} বাকি) গ্রহণের 45 দিন পূর্ণ হবে ${v.date}। ধারা 15-এর সময়সীমা পেরিয়েছে। ${v.link}`,
+    form_i: (v) => `${v.buyer}, ${v.supplier}-এর invoice ${v.number} (₹${v.balance} বাকি) 45 দিন পেরিয়েছে। MSME-1 যাচাই করুন। নির্দিষ্ট কোম্পানির জন্য সাধারণ জমার তারিখ ${v.date}। ${v.link}`,
     gst_180: (v) => `${v.buyer}, ${v.supplier}-এর invoice ${v.number} ${v.date} তারিখে 180 দিন হবে। তখনও বাকি থাকলে CGST rule 37 অনুযায়ী ₹${v.amount} input tax credit সুদসহ reverse করতে হবে। ${v.date}-এর আগে পেমেন্ট করুন: ${v.link}`,
-    fy_end: (v) => `${v.buyer}, আর্থিক বছর ${v.date} তারিখে শেষ হচ্ছে। ${v.supplier}-এর invoice ${v.number} (₹${v.balance}) MSMED Act-এর সময়সীমা পার করেছে; ${v.date}-এর মধ্যে পেমেন্ট না হলে ধারা 43B(h) অনুযায়ী এ বছর খরচ disallow হবে (প্রায় ₹${v.amount} অতিরিক্ত tax)। পেমেন্ট করুন: ${v.link}`,
+    fy_end: (v) => `${v.buyer}, ${v.supplier}-এর invoice ${v.number} (₹${v.balance} বাকি) ধারা 15-এর সময়সীমা পেরিয়েছে। বছরের শেষে ${v.date} তারিখে দেখুন এই খরচের প্রাপ্য ছাড় প্রকৃত অর্থপ্রদানের বছর পর্যন্ত পিছোবে কি না (${v.reference})। ${v.link}`,
   },
 };
 
@@ -107,7 +108,7 @@ export function nudgeMessage(
   if (nudge.id === "due") throw new Error("due-date reminders belong to the ladder");
   const payments = inv.payments?.map((p) => ({ ...p, date: p.date ?? inv.due_date }));
   const balance = settlement({ ...inv, payments }, today).remaining_principal;
-  const vars: Vars = { ...v, balance: fmt(balance), date: nudge.date, amount: nudge.amount === null ? "-" : fmt(Math.round(nudge.amount)) };
+  const vars: Vars = { ...v, reference: taxReference(nudge.date), balance: fmt(balance), date: nudge.date, amount: nudge.amount === null ? "-" : fmt(Math.round(nudge.amount)) };
   const english = T["en-IN"][nudge.id](vars);
   const body = (T[lang] ?? T["en-IN"])[nudge.id](vars);
   return { body, english };

@@ -9,7 +9,7 @@ import type { InvoiceDetail, Letter } from "./types";
 
 type RunFn = <T>(key: string, fn: () => Promise<T>, success?: string | ((r: T) => string | null)) => Promise<T | undefined>;
 
-/** Demand letter: drafted by Claude Opus, edited and approved by the owner. Nothing is final without approval. */
+/** Demand letter: prepared from ledger records, edited and approved by the owner. Nothing is final without approval. */
 export function DemandLetter({ d, busy, run }: { d: InvoiceDetail; busy: string | null; run: RunFn }) {
   const inv = d.invoice;
   const letter = d.letter;
@@ -33,7 +33,7 @@ export function DemandLetter({ d, busy, run }: { d: InvoiceDetail; busy: string 
     return run<{ letter: Letter }>(
       "letter",
       () => api(`/api/invoices/${inv.id}/letter`, { body: {} }),
-      (r) => (r.letter.source === "template" ? "Draft ready (from the template, no model key set)" : "Draft ready. Read it before you approve."),
+      (r) => (r.letter.source === "template" ? "Template ready for review" : "Draft ready. Read it before you approve."),
     );
   };
 
@@ -45,7 +45,7 @@ export function DemandLetter({ d, busy, run }: { d: InvoiceDetail; busy: string 
 
   const approve = () => {
     if (!letter) return;
-    if (!window.confirm("Approve this letter? It will go out in your name and become part of the filing record.")) return;
+    if (!window.confirm("Approve this letter for the filing record? You must send it yourself and keep proof of delivery.")) return;
     run("letter-approve", () => api(`/api/invoices/${inv.id}/letter/approve`, { body: { letter_id: letter.id } }), "Letter approved");
   };
 
@@ -70,7 +70,7 @@ export function DemandLetter({ d, busy, run }: { d: InvoiceDetail; busy: string 
     <Section
       id="letter"
       title="Demand letter"
-      note="A letter in your own name citing s.15, s.16 and s.23 of the MSMED Act and the buyer's lost deduction under s.43B(h). It is a draft for you, not legal advice, and nothing is final until you approve it."
+      note="Check the supply record, interest estimate and possible deferral of the buyer’s purchase deduction to the year of actual payment. Approval saves the letter. You send it separately."
       aside={
         letter && !editing ? (
           <>
@@ -95,7 +95,7 @@ export function DemandLetter({ d, busy, run }: { d: InvoiceDetail; busy: string 
         <div className="rounded-xl bg-paper p-5">
           {drafting ? (
             <div aria-live="polite">
-              <p className="text-[14px] font-medium text-ink">Claude Opus is drafting the letter. This takes 20 to 60 seconds.</p>
+              <p className="text-[14px] font-medium text-ink">Preparing the letter from your records.</p>
               <p className="mt-1 text-[13px] text-ink-soft figures">{elapsed}s so far. The amounts come from your ledger, not from the model.</p>
               <div className="mt-4 h-1 overflow-hidden rounded-full bg-border">
                 <div
@@ -165,7 +165,7 @@ export function DemandLetter({ d, busy, run }: { d: InvoiceDetail; busy: string 
           )}
           <p className="mt-2 text-[12px] text-ink-soft">
             {letter.status === "approved" && letter.approved_at
-              ? `Approved ${fmtDateTime(letter.approved_at)}.`
+              ? `Approved ${fmtDateTime(letter.approved_at)}. Confirm delivery separately.`
               : "Edit anything you want changed, then approve."}
           </p>
         </div>

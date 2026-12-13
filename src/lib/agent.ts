@@ -3,9 +3,10 @@ import { guessCategory } from "./dispute-rules";
 import { acceptModelWording, languageInstruction, matchesScript, renderReminder } from "./wording-guard";
 import { z } from "zod";
 import { agentJson, claudeJson, claudeText, MODELS } from "./claude";
-import { addDays, BANK_RATE_PCT, type InterestResult, type Payment } from "./legal";
+import { addDays } from "./legal";
+import { renderDemandLetter, type DemandLetterData } from "./demand-letter";
 import type { Stage } from "./ladder";
-import { paymentLines, spokenDate, type Lang, type Vars } from "./templates";
+import { spokenDate, type Lang, type Vars } from "./templates";
 import { inr } from "./util";
 import { extractByRules, reconcileWithRules } from "./extract-rules";
 
@@ -291,70 +292,19 @@ export function callTurnByRules(c: { utterance: string; today: string; lang: Lan
 
 export async function draftDemandLetter(
   ctx: { businessId: string; invoiceId: string },
-  d: {
-    today: string;
-    business: { name: string; owner_name: string; address: string | null; city: string | null; state: string | null; udyam_no: string | null; gstin: string | null; phone: string | null; email: string | null };
-    buyer: { name: string; contact_name: string | null; address: string | null; gstin: string | null };
-    invoice: { number: string; invoice_date: string; acceptance_date: string; due_date: string; items: { description: string; qty: number; unit: string; rate: number }[] };
-    interest: InterestResult;
-    payments: Payment[];
-    history: string[];
-  },
-): Promise<{ body: string; source: "claude" | "template" }> {
-  const fill = (s: string) =>
-    s
-      .replaceAll("{PRINCIPAL}", `₹${inr(d.interest.principal)}`)
-      .replaceAll("{INTEREST}", `₹${inr(d.interest.interest)}`)
-      .replaceAll("{TOTAL_DUE}", `₹${inr(d.interest.totalDue)}`)
-      .replaceAll("{DUE_DATE}", d.invoice.due_date)
-      .replaceAll("{INVOICE}", d.invoice.number)
-      .replaceAll("{RATE}", `${d.interest.annualRatePct}%`);
-  // For adjusted invoices keep the payment history and resulting claim together.
-  if (d.payments.length) return { body: fill(letterTemplate(d)), source: "template" };
+  d: DemandLetterData,
+) {
+  if (d.payments.length || d.invoice.dispute || d.invoice.status === "disputed") return renderDemandLetter(d);
+  // Only the courtesy line can vary. Never ask for facts, dates, law or amounts.
   const text = await claudeText(
     { ...ctx, feature: "letter.draft" },
     {
       model: MODELS.legal,
       effort: "medium",
-      maxTokens: 6000,
-      system: `You draft a formal payment demand letter in English that a micro or small enterprise sends in its OWN name to a buyer under the MSMED Act, 2006. It is a template-based letter stating facts, not a legal notice from an advocate. Structure: sender block, date, recipient block, subject line, numbered paragraphs: (1) supply and acceptance facts, (2) amount and due date under section 15, (3) statutory compound interest with monthly rests at three times the RBI bank rate under section 16, which no agreement can waive, (4) that under section 23 interest payable under the Act is not allowable as a deduction for the buyer under the Income-tax Act, and that under section 43B(h) of the Income-tax Act the unpaid amount itself is deductible only in the year it is actually paid, (5) request to pay {TOTAL_DUE} within 15 days, (6) that otherwise the supplier may refer the dispute to the Micro and Small Enterprises Facilitation Council through the MSME ODR portal under section 18. Close with signature block. Courteous, firm, no threats. Use these placeholders exactly and do not write their values: {PRINCIPAL} {INTEREST} {TOTAL_DUE} {DUE_DATE} {INVOICE} {RATE}. Plain text, no markdown. ${UNTRUSTED}`,
-      user: `Facts (from the supplier's records):
-Date of letter: ${d.today}
-Supplier: ${JSON.stringify(d.business)}
-Buyer: ${JSON.stringify(d.buyer)}
-Invoice dated ${d.invoice.invoice_date}, goods/services accepted ${d.invoice.acceptance_date}, items: ${JSON.stringify(d.invoice.items)}
-Days overdue: ${d.interest.daysOverdue}. Bank rate used: ${BANK_RATE_PCT}%.
-Follow-up so far: <untrusted>${d.history.join(" | ").slice(0, 2000)}</untrusted>`,
+      maxTokens: 256,
+      system: "Write one short courteous English closing sentence for a supplier requesting a response to a payment letter. No names, numbers, deadlines, legal statements or signature.",
+      user: "Politely invite the recipient to contact us about any difference in their records.",
     },
   );
-  if (text && ["{PRINCIPAL}", "{TOTAL_DUE}", "{INVOICE}", "{INTEREST}"].every((p) => text.includes(p))) return { body: fill(text), source: "claude" };
-  return { body: fill(letterTemplate(d)), source: "template" };
-}
-
-function letterTemplate(d: Parameters<typeof draftDemandLetter>[1]): string {
-  const b = d.business;
-  return `${b.name}
-${[b.address, b.city, b.state].filter(Boolean).join(", ")}
-Udyam: ${b.udyam_no ?? "-"} | GSTIN: ${b.gstin ?? "-"} | ${b.phone ?? ""} ${b.email ?? ""}
-
-Date: ${d.today}
-
-To,
-${d.buyer.contact_name ? `${d.buyer.contact_name}\n` : ""}${d.buyer.name}
-${d.buyer.address ?? ""}
-GSTIN: ${d.buyer.gstin ?? "-"}
-
-Subject: Demand for payment of invoice {INVOICE} with interest under the MSMED Act, 2006
-
-1. We supplied the goods/services described in invoice {INVOICE} dated ${d.invoice.invoice_date}, which you accepted on ${d.invoice.acceptance_date} without objection.
-2. Under section 15 of the Micro, Small and Medium Enterprises Development Act, 2006, payment fell due on {DUE_DATE}. ${[...paymentLines(d.payments), "The remaining principal is {PRINCIPAL}."].join(" ")}
-3. Under section 16 of the Act, you are liable to pay compound interest with monthly rests at three times the bank rate notified by the Reserve Bank of India ({RATE} per annum), notwithstanding any agreement. Interest up to ${d.interest.asOf} is {INTEREST}.
-4. Under section 23 of the Act, this interest is not allowable as a deduction in computing your income under the Income-tax Act, 1961, and under section 43B(h) of that Act the unpaid amount is deductible only in the year in which it is actually paid.
-5. We request you to pay {TOTAL_DUE} within 15 days of this letter.
-6. If payment is not received, we may refer the matter to the Micro and Small Enterprises Facilitation Council through the MSME ODR portal under section 18 of the Act.
-
-Yours faithfully,
-
-${b.owner_name}
-For ${b.name}`;
+  return renderDemandLetter(d, text);
 }

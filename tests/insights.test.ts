@@ -26,7 +26,7 @@ describe("buyer cost", () => {
     const c = buyerCost(inv, "Bharat Garments Pvt Ltd", "2026-11-10", true);
     expect(c.applies).toBe(false);
   });
-  it("counts interest and 43B(h) once overdue, and Form I after 45 days for companies", () => {
+  it("counts interest and possible tax deferral once overdue, and Form I after 45 days for companies", () => {
     const c = buyerCost(inv, "Bharat Garments Pvt Ltd", "2026-12-20", true);
     const by = Object.fromEntries(c.items.map((i) => [i.id, i]));
     expect(by.s16_interest.status).toBe("now");
@@ -36,7 +36,7 @@ describe("buyer cost", () => {
     expect(by.gst_r37.status).toBe("upcoming");
     expect(c.applies).toBe(true);
   });
-  it("skips Form I for non-company buyers and 43B(h) for ineligible suppliers", () => {
+  it("skips Form I for non-company buyers and tax estimates for ineligible suppliers", () => {
     const c = buyerCost(inv, "Shree Ram Textiles", "2026-12-20", false);
     const by = Object.fromEntries(c.items.map((i) => [i.id, i]));
     expect(by.msme_form_1.status).toBe("not_applicable");

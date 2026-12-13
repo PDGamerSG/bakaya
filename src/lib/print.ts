@@ -1,3 +1,4 @@
+import { indiaDate, supplyStatus } from "./filing-evidence";
 /**
  * Printable documents (open in the browser, print or save as PDF): the tax
  * invoice with its MSMED Act payment terms, the demand letter, and the ODR
@@ -75,7 +76,7 @@ ${body}
 
 type Biz = { name: string; owner_name?: string | null; address?: string | null; city?: string | null; state?: string | null; gstin?: string | null; udyam_no?: string | null; category?: string | null; phone?: string | null; email?: string | null; upi_id?: string | null };
 type Buyer = { name: string; contact_name?: string | null; address?: string | null; gstin?: string | null; phone?: string | null; email?: string | null };
-type Inv = { number: string; invoice_date: string; acceptance_date: string; due_date: string; agreed_due_date?: string | null; items: { description: string; qty: number; unit: string; rate: number; amount: number }[]; subtotal: number; gst_rate: number; gst_amount: number; total: number; doc_type?: string };
+type Inv = Partial<Parameters<typeof supplyStatus>[0]> & { number: string; invoice_date: string; acceptance_date: string; due_date: string; agreed_due_date?: string | null; items: { description: string; qty: number; unit: string; rate: number; amount: number }[]; subtotal: number; gst_rate: number; gst_amount: number; total: number; doc_type?: string };
 
 function letterhead(b: Biz): string {
   return `<div><h1>${esc(b.name)}</h1><div class="muted">${esc([b.address, b.city, b.state].filter(Boolean).join(", "))}</div>
@@ -106,14 +107,14 @@ export function invoiceHtml(b: Biz, buyer: Buyer, inv: Inv, opts: { payUrl?: str
 <tbody>${rows}<tr><td colspan="4" class="n">Taxable value</td><td class="n">${inr(inv.subtotal)}</td></tr>${taxRows}
 <tr><th colspan="4" class="n">Total</th><th class="n">${inr(inv.total)}</th></tr></tbody></table>
 <div class="small">${esc(rupeesInWords(inv.total))}</div>
-<div class="terms"><b>Payment terms.</b> Goods/services accepted on ${esc(inv.acceptance_date)}. Payment is due by <b>${esc(inv.due_date)}</b>${inv.agreed_due_date ? " as agreed" : ""}, and in any case within 45 days of acceptance (MSMED Act 2006, s.15). ${esc(b.name)} is a ${esc(b.category ?? "micro/small")} enterprise registered under Udyam ${esc(b.udyam_no ?? "-")}. Payment after the due date carries compound interest with monthly rests at three times the RBI bank rate (s.16), which is not tax-deductible for the buyer (s.23).${b.upi_id ? ` UPI: ${esc(b.upi_id)}.` : ""}${opts.payUrl ? ` Pay online: ${esc(opts.payUrl)}` : ""}</div>
+<div class="terms"><b>Payment terms.</b> ${esc(supplyStatus({ acceptance_date: inv.acceptance_date, status: inv.status ?? "", dispute: inv.dispute ?? null }))}. Recorded due date <b>${esc(inv.due_date)}</b>. For covered supplies, MSMED Act s.15 allows up to 45 days from acceptance or deemed acceptance with written terms, or 15 days without them. Check any timely written objections. Late payment carries compound interest with monthly rests at three times the RBI bank rate (s.16), which is not tax-deductible for the buyer (s.23).${b.upi_id ? ` UPI: ${esc(b.upi_id)}.` : ""}${opts.payUrl ? ` Pay online: ${esc(opts.payUrl)}` : ""}</div>
 <div class="sign">For ${esc(b.name)}<br><br><br>Authorised signatory${b.owner_name ? ` (${esc(b.owner_name)})` : ""}</div>`;
   return shell(`${title} ${inv.number}`, body);
 }
 
 export function letterHtml(b: Biz, buyer: Buyer, letter: { body: string; status: string; approved_at?: string | null; created_at?: string | null }, today: string): string {
   const approved = letter.status === "approved";
-  const date = approved && letter.approved_at ? String(letter.approved_at).slice(0, 10) : today;
+  const date = approved && letter.approved_at ? indiaDate(letter.approved_at) : today;
   const paras = letter.body
     .split(/\n{2,}/)
     .map((p) => `<p>${esc(p.trim())}</p>`)
@@ -140,11 +141,13 @@ type OdrApp = {
     a_seller: Record<string, unknown>;
     b_buyers: Record<string, unknown>[];
     c_undertaking_buyer_details: string;
+    owner_review: string[];
     d_brief_facts: string[];
     d_supporting_documents: { document: string; status: string }[];
     e_payments_received: { invoice_no: string; date: string; amount: number; mode: string }[];
-    f_amount_due: { invoices: { invoice_no: string; invoice_date: string; acceptance_date: string; due_date: string; invoice_amount: number; amount_received: number; due_amount: number; due_interest: number; total_claim: number }[]; totals: { invoice_amount: number; amount_received: number; due_amount: number; due_interest: number; total_claim: number } };
+    f_amount_due: { invoices: { invoice_no: string; invoice_date: string; supply_status: string; due_date: string; invoice_amount: number; amount_received: number; credited: number; due_amount: number; due_interest: number; total_claim: number }[]; totals: { invoice_amount: number; amount_received: number; credited: number; due_amount: number; due_interest: number; total_claim: number } };
     g_signature_and_id: { signatory: string | null; id_proof: string; place: string | null; date: string };
+    h_representative: { needs: string[] };
     no_other_proceedings_undertaking: string;
   };
   timeline: { pre_msefc: { steps: { step: string; by: string; extendable_to?: string }[]; advice: string } };
@@ -159,26 +162,30 @@ const kv = (o: Record<string, unknown>, skip: string[] = []) =>
 export function odrHtml(app: OdrApp): string {
   const a = app.application;
   const f = a.f_amount_due;
+  const applied = (row: { amount_received: number; credited: number }) =>
+    inr(row.amount_received) + (row.credited ? `<br>${inr(row.credited)} credited` : "");
   const body = `<h1>MSME ODR application: delayed payment</h1>
 <div class="muted">Prepared ${esc(app.prepared_on)} for filing at ${esc(app.portal)}. Laid out as items a–h of the ODR Scheme Guidelines §12.1.4.</div>
 ${app.blockers.length ? `<div class="terms"><b>Before filing:</b> ${app.blockers.map(esc).join("; ")}</div>` : ""}
 <h2>a. Seller (MSE)</h2>${kv(a.a_seller, ["note"])}
 <h2>b. Buyer</h2>${a.b_buyers.map((x) => kv(x)).join("")}
+<h2>Owner review before filing</h2>${a.owner_review.map((field) => `<div class="box">${esc(field)}<br><br></div>`).join("")}
 <h2>c. Undertaking on buyer details</h2><p>${esc(a.c_undertaking_buyer_details)}</p>
 <h2>d. Brief facts</h2><ol>${a.d_brief_facts.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
 <table><thead><tr><th>Supporting document</th><th>Status</th></tr></thead><tbody>${a.d_supporting_documents.map((d) => `<tr><td>${esc(d.document)}</td><td>${esc(d.status)}</td></tr>`).join("")}</tbody></table>
 <h2>e. Payments received</h2>${
     a.e_payments_received.length
-      ? `<table><thead><tr><th>Invoice</th><th>Date</th><th>Mode</th><th class="n">Amount</th></tr></thead><tbody>${a.e_payments_received.map((p) => `<tr><td>${esc(p.invoice_no)}</td><td>${esc(p.date)}</td><td>${esc(p.mode)}</td><td class="n">${inr(p.amount)}</td></tr>`).join("")}</tbody></table>`
-      : "<p>None.</p>"
+      ? `<table><thead><tr><th>Invoice</th><th>Date</th><th>Mode</th><th class="n">Amount</th></tr></thead><tbody>${a.e_payments_received.map((p) => `<tr><td>${esc(p.invoice_no)}</td><td>${p.mode === "imported" ? "Confirm receipt date" : esc(p.date)}</td><td>${esc(p.mode)}</td><td class="n">${inr(p.amount)}</td></tr>`).join("")}</tbody></table>`
+      : "<p>None recorded.</p>"
   }
 <h2>f. Amount due</h2>
-<table class="tight"><thead><tr><th>Invoice</th><th>Date</th><th>Accepted</th><th>Due</th><th class="n">Amount</th><th class="n">Received</th><th class="n">Principal due</th><th class="n">Interest (s.16)</th><th class="n">Claim</th></tr></thead><tbody>
-${f.invoices.map((d) => `<tr><td>${esc(d.invoice_no)}</td><td>${esc(d.invoice_date)}</td><td>${esc(d.acceptance_date)}</td><td>${esc(d.due_date)}</td><td class="n">${inr(d.invoice_amount)}</td><td class="n">${inr(d.amount_received)}</td><td class="n">${inr(d.due_amount)}</td><td class="n">${inr(d.due_interest)}</td><td class="n">${inr(d.total_claim)}</td></tr>`).join("")}
-<tr><th colspan="4">Total</th><th class="n">${inr(f.totals.invoice_amount)}</th><th class="n">${inr(f.totals.amount_received)}</th><th class="n">${inr(f.totals.due_amount)}</th><th class="n">${inr(f.totals.due_interest)}</th><th class="n">${inr(f.totals.total_claim)}</th></tr></tbody></table>
+<table class="tight"><thead><tr><th>Invoice</th><th>Date</th><th>Supply record</th><th>Due</th><th class="n">Amount</th><th class="n">Applied</th><th class="n">Principal due</th><th class="n">Interest (s.16)</th><th class="n">Claim</th></tr></thead><tbody>
+${f.invoices.map((d) => `<tr><td>${esc(d.invoice_no)}</td><td>${esc(d.invoice_date)}</td><td style="white-space:normal">${esc(d.supply_status)}</td><td>${esc(d.due_date)}</td><td class="n">${inr(d.invoice_amount)}</td><td class="n">${applied(d)}</td><td class="n">${inr(d.due_amount)}</td><td class="n">${inr(d.due_interest)}</td><td class="n">${inr(d.total_claim)}</td></tr>`).join("")}
+<tr><th colspan="4">Total</th><th class="n">${inr(f.totals.invoice_amount)}</th><th class="n">${applied(f.totals)}</th><th class="n">${inr(f.totals.due_amount)}</th><th class="n">${inr(f.totals.due_interest)}</th><th class="n">${inr(f.totals.total_claim)}</th></tr></tbody></table>
 <div class="small">${esc(rupeesInWords(f.totals.total_claim))}, with further interest until payment.</div>
 <h2>g. Signature and identity</h2>${kv(a.g_signature_and_id)}
-<h2>Undertaking</h2><p>${esc(a.no_other_proceedings_undertaking)}</p>
+<h2>h. Authorised representative</h2><p>If applicable, check and attach the representative’s ${esc(a.h_representative.needs.join(", "))}.</p>
+<h2>Undertaking on other proceedings</h2><p>${esc(a.no_other_proceedings_undertaking)}</p>
 <h2>Expected timeline (pre-MSEFC)</h2><table><tbody>${app.timeline.pre_msefc.steps.map((s) => `<tr><td>${esc(s.step)}</td><td>${esc(s.by)}${s.extendable_to ? ` (up to ${esc(s.extendable_to)})` : ""}</td></tr>`).join("")}</tbody></table>
 <p class="small muted">${esc(app.timeline.pre_msefc.advice)} ${esc(app.disclaimer)}</p>
 <div class="sign">${esc(a.g_signature_and_id.signatory ?? "")}<br>${esc(a.g_signature_and_id.place ?? "")}, ${esc(a.g_signature_and_id.date)}</div>`;

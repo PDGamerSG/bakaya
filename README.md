@@ -56,7 +56,7 @@ A diligent owner who personally follows up every week still collects slightly mo
 
 ## The problem
 
-About **Rs 8.1 lakh crore** owed to Indian MSMEs is stuck in delayed payments. The law is on the supplier's side. The MSMED Act, 2006 says a buyer must pay a micro or small supplier within **45 days** of acceptance, and a late buyer owes **compound interest at three times the RBI bank rate** that no contract can waive. Yet the official channel is barely used. On the legacy Samadhaan portal, Odisha's council disposed of about **1.7%** of applications, against about 25.5% nationally.
+About **Rs 8.1 lakh crore** owed to Indian MSMEs is stuck in delayed payments. The law is on the supplier's side. The MSMED Act, 2006 says a buyer must pay a covered supplier by the written due date, at most **45 days** from acceptance or deemed acceptance (15 days without written terms), and a late buyer owes **compound interest at three times the RBI bank rate** that no contract can waive. Yet the official channel is barely used. On the legacy Samadhaan portal, Odisha's council disposed of about **1.7%** of applications, against about 25.5% nationally.
 
 Using the law takes legal language, paperwork and an English web portal. A weaver in Nuapatna or a fabricator in Jagatpur has none of these. They have a phone and a voice.
 
@@ -71,20 +71,20 @@ Using the law takes legal language, paperwork and an English web portal. A weave
    - +7 days: **AI voice call** to the buyer in their language
    - +15 days: **demand letter** drafted for the owner's approval
    - +30 days: **MSME ODR filing packet**
-   - **Deadline nudges** run on the buyer's clock instead: a week before day 45 (when s.43B(h) and MSME Form I start to bite), two weeks before the Form I filing date and the GST 180-day credit reversal, and three weeks before 31 March. Each is one short factual message, with amounts written by code, sent once.
+   - **Deadline nudges** run on the buyer's clock instead: a week before day 45 from acceptance, independently of the s.15 deadline, two weeks before the Form I filing date and the GST 180-day credit reversal, and three weeks before 31 March. Each is one short factual message, with amounts written by code, sent once.
    - The ladder runs by itself once a day: a scheduled GitHub Actions job calls `/api/cron/tick` with a GitHub OIDC token, which the server verifies against GitHub's keys. No shared secret is stored anywhere.
    - **Ask Bakaya.** The owner asks by voice, in Odia, Hindi, Bengali or English: "Who owes me most?", "What is due this week?". Claude answers from read-only tools over the owner's own records and the answer is spoken back.
    - **Bring your ledger.** Existing unpaid invoices import from a CSV or a Tally export. The importer previews each row's statutory due date and interest before anything is created, and each buyer gets one up-to-date reminder, not a backlog.
    - **Buyer portal.** One private link per buyer shows every open invoice from the supplier, with interest so far, offers and disputes, and pays several invoices at once.
    - **One message per buyer.** A buyer with several invoices due gets one combined message with the total, not a burst. After a gap, only the latest reminder per invoice goes out.
    - **Disputes** pause the ladder. The buyer can raise one on the pay page, in a reply or on a call. The owner resumes, issues a credit note (which lowers the principal from the due date, so no interest on it), or escalates to ODR.
-   - **Which reminder works.** Each buyer gets one reminder wording (plain, signed by the owner, a social norm computed from the ledger, or the buyer's own tax cost), drawn from published field experiments, and the dashboard shows who paid within 7 days per wording.
+   - **Which reminder works.** Each buyer gets one reminder wording (plain, signed by the owner, a social norm computed from the ledger, or a possible tax timing effect), drawn from published field experiments, and the dashboard shows who paid within 7 days per wording.
    - **Negotiation inside the owner's limits.** When a buyer needs time, the agent proposes an instalment plan built by code inside limits the owner set (most parts, latest date, minimum today), and the buyer's "yes" makes it binding. The model never chooses the numbers.
    - **Settlement offers.** The owner can offer to waive some or all of the statutory interest if the buyer pays the principal by a date. The buyer accepts with one tap on the pay page. If the date passes, the offer lapses and the full claim stands.
 4. **Interest meter.** The statutory interest runs on the dashboard, with the formula and inputs shown.
 5. **Voice call.** The agent says it is automated, asks for a payment date, records a promise to pay or a dispute, and offers a human callback. STOP ends all contact. It can send the pay link while the buyer is still on the line and confirm the payment, in the buyer's language, the moment the signed payment event arrives.
-6. **Demand letter.** Claude Opus drafts a letter in the supplier's own name. It cites s.15, s.16, s.23 and the buyer's lost tax deduction under s.43B(h). Nothing is final until the owner approves it.
-7. **Filing packet.** Statement of claim, invoice table, interest computation, eligibility checks, documents list and the full message and call log, ready for the owner to file on the MSME ODR portal. The ODR application, the demand letter and the tax invoice (with the MSMED Act payment terms printed on it) all print to PDF.
+6. **Demand letter.** Code fills the supply record, claims, interest estimate and tax references. Only the courtesy line can vary. The owner approves and sends the letter separately.
+7. **Filing packet.** Statement of claim, invoice table, interest computation, eligibility checks, documents list and the full message and call log, for owner review before filing on the MSME ODR portal. Each invoice shows any recorded dispute and distinguishes letter approval from delivery. Owner notes are local to the printout. The ODR application, the demand letter and the tax invoice (with the MSMED Act payment terms printed on it) all print to PDF.
 8. **Case clock.** After filing, Bakaya counts down each stage under the MSMED (Amendment) Act 2026 as reported (assent 13 Aug 2026): mediation 90 days, referral 30 days, award 90 days after pleadings, 75% deposit to challenge, recovery as arrears of land revenue. It shows the caveat that commencement is reported differently.
 9. **Payment.** The buyer pays through the link. A signed webhook marks the invoice paid, stops the ladder, and the dashboard shows money recovered against the AI cost of recovering it.
 
@@ -98,7 +98,7 @@ flowchart LR
   L --> D[(Postgres ledger)]
   D --> T{Daily tick<br/>GitHub OIDC cron}
   T --> R[Reminders<br/>Claude, Evon or Sarvam wording + placeholders<br/>code fills every number]
-  T --> N[Deadline nudges<br/>43B(h) · Form I · GST 180]
+  T --> N[Deadline nudges<br/>Year end · MSME-1 · GST 180]
   R --> W[WhatsApp utility templates<br/>opt-in · STOP]
   T --> C[AI voice call<br/>pay during call · negotiation in limits]
   C --> P[Signed payment webhook<br/>Razorpay / UPI]
@@ -149,11 +149,13 @@ flowchart LR
 | Rule | Source | Implementation |
 |---|---|---|
 | Due date | MSMED Act s.15 | Agreed date, capped at 45 days from acceptance. 15 days when nothing is agreed in writing. |
-| Interest | s.16 | `A = P × (1 + 3r/12)^m`, monthly rests from the day after the due date, pro rata for part months. `r` is the RBI bank rate, configurable (`RBI_BANK_RATE_PCT`, default 6.25%, so 18.75% p.a.). |
-| Tax effect for buyer | s.23; Income-tax Act s.43B(h) | Stated in the demand letter. |
+| Interest | s.16 | `A = P × (1 + 3r/12)^m`, monthly rests from the day after the due date, pro rata for part months. `r` is the RBI bank rate, configurable (`RBI_BANK_RATE_PCT`, default 6.25% from [4 December 2026](https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx?prid=64116), so 18.75% p.a.). Estimates use one rate throughout and omit historical rate changes. |
+| Statutory interest | [MSMED Act s.23](https://dcmsme.gov.in/MSMED2006.pdf) | The buyer cannot deduct statutory interest. |
+| Purchase deduction | [Income-tax Act, 1961, s.43B(h)](https://www.incometaxindia.gov.in/documents/20117/6507196/Circular-1-2024.pdf/a88097f3-169d-65fa-2232-0e8d47076331?t=1762868793763&version=1.0#page=68) for FY 2023–24 through FY 2025–26. [Income-tax Act, 2025, s.37(2)(g) read with s.37(1) and (3)](https://www.incometaxindia.gov.in/documents/20117/43006/Income-tax-Act-2025_2026_2026-08-25_10-41-45_a1d3cd_en.pdf/b6240d88-c54c-d2b6-04ee-5703d0bcde4f#page=55) for tax years starting on or after 1 April 2026. | For covered micro or small enterprise dues beyond s.15, the otherwise allowable business deduction is deferred to the year of actual payment. The return-filing grace period does not apply. Check the buyer’s tax regime and books. Turnover can matter for presumptive taxation, which may allow no separate purchase deduction. |
+| [MSME-1](https://www.mca.gov.in/bin/dms/getdocument?mds=5d6WlpyCZCPzZo0CHi%252B7oA%253D%253D&type=open#page=5) | Specified companies | Check half-yearly reporting for dues pending more than 45 days from acceptance or deemed acceptance. A name match alone cannot establish the duty. |
 | Eligibility | Udyam; s.2 | Udyam number format, micro or small, NIC code not 45/46/47 (traders are outside Chapter V). |
 | Open question | Supreme Court reference | Whether Udyam registration must pre-date the contract is flagged, not decided. |
-| Filing | s.18 | MSME ODR portal; the packet recommends the pre-council settlement stage first. |
+| Filing | s.18 | [ODR Scheme Guidelines §12.3.2](https://odr.msme.gov.in/assets/pdf/MSE_Scheme_on_ODR_for_Delayed_Payment_Guidelines.pdf) make pre-council settlement voluntary with both parties’ consent. |
 
 Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 of interest.
 
@@ -167,7 +169,7 @@ Worked example: ₹2,33,100 overdue 45 days at 18.75% p.a. carries ₹5,368.43 o
 | Text fallback for extraction, reminders, reply classification and call turns | Gnani, then Sarvam | `evon-v3.5`, `sarvam-105b` |
 | Voice note to invoice, reminder wording, reply classification | Claude | `claude-haiku-5-5` |
 | Live call turns | Claude | `claude-sonnet-5-5` |
-| Demand letter | Claude | `claude-opus-5-5` |
+| Demand letter courtesy line | Claude | `claude-opus-5-5` |
 | LLM gateway, cost receipts | **Prune** | all Claude calls |
 
 ## Gnani
@@ -247,7 +249,7 @@ Said out loud in the demo, because judges will ask.
 2. **WhatsApp messages** to the buyer are generated and stored, not delivered. Production needs a WhatsApp business provider and approved templates.
 3. **The buyer call** runs in the browser. Production needs an approved Indian business number.
 4. **Payments** are test mode; no money moves. The webhook path is real and signed.
-5. **ODR filing**: the packet is generated; nothing is submitted. The portal has no API and login is tied to the owner's Udyam mobile number.
+5. **ODR filing**: Bakaya prepares a draft. The owner checks the details and submits separately on the portal.
 6. **GSTIN and Udyam** get format checks only.
 7. **The demand letter** is a draft for the owner, not legal advice.
 8. **Demo businesses, buyers and UPI IDs** are fictional.

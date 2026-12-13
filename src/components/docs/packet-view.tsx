@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { useShell } from "@/components/app/shell";
 import { api, fmtDate, inr, STAGE_LABEL } from "@/lib/client";
-import { CheckRow, DocSection, DocState, Fields, PrintButton } from "./doc-bits";
+import { CheckRow, DocSection, DocState, Fields, OwnerReview, PrintButton } from "./doc-bits";
 
 type Party = {
   name: string;
@@ -48,11 +48,12 @@ type Packet = {
   recommended_route: string;
   claimant: Party;
   respondent: Party;
+  owner_review: string[];
   statement_of_claim: string[];
   invoice_table: {
     number: string;
     date: string;
-    acceptance_date: string;
+    supply_status: string;
     due_date: string;
     items: { description: string; qty: number; unit: string; rate: number; amount?: number }[];
     subtotal: number;
@@ -66,6 +67,7 @@ type Packet = {
   annexures: {
     messages: { direction: string; stage: string | null; language: string; created_at: string; delivery?: { status: string } | null }[];
     calls: { id: string; status: string; outcome: string | null; promise_date?: string | null }[];
+    demand_letter_status: string;
     demand_letter: { status: string; approved_at: string | null } | null;
     balance_confirmations?: { as_of: string; balance: number; confirmed_at: string | null; confirmed_by: string | null; disputed_note: string | null }[];
     audit_log: unknown[];
@@ -140,13 +142,15 @@ export function PacketView({ id }: { id: string }) {
           </p>
         </header>
 
-        <DocSection title={`Ready to file: ${ready} of ${p.readiness.length}`}>
+        <DocSection title={`Record checks: ${ready} of ${p.readiness.length}`}>
           <ul className="divide-y divide-border">
             {p.readiness.map((r) => (
               <CheckRow key={r.id} ok={r.ok} label={r.label} />
             ))}
           </ul>
         </DocSection>
+
+        <OwnerReview fields={p.owner_review} />
 
         <DocSection title="Parties">
           <div className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-2 print:grid-cols-2 print:gap-4">
@@ -200,7 +204,7 @@ export function PacketView({ id }: { id: string }) {
                 <tr className="border-b border-border text-[12px] text-ink-soft print:text-[9px]">
                   <th className="py-2 pr-3 font-normal">Invoice</th>
                   <th className="py-2 pr-3 font-normal">Items</th>
-                  <th className="py-2 pr-3 font-normal">Accepted</th>
+                  <th className="py-2 pr-3 font-normal">Supply record</th>
                   <th className="py-2 pr-3 font-normal">Due</th>
                   <th className="py-2 pr-3 text-right font-normal">Subtotal</th>
                   <th className="py-2 pr-3 text-right font-normal">GST</th>
@@ -221,7 +225,7 @@ export function PacketView({ id }: { id: string }) {
                         </span>
                       ))}
                     </td>
-                    <td className="py-2.5 pr-3">{fmtDate(r.acceptance_date)}</td>
+                    <td className="py-2.5 pr-3">{r.supply_status}</td>
                     <td className="py-2.5 pr-3">{fmtDate(r.due_date)}</td>
                     <td className="py-2.5 pr-3 text-right">{inr(r.subtotal)}</td>
                     <td className="py-2.5 pr-3 text-right">
@@ -295,7 +299,7 @@ export function PacketView({ id }: { id: string }) {
         <DocSection title="Annexures">
           <Fields
             rows={[
-              { label: "Messages", value: `${msgsOut} sent to the buyer, ${msgsIn} received` },
+              { label: "Messages", value: `${msgsOut} outbound and ${msgsIn} inbound records. Verify delivery separately.` },
               {
                 label: "Stages reached",
                 value:
@@ -309,15 +313,11 @@ export function PacketView({ id }: { id: string }) {
                   ? p.annexures.calls
                       .map((c) => `${c.outcome ?? c.status}${c.promise_date ? `, promised ${fmtDate(c.promise_date)}` : ""}`)
                       .join("; ")
-                  : "None made",
+                  : "None recorded",
               },
               {
                 label: "Demand letter",
-                value: p.annexures.demand_letter
-                  ? p.annexures.demand_letter.status === "approved"
-                    ? `Approved${p.annexures.demand_letter.approved_at ? ` on ${fmtDate(p.annexures.demand_letter.approved_at)}` : ""}`
-                    : "Drafted, not yet approved"
-                  : "Not drafted",
+                value: p.annexures.demand_letter_status,
               },
               {
                 label: "Balance confirmations",
@@ -328,12 +328,12 @@ export function PacketView({ id }: { id: string }) {
                           ? `${inr(s.balance)} confirmed by ${s.confirmed_by ?? "buyer"}`
                           : s.disputed_note
                             ? `Disputed: ${s.disputed_note}`
-                            : `${inr(s.balance)} sent ${fmtDate(s.as_of)}, no answer yet`,
+                            : `${inr(s.balance)} as of ${fmtDate(s.as_of)}, no confirmation recorded`,
                       )
                       .join("; ")
-                  : "None sent",
+                  : "None recorded",
               },
-              { label: "Audit log", value: `${p.annexures.audit_log.length} entries, every agent and owner action` },
+              { label: "Audit log", value: `${p.annexures.audit_log.length} entries` },
             ]}
           />
         </DocSection>
@@ -358,7 +358,7 @@ export function PacketView({ id }: { id: string }) {
         )}
 
         {p.buyer_cost?.applies && (
-          <DocSection title="What staying unpaid costs the buyer">
+          <DocSection title="Estimated interest and possible tax effects">
             {p.buyer_cost.headline && <p className="text-[15px] text-ink print:text-[11px]">{p.buyer_cost.headline}</p>}
             <ul className="mt-3 divide-y divide-border border-y border-border">
               {p.buyer_cost.items
