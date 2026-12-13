@@ -17,7 +17,7 @@ No account needed. On the landing page, the dark "Judge it in two minutes" strip
 | 1. Guided demo | Click through the 7 steps on the dashboard | A spoken sale becomes an invoice; the clock jumps; reminders go out one per buyer; a promise breaks; the letter and ODR application are ready |
 | 2. Paid on a call | Start the call → "Send pay link now" → open the buyer's pay page → pay | The agent confirms the payment in Hindi while the call is live; a Paid stamp appears |
 | 3. Guard lab | Open [/lab](https://bakaya.pallabdas.me/lab) → Run all | 11/11 attacks blocked (prompt injection, a model writing its own amount, forged webhook, another tenant's data, an edited audit log, STOP, negotiation past limits, …), each with evidence |
-| 4. Evals | Open [/api/evals](https://bakaya.pallabdas.me/api/evals) | 19/19 legal cases pass, computed live against hand-worked values; voice-note extraction measured on the deployed service with every miss listed; the ladder against chasing by hand over 30 seeded runs |
+| 4. Evals | Open [/api/evals](https://bakaya.pallabdas.me/api/evals) | 21/21 legal cases pass (due dates, s.16 interest, eligibility, GSTIN, case clock, limitation), computed live against hand-worked values; voice-note extraction measured on the deployed service with every miss listed; the ladder against chasing by hand over 30 seeded runs |
 | 5. Buyer portal | Open it from the strip | Every open invoice in the buyer's language, interest so far, pay several in one tap, schedule payment, send payment advice, export for their books |
 | 6. Agent at work | On the dashboard press **+7 days** | "While you were away": reminders sent in four languages, replies read, missed promises, payments, follow-ups |
 | 7. Owner chat | **Inbox → You ↔ Bakaya**, tap the sample sale, then **HAAN** | A draft invoice card in the owner's language, then a real invoice with the s.15 due date; questions answered from the ledger |
@@ -107,6 +107,9 @@ Using the law takes legal language, paperwork and an English web portal. A weave
    - **One-click ODR filing bundle**: a ZIP with the application, invoice copies, approved letters, interest working, communication log, audit-log extract and a pre-flight checklist.
    - **Show the working**: the interest total on the ledger opens a per-invoice breakdown with the s.16 formula, links to the code and the evals.
    - **Buyer privacy rights**: on the portal the buyer can download what is held about them or ask for erasure; automated contact stops and contact details go, records needed for a legal claim stay.
+   - **Limitation clock**: each invoice shows when the claim becomes time-barred (three years, restarted by a part payment or a signed balance confirmation, Limitation Act ss.18–19; *Silpi Industries*, 2021), and Collect today raises claims within 180 days of it.
+   - **Udyam registration date**: invoices dated before registration are flagged in the ODR application and the filing checklist, because coverage of such supplies is pending before a larger Supreme Court bench.
+   - **Owner screens in Hindi and Odia** for the sidebar, the ledger figures, Collect today and the invoice filters.
 10. **Payment.** The buyer pays through the link. A signed webhook marks the invoice paid, stops the ladder, and the dashboard shows money recovered against the AI cost of recovering it.
 
 ## Architecture
