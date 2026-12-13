@@ -21,7 +21,7 @@ No account needed. On the landing page, the dark "Judge it in two minutes" strip
 | 5. Buyer portal | Open it from the strip | Every open invoice in the buyer's language, interest so far, pay several in one tap, schedule payment, send payment advice, export for their books |
 | 6. Agent at work | On the dashboard press **+7 days** | "While you were away": reminders sent in four languages, replies read, missed promises, payments, follow-ups |
 | 7. Owner chat | **Inbox → You ↔ Bakaya**, tap the sample sale, then **HAAN** | A draft invoice card in the owner's language, then a real invoice with the s.15 due date; questions answered from the ledger |
-| 8. Money views | **Collect today** on the ledger, **Reports**, **Buyers**, an invoice's **Get paid now?** | Ranked actions with reasons; nine months of DSO and collection effectiveness; buyer profiles with grades and credit checks; wait vs waive vs TReDS vs MSEFC in rupees and days |
+| 8. Money views | **Collect today** on the ledger, **Reports**, **Buyers**, an invoice's **Get paid now?** | Ranked actions with reasons; twelve months of DSO and collection effectiveness; buyer profiles with grades and credit checks; wait vs waive vs TReDS vs MSEFC in rupees and days |
 
 The strip also shows which AI providers are live right now; when one is not connected, a built-in fallback runs and the money and law are unaffected.
 
@@ -94,7 +94,7 @@ Using the law takes legal language, paperwork and an English web portal. A weave
    - **Collect today**: open invoices ranked by amount × days late × buyer risk, raised for owner actions, broken promises and the buyer's 180-day GST credit deadline, each with plain reasons.
    - **Agent at work**: after each clock move a "While you were away" panel, a full Activity feed and a WhatsApp-style Inbox where you can reply as the buyer.
    - **Buyers**: directory and profiles with grade, balance, interest, days-late chart, timeline, credit terms and every document for that buyer.
-   - **Reports**: nine months of invoiced vs collected, receivables, DSO, Collection Effectiveness Index, on-time share and buyer concentration.
+   - **Reports**: twelve months of invoiced vs collected, receivables, DSO, Collection Effectiveness Index, on-time share and buyer concentration.
    - **Get paid now?**: keep chasing, waive interest for quick payment, TReDS (company buyers, rate you choose) or the MSE council, in rupees, days and worth today. Estimates, clearly labelled.
    - **Credit check before a sale**: limit, credit days (capped at 45 by s.15), exposure and a verdict with a suggested advance.
    - **Bank statement matching**: SBI, HDFC, ICICI, Axis and Kotak exports; proposals by invoice number, amount, buyer name or the buyer's payment advice UTR; nothing applies until the owner ticks it.

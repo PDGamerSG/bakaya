@@ -16,7 +16,7 @@ const STOPS: Stop[] = [
   { n: 1, title: "Run the guided demo", body: "Seven clicks: a spoken sale to a filed case and a paid invoice. Then press +7 days and see what the agent did.", go: "tour" },
   { n: 2, title: "Tell Bakaya a sale", body: "In the owner chat, send a sale or “same as last time”, confirm with HAAN, ask who owes most.", go: "chat" },
   { n: 3, title: "Get paid on a call", body: "Start the AI call, send the pay link, pay as the buyer, hear it confirm.", go: "call" },
-  { n: 4, title: "See the money", body: "Nine months of DSO and collection effectiveness, buyer grades, who to chase today.", go: "money" },
+  { n: 4, title: "See the money", body: "Twelve months of DSO and collection effectiveness, buyer grades, who to chase today.", go: "money" },
   { n: 5, title: "Be the buyer", body: "One page in the buyer's language: interest so far, pay, schedule, AutoPay, your data.", go: "portal" },
   { n: 6, title: "Watch it say no", body: "Prompt injection, forged webhooks, a tampered audit log, disguised uploads: each blocked, live.", go: "lab" },
   { n: 7, title: "Check the law", body: "Due dates, interest and limitation computed live against hand-worked values.", go: "evals" },

@@ -100,7 +100,7 @@ const GROUPS = [
       { icon: BadgeIndianRupee, name: "Cash in the next 30 days", body: "Each invoice weighted by how that buyer has really paid you. Buyers graded A to D." },
       { icon: CircleCheck, name: "AI cost per recovery", body: "Every model call is metered, so you see what it cost to recover each rupee." },
       { icon: UserRound, name: "Buyer profiles and credit checks", body: "Each buyer's grade, history and timeline; a limit and an advance suggestion before you give credit again." },
-      { icon: BarChart3, name: "Reports", body: "Nine months of invoiced against collected, DSO and collection effectiveness, and who holds your money." },
+      { icon: BarChart3, name: "Reports", body: "Twelve months of invoiced against collected, DSO and collection effectiveness, and who holds your money." },
       { icon: Receipt, name: "For your accountant", body: "Tally XML, GSTR-1 JSON, the MSME-1 statement for company buyers and an e-invoice QR check." },
       { icon: Building2, name: "Cluster view", body: "A weavers' society or DIC officer sees consenting members' overdue dues and ODR-ready cases in one place." },
     ],
