@@ -263,7 +263,7 @@ export default function LedgerPage() {
                   view === v.id ? "bg-ink text-white" : "bg-paper text-ink-soft hover:text-ink",
                 )}
               >
-                {v.label} <span className="figures opacity-70">{v.rows.length}</span>
+                {v.label} <span className="figures">{v.rows.length}</span>
               </button>
             ))}
           </div>
@@ -343,7 +343,7 @@ function ownerActionLabel(inv: InvoiceRow) {
 function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
   const router = useRouter();
   return (
-    <div className="mt-3 overflow-x-auto">
+    <div tabIndex={0} className="mt-3 overflow-x-auto">
       <table className="w-full min-w-[860px] border-collapse text-left text-[14px] [&_td:first-child]:pl-5 [&_th:first-child]:pl-5 md:[&_td:first-child]:pl-6 md:[&_th:first-child]:pl-6 [&_td:last-child]:pr-5 [&_th:last-child]:pr-5">
         <thead>
           <tr className="border-y border-border bg-paper/60 text-[12px] text-ink-soft">

@@ -121,11 +121,11 @@ export function CompareSection() {
     <section id="compare" className="border-t border-border py-24 md:py-28">
       <div className="mx-auto max-w-[1240px] px-5 md:px-8">
         <h2 className="max-w-[40rem] text-[36px] leading-[1.04] tracking-[-0.04em] text-ink md:text-[50px]">How small suppliers chase dues today</h2>
-        <div className="mt-10 overflow-x-auto">
+        <div tabIndex={0} className="mt-10 overflow-x-auto">
           <table className="w-full min-w-[860px] border-collapse text-left text-[14px]">
             <thead>
               <tr className="border-b border-ink/15 text-[13px] text-ink-soft">
-                <th className="py-3 pr-4 font-normal" />
+                <th className="py-3 pr-4 font-normal"><span className="sr-only">What is compared</span></th>
                 <th className="py-3 pr-4 font-normal">Chasing yourself</th>
                 <th className="py-3 pr-4 font-normal">Collection agency</th>
                 <th className="py-3 pr-4 font-normal">Filing on the portal alone</th>

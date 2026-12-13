@@ -39,7 +39,7 @@ export function Simulated() {
 export function Closing() {
   return (
     <>
-      <section className="px-3 pb-3 md:px-5 md:pb-5">
+      <section aria-label="Open the demo" className="px-3 pb-3 md:px-5 md:pb-5">
         <div className="panel mx-auto flex max-w-[1240px] flex-col items-start gap-8 overflow-hidden rounded-[22px] px-6 py-16 text-white md:flex-row md:items-end md:justify-between md:px-12 md:py-20">
           <div>
             <h2 className="max-w-[36rem] text-[40px] leading-[1.02] tracking-[-0.045em] md:text-[60px]">
@@ -62,8 +62,8 @@ export function Closing() {
           <Logo />
           <nav aria-label="Project" className="flex flex-wrap gap-x-5 gap-y-2">
             <a href="https://github.com/PDGamerSG/bakaya" target="_blank" rel="noopener noreferrer" className="hover:text-ink">Code on GitHub</a>
-            <a href="/api/evals" className="hover:text-ink">Evals</a>
-            <a href="/api/openapi" className="hover:text-ink">API spec</a>
+            <a href="/api/evals" rel="nofollow" className="hover:text-ink">Evals</a>
+            <a href="/api/openapi" rel="nofollow" className="hover:text-ink">API spec</a>
             <a href="/lab" className="hover:text-ink">Guard lab</a>
             <a href="/simulate" className="hover:text-ink">Outcome simulation</a>
           </nav>

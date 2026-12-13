@@ -217,11 +217,11 @@ function ProofStrip() {
   }, []);
   return (
     <div className="mt-8 grid grid-cols-2 gap-4">
-      <a href="/api/evals" target="_blank" rel="noreferrer" className="rounded-2xl bg-ink p-5 text-white transition-transform hover:-translate-y-0.5">
+      <a href="/api/evals" target="_blank" rel="noreferrer nofollow" className="rounded-2xl bg-ink p-5 text-white transition-transform hover:-translate-y-0.5">
         <span className="block text-[32px] leading-none font-medium tracking-[-0.04em] figures">{legal ? `${legal.passed}/${legal.total}` : "…"}</span>
         <span className="mt-2 block text-[13px] text-white/70">legal checks pass, live, against hand-worked values</span>
       </a>
-      <a href="/api/openapi" target="_blank" rel="noreferrer" className="rounded-2xl border border-border bg-paper p-5 text-ink transition-transform hover:-translate-y-0.5">
+      <a href="/api/openapi" target="_blank" rel="noreferrer nofollow" className="rounded-2xl border border-border bg-paper p-5 text-ink transition-transform hover:-translate-y-0.5">
         <span className="block text-[32px] leading-none font-medium tracking-[-0.04em]">4</span>
         <span className="mt-2 block text-[13px] text-ink-soft">languages each way: Odia, Hindi, Bengali, English. Open API spec</span>
       </a>

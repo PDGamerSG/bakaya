@@ -102,7 +102,7 @@ export default function ReportsPage() {
             </div>
           </section>
 
-          <section className="overflow-x-auto rounded-[20px] border border-border bg-surface">
+          <section tabIndex={0} className="overflow-x-auto rounded-[20px] border border-border bg-surface">
             <table className="w-full min-w-[640px] text-[13px]">
               <thead className="text-left text-ink-soft">
                 <tr className="border-b border-border">

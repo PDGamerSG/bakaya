@@ -8,6 +8,9 @@ import { LawSection } from "@/components/landing/law-section";
 import { SiteNav } from "@/components/landing/site-nav";
 import { SmoothScroll } from "@/components/landing/smooth-scroll";
 import { TryIt } from "@/components/landing/try-it";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (

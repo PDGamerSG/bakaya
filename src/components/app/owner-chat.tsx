@@ -113,7 +113,7 @@ export function OwnerChat({ back, selected }: { back: () => void; selected: bool
           <span className="block text-[12px] text-white/60">Your receivables agent · voice or text</span>
         </span>
       </header>
-      <div className="max-h-[min(58dvh,540px)] min-h-[360px] space-y-2.5 overflow-y-auto px-3 py-4">
+      <div tabIndex={0} className="max-h-[min(58dvh,540px)] min-h-[360px] space-y-2.5 overflow-y-auto px-3 py-4">
         {msgs.map((m, k) => (
           <div key={k} className={cn("flex", m.from === "owner" ? "justify-end" : "justify-start")}>
             <div

@@ -159,7 +159,7 @@ export function DemandLetter({ d, busy, run }: { d: InvoiceDetail; busy: string 
               </div>
             </div>
           ) : (
-            <article className="max-h-[620px] overflow-y-auto rounded-xl border border-border bg-surface px-4 py-5 sm:px-8 sm:py-7">
+            <article tabIndex={0} aria-label="Demand letter" className="max-h-[620px] overflow-y-auto rounded-xl border border-border bg-surface px-4 py-5 sm:px-8 sm:py-7">
               <pre className="font-sans text-[14px] leading-[1.75] break-words whitespace-pre-wrap text-ink">{letter.body}</pre>
             </article>
           )}

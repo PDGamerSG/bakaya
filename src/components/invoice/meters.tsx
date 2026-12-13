@@ -62,7 +62,7 @@ export function Meters({ d }: { d: InvoiceDetail }) {
           {bc.items.map((x) => (
             <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2.5">
               <div className="min-w-0">
-                <p className={cn("text-[13px] leading-snug", x.status === "not_applicable" ? "text-ink-soft/60 line-through" : "text-ink")}>
+                <p className={cn("text-[13px] leading-snug", x.status === "not_applicable" ? "text-ink-soft line-through" : "text-ink")}>
                   {x.label}
                 </p>
                 <p className="mt-0.5 text-[12px] leading-snug text-ink-soft">{x.basis}</p>
@@ -72,7 +72,7 @@ export function Meters({ d }: { d: InvoiceDetail }) {
                 <p
                   className={cn(
                     "text-[12px]",
-                    x.status === "now" ? "text-danger" : x.status === "upcoming" ? "text-ink-soft" : "text-ink-soft/60",
+                    x.status === "now" ? "text-danger" : x.status === "upcoming" ? "text-ink-soft" : "text-ink-soft",
                   )}
                 >
                   {x.status === "not_applicable" ? "Not estimated" : x.id === "s43bh" || x.id === "msme_form_1" ? "Check" : x.status === "now" ? "Now" : `From ${fmtDate(x.date)}`}

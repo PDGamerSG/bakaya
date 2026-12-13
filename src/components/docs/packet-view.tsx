@@ -198,7 +198,7 @@ export function PacketView({ id }: { id: string }) {
         </DocSection>
 
         <DocSection title="Invoices">
-          <div className="overflow-x-auto">
+          <div tabIndex={0} className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-[14px] print:min-w-0 print:text-[10px]">
               <thead>
                 <tr className="border-b border-border text-[12px] text-ink-soft print:text-[9px]">

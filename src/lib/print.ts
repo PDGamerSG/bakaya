@@ -67,11 +67,11 @@ export function shell(title: string, body: string, opts: { draft?: boolean } = {
   .sign { margin-top: 40px; } .letter p { margin: 0 0 10px; white-space: pre-wrap; }
   .draft { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 120px; color: rgba(181,72,28,.10); transform: rotate(-30deg); pointer-events: none; font-weight: 600; }
   .noprint { margin: 0 0 16px; } @media print { .noprint { display: none; } body { margin: 0; } }
-</style></head><body>
+</style></head><body><main>
 ${opts.draft ? '<div class="draft">DRAFT</div>' : ""}
 <p class="noprint small muted">Use your browser's Print command to save this as a PDF.</p>
 ${body}
-</body></html>`;
+</main></body></html>`;
 }
 
 type Biz = { name: string; owner_name?: string | null; address?: string | null; city?: string | null; state?: string | null; gstin?: string | null; udyam_no?: string | null; category?: string | null; phone?: string | null; email?: string | null; upi_id?: string | null };

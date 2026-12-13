@@ -177,7 +177,7 @@ function ConversationView({ buyer, selected, back }: { buyer: Conversation; sele
       </header>
       {error ? <LoadError retry={refresh} /> : !thread ? <p role="status" className="p-4 text-sm text-ink-soft">Loading messages…</p> : (
         <>
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3" ref={log} role="log" aria-label="Message history">
+          <div tabIndex={0} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-3" ref={log} role="log" aria-label="Message history">
             {!thread.items.length && <p className="text-center text-sm text-ink-soft">No messages yet.</p>}
             {thread.items.map((item, i) => {
               const day = indiaDay(item.at);
