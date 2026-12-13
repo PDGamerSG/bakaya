@@ -59,7 +59,7 @@ A diligent owner who personally follows up every week still collects slightly mo
 
 ## The problem
 
-About **Rs 8.1 lakh crore** owed to Indian MSMEs is stuck in delayed payments. The law is on the supplier's side. The MSMED Act, 2006 says a buyer must pay a covered supplier by the written due date, at most **45 days** from acceptance or deemed acceptance (15 days without written terms), and a late buyer owes **compound interest at three times the RBI bank rate** that no contract can waive. Yet the official channel is barely used. On the legacy Samadhaan portal, Odisha's council disposed of about **1.7%** of applications, against about 25.5% nationally.
+About **Rs 8.1 lakh crore** owed to Indian MSMEs is stuck in delayed payments ([Economic Survey 2025-26, as reported](https://www.businesstoday.in/industry/story/rs-81-lakh-crore-stuck-in-dues-msme-growth-hinges-on-dispute-reform-warns-white-paper-518307-2026-02-27)). The law is on the supplier's side. The MSMED Act, 2006 says a buyer must pay a covered supplier by the written due date, at most **45 days** from acceptance or deemed acceptance (15 days without written terms), and a late buyer owes **compound interest at three times the RBI bank rate** that no contract can waive. Yet the official channel is barely used. On the legacy [Samadhaan portal](https://samadhaan.msme.gov.in/MyMsme/MSEFC/MSEFC_Welcome.aspx), Odisha's council disposed of about **1.7%** of applications, against about 25.5% nationally.
 
 Using the law takes legal language, paperwork and an English web portal. A weaver in Nuapatna or a fabricator in Jagatpur has none of these. They have a phone and a voice.
 
