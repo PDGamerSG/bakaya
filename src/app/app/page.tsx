@@ -15,6 +15,7 @@ import { addDays } from "@/lib/legal";
 import { YourAssociation } from "@/components/app/your-association";
 import { YourVoice } from "@/components/app/your-voice";
 import { AccountantLink } from "@/components/app/accountant-link";
+import { ShowWorking } from "@/components/app/show-working";
 import { DemoTour } from "@/components/app/demo-tour";
 import { Stamp, StatusStamp } from "@/components/brand/stamp";
 import { ACTION_LABEL, api, fmtDate, inr, LANG_NAME, STAGE_LABEL, type Dashboard, type InvoiceRow } from "@/lib/client";
@@ -158,6 +159,7 @@ export default function LedgerPage() {
             value={kpis.interest_accrued}
             note="Single-rate estimate, monthly rests"
             accent
+            extra={<ShowWorking invoices={invoices} total={kpis.interest_accrued} light />}
           />
           <Total label="Recovered" value={kpis.recovered} note={`${kpis.recovered_count} paid${kpis.part_paid_count ? `, ${kpis.part_paid_count} part paid` : ""}`} />
           <Total
@@ -313,12 +315,14 @@ function Total({
   note,
   accent,
   digits = value % 1 ? 2 : 0,
+  extra,
 }: {
   label: string;
   value: number;
   note: string;
   accent?: boolean;
   digits?: number;
+  extra?: React.ReactNode;
 }) {
   return (
     <div className={cn("rounded-2xl border p-4 md:p-5", accent ? "border-transparent bg-khata-deep text-white" : "border-border bg-surface")}>
@@ -327,6 +331,7 @@ function Total({
         <NumberFlow value={value} locales="en-IN" format={{ ...money, maximumFractionDigits: digits, minimumFractionDigits: digits }} />
       </dd>
       <dd className={cn("mt-2 text-[12px]", accent ? "text-white/60" : "text-ink-soft")}>{note}</dd>
+      {extra && <dd>{extra}</dd>}
     </div>
   );
 }
