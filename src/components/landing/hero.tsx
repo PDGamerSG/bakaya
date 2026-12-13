@@ -56,13 +56,16 @@ export function Hero() {
       <div className="mx-auto max-w-[1240px] px-5 md:px-8">
         <dl className="grid grid-cols-1 border-b border-border sm:grid-cols-3">
           {[
-            { k: "₹8.1 lakh crore", v: "owed to India's micro and small businesses, stuck in late payments" },
-            { k: "1.7%", v: "of cases filed with Odisha's council were settled" },
-            { k: "45 days", v: "the longest a buyer may take to pay a micro or small supplier" },
+            { k: "₹8.1 lakh crore", v: "owed to India's micro, small and medium businesses, stuck in late payments", src: "Economic Survey 2025-26, as reported", href: "https://www.businesstoday.in/industry/story/rs-81-lakh-crore-stuck-in-dues-msme-growth-hinges-on-dispute-reform-warns-white-paper-518307-2026-02-27" },
+            { k: "1.7%", v: "of applications to Odisha's facilitation council were disposed of on the Samadhaan portal", src: "MSME Samadhaan, state-wise data", href: "https://samadhaan.msme.gov.in/MyMsme/MSEFC/MSEFC_Welcome.aspx" },
+            { k: "45 days", v: "the longest a buyer may take to pay a micro or small supplier", src: "MSMED Act 2006, s.15", href: "https://dcmsme.gov.in/MSMED2006.pdf" },
           ].map((s, i) => (
             <div key={s.k} className={`py-8 sm:px-8 ${i > 0 ? "border-t border-border sm:border-t-0 sm:border-l" : "sm:pl-0"}`}>
               <dt className="text-[30px] leading-none font-medium tracking-[-0.04em] text-ink figures">{s.k}</dt>
               <dd className="mt-2 max-w-[18rem] text-[14px] leading-[1.55] text-ink-soft">{s.v}</dd>
+              <dd className="mt-1.5 text-[12px] text-ink-soft/80">
+                Source: <a href={s.href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">{s.src}</a>
+              </dd>
             </div>
           ))}
         </dl>
