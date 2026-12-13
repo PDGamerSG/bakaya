@@ -47,7 +47,7 @@ const GROUPS = [
       { icon: Camera, name: "Photo of a handwritten bill", body: "Snap the bill book page; Bakaya reads it into an invoice you confirm." },
       { icon: FileSpreadsheet, name: "Bring your Tally ledger", body: "Import unpaid invoices from CSV or Tally. Preview due dates and interest first." },
       { icon: MessagesSquare, name: "Tell Bakaya on WhatsApp", body: "Send a voice note or a line of text; get an invoice card back and confirm with HAAN. Ask questions the same way." },
-      { icon: HandCoins, name: "“Paisa mila” by voice", body: <>Say “<span lang="hi-Latn" translate="no">Kalinga ne aaj 20 hazaar cash diya</span>” (Kalinga paid ₹20,000 cash today). Bakaya splits it across that buyer&apos;s oldest invoices and records it when you say <span lang="hi-Latn" translate="no">HAAN</span>.</> },
+      { icon: HandCoins, name: "“Paisa mila” by voice", body: <>Say “<span lang="hi" translate="no">Kalinga ने आज 20 हज़ार कैश दिया</span>” (Kalinga paid ₹20,000 cash today). Bakaya splits it across that buyer&apos;s oldest invoices and records it when you say <span lang="hi-Latn" translate="no">HAAN</span>.</> },
     ],
   },
   {
@@ -68,7 +68,7 @@ const GROUPS = [
       { icon: Handshake, name: "Negotiates inside your limits", body: "Needs time? It offers instalments within the parts, dates and minimum you set. The buyer's yes makes it binding." },
       { icon: Sparkles, name: "Ask Bakaya", body: "Ask “who owes me most?” in Odia and hear the answer from your own ledger." },
       { icon: AudioLines, name: "Reminders in your own voice", body: "Read one consent sentence; Gnani voice cloning speaks your reminders and calls, still saying it is automated." },
-      { icon: Voicemail, name: "Buyer voice notes understood", body: <>A buyer answers with a voice note; Gnani transcribes it and “<span lang="hi-Latn" translate="no">agle shukravar tak</span>” (by next Friday) becomes a promise date.</> },
+      { icon: Voicemail, name: "Buyer voice notes understood", body: <>A buyer answers with a voice note; Gnani transcribes it and “<span lang="hi" translate="no">अगले शुक्रवार तक</span>” (by next Friday) becomes a promise date.</> },
     ],
   },
   {

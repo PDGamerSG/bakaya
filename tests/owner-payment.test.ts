@@ -37,3 +37,12 @@ describe("payment received through the owner chat", () => {
     expect(paymentDraftText(d, "hi-IN")).toContain("नकद");
   });
 });
+
+describe("Devanagari payment report from the homepage example", () => {
+  it("reads amount, cash mode and a payment report", () => {
+    const text = "Kalinga ने आज 20 हज़ार कैश दिया";
+    expect(isPaymentReport(text)).toBe(true);
+    expect(readAmount(text)).toBe(20000);
+    expect(readMode(text)).toBe("cash");
+  });
+});
