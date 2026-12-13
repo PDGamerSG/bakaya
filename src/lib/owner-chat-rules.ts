@@ -99,3 +99,22 @@ export function createdText(o: { number: string; total: number; due_date: string
 export function cancelledText(lang: Lang): string {
   return { "hi-IN": "ठीक है, यह invoice रद्द कर दिया।", "od-IN": "ଠିକ୍ ଅଛି, ଏହି invoice ବାତିଲ କଲୁ।", "bn-IN": "ঠিক আছে, এই invoice বাতিল করা হলো।", "en-IN": "Okay, that invoice is cancelled." }[lang];
 }
+
+/** "Same as last time" in English, Hinglish, Hindi, Odia or Bengali. */
+const REPEAT = /\b(same as (last|before|previous)|repeat (the )?(last|order)|pichh?li baar (jaisa|wala|jaise)|pichle (order|bill) (jaisa|jaise)|wahi order|wohi order|phir se wahi)\b|पिछली बार (जैसा|वाला)|वही ऑर्डर|फिर से वही|ଆଗ ଥର ପରି|ପୂର୍ବ ପରି|আগের বারের মতো|আগের মতো/iu;
+
+export function isRepeatRequest(text: string) {
+  return REPEAT.test(text);
+}
+
+/** The buyer named in the message, by the longest name match. */
+export function namedBuyer(text: string, buyers: { id: string; name: string; language: string }[]) {
+  const lower = text.toLowerCase();
+  const hits = buyers.filter((b) => {
+    const name = b.name.toLowerCase();
+    if (lower.includes(name)) return true;
+    const words = name.split(/\s+/).filter((w) => w.length > 2 && !["pvt", "ltd", "the", "and"].includes(w));
+    return words.length >= 2 ? lower.includes(words.slice(0, 2).join(" ")) : words.length === 1 && lower.includes(words[0]);
+  });
+  return hits.sort((a, b) => b.name.length - a.name.length)[0] ?? null;
+}

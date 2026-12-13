@@ -11,6 +11,7 @@ type Msg = { from: "owner" | "bakaya"; text: string; kind?: string; language?: s
 
 const SAMPLES = [
   "Puri Saree Emporium ko 40 Bomkai saree 6200 rate pe, GST 5%, 30 din ka udhaar",
+  "Shree Ram ko pichhli baar jaisa bhejo",
   "Who owes me the most?",
   "ମୋତେ କିଏ ସବୁଠୁ ଅଧିକ ଦେବାକୁ ଅଛି?",
 ];

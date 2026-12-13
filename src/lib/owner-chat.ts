@@ -3,7 +3,7 @@ import { extractInvoice } from "./agent";
 import { askBakaya } from "./ask";
 import { one, q } from "./db";
 import { extractByRules, scriptLanguage } from "./extract-rules";
-import { buildDraft, cancelledText, createdText, draftText, readConfirm, type OwnerDraft } from "./owner-chat-rules";
+import { buildDraft, cancelledText, createdText, draftText, isRepeatRequest, namedBuyer, readConfirm, type OwnerDraft } from "./owner-chat-rules";
 import { audit, businessToday, createBuyer, createInvoice, getInvoice, listBuyers, type Business } from "./repo";
 import { normLang, spokenDate } from "./templates";
 
@@ -53,6 +53,27 @@ export async function handleOwnerMessage(biz: Business, text: string, language?:
   }
 
   const buyers = await listBuyers(biz.id);
+  // "Same as last time for <buyer>": repeat that buyer's latest invoice with today's date.
+  if (isRepeatRequest(text)) {
+    const buyer = namedBuyer(text, buyers);
+    const last = buyer ? await one<{ items: OwnerDraft["items"]; gst_rate: number; agreed_due_date: string | null; acceptance_date: string }>(
+      `SELECT items, gst_rate, agreed_due_date, acceptance_date FROM invoices WHERE business_id = $1 AND buyer_id = $2 ORDER BY invoice_date DESC, created_at DESC LIMIT 1`,
+      [biz.id, buyer.id],
+    ) : null;
+    if (buyer && last) {
+      const credit = last.agreed_due_date ? Math.max(0, Math.round((Date.parse(last.agreed_due_date) - Date.parse(last.acceptance_date)) / 86_400_000)) : null;
+      const draft = buildDraft({
+        buyer_name: buyer.name, buyer_match_id: buyer.id, buyer_language: buyer.language,
+        items: last.items.map(({ description, qty, unit, rate }) => ({ description, qty, unit, rate })),
+        gst_rate: last.gst_rate, delivery_date: null, agreed_due_date: null, agreed_credit_days: credit,
+      }, { today, hasGstin: !!biz.gstin, transcript: text });
+      if (draft) {
+        await saveDraft(biz, draft);
+        await audit(biz.id, null, "owner", "owner_chat.draft", { buyer: draft.buyer_name, total: draft.total, repeat: true });
+        return { kind: "draft", reply: draftText({ ...draft, due_date: spokenDate(draft.due_date, lang) }, lang), language: lang, draft };
+      }
+    }
+  }
   const args = { transcript: text, language: lang, today, buyers: buyers.map((b) => ({ id: b.id, name: b.name })), defaultGst: biz.gstin ? 5 : 0 };
   const x = (await extractInvoice({ businessId: biz.id }, args)) ?? extractByRules(args);
   const draft = buildDraft(x, { today, hasGstin: !!biz.gstin, transcript: text });
