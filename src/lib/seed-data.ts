@@ -86,6 +86,7 @@ type History = {
   credit?: number;
   part?: number;
   plan?: boolean;
+  legal?: "approved" | "filed";
   reply?: string;
   call?: "kept" | "broken" | "promise" | "dispute";
 };
@@ -111,7 +112,7 @@ const sales = {
     sale(5, "buy_arya", -228, 15, line("Kotpad cotton stoles", 60, 690), { paid: -1 }),
     sale(7, "buy_avadh", -221, 30, line("Sambalpuri cotton sarees", 56, 1920), { paid: 4, reply: "बिल मिल गया है, बैंक में जमा कर दिया है।" }),
     sale(8, "buy_kaveri", -213, 21, line("Bomkai silk sarees", 18, 6100), { paid: 1, waive: true }),
-    sale(10, "buy_ujjwal", -204, 45, line("Tussar silk stoles", 115, 1260), { call: "broken" }),
+    sale(10, "buy_ujjwal", -204, 45, line("Tussar silk stoles", 115, 1260), { call: "broken", legal: "filed" }),
     sale(11, "buy_padma", -197, null, line("Sambalpuri dupattas", 96, 640), { paid: 2, reply: "বিল পেয়েছি। হিসাব বিভাগে পাঠিয়েছি।" }),
     sale(12, "buy_puri", -190, 15, line("Khandua silk sarees", 24, 4250), { paid: -3 }),
     sale(13, "buy_bharat", -183, 45, line("Handloom cotton yardage", 480, 225, "m"), { paid: 11, part: 50000 }),
@@ -123,7 +124,7 @@ const sales = {
     sale(19, "buy_kaveri", -139, 30, line("Tussar silk dupattas", 75, 1320), { paid: 6, credit: 6930, waive: true }),
     sale(20, "buy_avadh", -133, 30, line("Sambalpuri double ikat sarees", 52, 2690), { paid: 13, waive: true }),
     sale(21, "buy_padma", -127, 21, line("Kotpad cotton sarees", 38, 3150), { paid: 4 }),
-    sale(22, "buy_sutra", -119, 45, line("Tussar silk sarees", 34, 5250), { part: 80000 }),
+    sale(22, "buy_sutra", -119, 45, line("Tussar silk sarees", 34, 5250), { part: 80000, legal: "approved" }),
     sale(23, "buy_mahanadi", -112, 15, line("Handloom cotton dupattas", 150, 450), { paid: -2 }),
     sale(24, "buy_bharat", -105, 30, line("Ikat shirting fabric", 320, 280, "m"), { paid: 1, reply: "ব্যাংকে নির্দেশ পাঠানো হয়েছে।" }),
     sale(26, "buy_puri", -98, 15, line("Bomkai cotton sarees", 44, 2360), { paid: 0 }),
@@ -150,7 +151,7 @@ const sales = {
     sale(158, "buy_steel", -255, 45, line("7308 Structural roof steel", 12, 74500, "MT"), { paid: 10, waive: true }),
     sale(4, "buy_delta", -242, 21, line("9988 CNC job work on rollers", 8500, 28, "kg"), { paid: 0 }),
     sale(9, "buy_coastal", -229, 30, line("7308 Gantry support beams", 9, 82700, "MT"), { paid: 4, reply: "The site engineer has signed off the measurement sheet." }),
-    sale(16, "buy_orion", -216, 45, line("7308 Pipe rack fabrication", 15, 79900, "MT"), { call: "broken" }),
+    sale(16, "buy_orion", -216, 45, line("7308 Pipe rack fabrication", 15, 79900, "MT"), { call: "broken", legal: "filed" }),
     sale(22, "buy_brahmani", -203, 30, line("9988 CNC plate profiling", 15600, 19, "kg"), { paid: -10, discount: true }),
     sale(30, "buy_narmada", -191, 45, line("7308 Structural steel columns", 10, 81800, "MT"), { paid: 8, part: 350000, reply: "We will send the first transfer after inspection." }),
     sale(35, "buy_konark", -178, 30, line("7308 MS access ladders", 2600, 96, "kg"), { paid: -1 }),
@@ -159,7 +160,7 @@ const sales = {
     sale(47, "buy_delta", -152, 30, line("9988 CNC turning of shafts", 6200, 54, "kg"), { paid: 5, waive: true, reply: "বিলটি অনুমোদনের জন্য পাঠিয়েছি।" }),
     sale(54, "buy_steel", -140, 30, line("7308 MS purlins", 7300, 79, "kg"), { paid: 6, credit: 18644 }),
     sale(60, "buy_brahmani", -128, 21, line("7308 Steel mezzanine deck", 8, 78200, "MT"), { paid: 0 }),
-    sale(66, "buy_narmada", -116, 45, line("7308 Fabricated portal frames", 13, 80500, "MT"), { part: 480000 }),
+    sale(66, "buy_narmada", -116, 45, line("7308 Fabricated portal frames", 13, 80500, "MT"), { part: 480000, legal: "approved" }),
     sale(73, "buy_konark", -104, 30, line("9988 CNC boring job work", 4900, 45, "kg"), { paid: -1 }),
     sale(80, "buy_coastal", -92, 45, line("7308 Crane runway girders", 11, 88000, "MT"), { call: "dispute" }),
     sale(85, "buy_delta", -79, 30, line("7308 Conveyor supports", 5400, 87, "kg"), { paid: 3 }),
