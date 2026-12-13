@@ -158,3 +158,13 @@ describe("webhook signature", () => {
     expect(verifyHexHmac(raw, null, "s3cret")).toBe(false);
   });
 });
+
+describe("buyer grade with one long-overdue invoice", () => {
+  it("is not diluted to an A by many on-time payments", async () => {
+    const { scoreBuyer } = await import("@/lib/insights");
+    const paid = Array.from({ length: 6 }, (_, k) => ({ id: `p${k}`, total: 10000, status: "paid", due_date: `2026-0${k + 1}-15`, paid_at: `2026-0${k + 1}-14`, invoice_date: `2026-0${k + 1}-01`, acceptance_date: `2026-0${k + 1}-01`, payments: [] }));
+    const open = { id: "o", total: 10000, status: "disputed", due_date: "2026-10-21", paid_at: null, invoice_date: "2026-10-01", acceptance_date: "2026-10-01", payments: [] };
+    const s = scoreBuyer([...paid, open] as never, 0, "2026-12-13");
+    expect(s.grade).not.toBe("A");
+  });
+});
