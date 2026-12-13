@@ -125,6 +125,7 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/pay/{token}", tag: "Buyer pages", summary: "Pay page data: balance, interest, gateway link", auth: "token" },
   { method: "post", path: "/api/pay/{token}", tag: "Buyer pages", summary: "Test payment: full, a part of at least ₹100, or accept the open settlement offer", auth: "token", body: S.PayBody },
   { method: "post", path: "/api/pay/{token}/dispute", tag: "Buyer pages", summary: "Buyer raises a dispute (pauses reminders)", auth: "token", body: S.BuyerDisputeBody },
+  { method: "post", path: "/api/pay/{token}/ask", tag: "Buyer pages", summary: "Buyer asks about the bill by voice (multipart 'audio') or text ({text}); answer spoken in their language", auth: "token" },
   { method: "get", path: "/api/pay/{token}/qr", tag: "Buyer pages", summary: "UPI QR code (SVG)", auth: "token" },
   { method: "post", path: "/api/pay/{token}/opt-in", tag: "Buyer pages", summary: "Buyer opts in or out of WhatsApp reminders", auth: "token", body: S.OptInBody },
   { method: "get", path: "/api/portal/{token}", tag: "Buyer pages", summary: "Buyer portal: every open invoice, balances, interest, offers, disputes", auth: "token" },
