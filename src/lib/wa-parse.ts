@@ -2,7 +2,7 @@
  * Parses WhatsApp Cloud API webhook payloads (entry[].changes[].value) into
  * flat events. Pure, so it is unit-tested without the network.
  */
-export type WaMessage = { kind: "message"; phoneNumberId: string; from: string; id: string; type: string; text: string | null; timestamp: string };
+export type WaMessage = { kind: "message"; phoneNumberId: string; from: string; id: string; type: string; text: string | null; timestamp: string; media?: { id: string; mime: string | null; voice: boolean } | null };
 export type WaStatus = { kind: "status"; phoneNumberId: string; id: string; status: string; recipient: string; timestamp: string; error: string | null };
 export type WaEvent = WaMessage | WaStatus;
 
@@ -10,6 +10,13 @@ type Obj = Record<string, unknown>;
 const obj = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** The media id of an audio message (a voice note or a sent audio file), for transcription. */
+function audioMedia(m: Obj): WaMessage["media"] {
+  if (str(m.type) !== "audio") return null;
+  const a = obj(m.audio);
+  return str(a.id) ? { id: str(a.id), mime: str(a.mime_type) || null, voice: a.voice === true } : null;
+}
 
 function messageText(m: Obj): string | null {
   switch (str(m.type)) {
@@ -38,7 +45,7 @@ export function parseWhatsappWebhook(payload: unknown): WaEvent[] {
       const phoneNumberId = str(obj(value.metadata).phone_number_id);
       for (const m of arr(value.messages).map(obj)) {
         if (!str(m.id) || !str(m.from)) continue;
-        out.push({ kind: "message", phoneNumberId, from: str(m.from), id: str(m.id), type: str(m.type), text: messageText(m), timestamp: str(m.timestamp) });
+        out.push({ kind: "message", phoneNumberId, from: str(m.from), id: str(m.id), type: str(m.type), text: messageText(m), timestamp: str(m.timestamp), media: audioMedia(m) });
       }
       for (const s of arr(value.statuses).map(obj)) {
         if (!str(s.id)) continue;
