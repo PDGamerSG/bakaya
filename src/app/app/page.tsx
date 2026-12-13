@@ -23,7 +23,7 @@ import { ACTION_LABEL, api, fmtDate, inr, LANG_NAME, STAGE_LABEL, type Dashboard
 const money = { style: "currency", currency: "INR", maximumFractionDigits: 0 } as const;
 
 export default function LedgerPage() {
-  const { version, refresh, setToday } = useShell();
+  const { version, refresh, setToday, t } = useShell();
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ticking, setTicking] = useState(false);
@@ -82,10 +82,10 @@ export default function LedgerPage() {
   const paid = invoices.filter((i) => i.status === "paid");
   const overdueRows = open.filter((i) => i.days_overdue > 0);
   const views = [
-    { id: "open", label: "Open", rows: open },
-    { id: "overdue", label: "Overdue", rows: overdueRows },
-    { id: "paid", label: "Paid", rows: paid },
-    { id: "all", label: "All", rows: [...open, ...paid] },
+    { id: "open", label: t("open"), rows: open },
+    { id: "overdue", label: t("overdueTab"), rows: overdueRows },
+    { id: "paid", label: t("paid"), rows: paid },
+    { id: "all", label: t("all"), rows: [...open, ...paid] },
   ] as const;
   const shown: InvoiceRow[] = [...(views.find((v) => v.id === view)?.rows ?? open)];
 
@@ -117,13 +117,13 @@ export default function LedgerPage() {
             disabled={ticking}
             className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 text-[13px] text-ink transition-colors hover:border-ink/25 disabled:opacity-60"
           >
-            {ticking ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />} Run due steps
+            {ticking ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />} {t("runSteps")}
           </button>
           <Link
             href="/app/new"
             className="hidden h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-white transition-[background-color,transform] hover:bg-khata-deep active:scale-[0.97] sm:inline-flex"
           >
-            <Mic className="size-3.5" /> Speak a new sale
+            <Mic className="size-3.5" /> {t("speakSale")}
           </Link>
         </div>
       </section>
@@ -152,18 +152,18 @@ export default function LedgerPage() {
       {/* Totals */}
       <section aria-label="Totals">
         <dl className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-          <Total label="Owed to you" value={kpis.outstanding} note={`${open.length} open invoices`} />
-          <Total label="Overdue" value={kpis.overdue} note={`${kpis.overdue_count} past the s.15 date`} />
+          <Total label={t("owed")} value={kpis.outstanding} note={`${open.length} open invoices`} />
+          <Total label={t("overdue")} value={kpis.overdue} note={`${kpis.overdue_count} past the s.15 date`} />
           <Total
-            label="Interest built up (s.16)"
+            label={t("interest")}
             value={kpis.interest_accrued}
             note="Single-rate estimate, monthly rests"
             accent
             extra={<ShowWorking invoices={invoices} total={kpis.interest_accrued} light />}
           />
-          <Total label="Recovered" value={kpis.recovered} note={`${kpis.recovered_count} paid${kpis.part_paid_count ? `, ${kpis.part_paid_count} part paid` : ""}`} />
+          <Total label={t("recovered")} value={kpis.recovered} note={`${kpis.recovered_count} paid${kpis.part_paid_count ? `, ${kpis.part_paid_count} part paid` : ""}`} />
           <Total
-            label="AI cost per recovery"
+            label={t("aiCost")}
             value={kpis.cost_per_recovery_inr ?? 0}
             note={`${inr(kpis.ai_cost_inr, 2)} across ${kpis.ai_calls} model calls`}
             digits={2}
@@ -178,14 +178,14 @@ export default function LedgerPage() {
         <section aria-labelledby="collect-h">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 id="collect-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
-              Collect today
+              {t("collectToday")}
             </h2>
             <span className="text-[13px] text-ink-soft">
               {inr(data.worklist.at_stake)} across the top {data.worklist.items.length}
               {data.worklist.more ? ` · ${data.worklist.more} more open` : ""}
             </span>
           </div>
-          <p className="mt-1 text-[14px] text-ink-soft">Ranked by amount, days late, the buyer&apos;s record and deadlines. Steps with legal weight wait for you.</p>
+          <p className="mt-1 text-[14px] text-ink-soft">{t("collectNote")}</p>
           <ol className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
             {data.worklist.items.map((w, k) => (
               <li key={w.invoice_id}>
@@ -245,7 +245,7 @@ export default function LedgerPage() {
       <section aria-labelledby="ledger-h" className="rounded-[20px] border border-border bg-surface">
         <div className="flex items-baseline justify-between px-5 pt-5 md:px-6">
           <h2 id="ledger-h" className="text-[18px] font-medium tracking-[-0.025em] text-ink">
-            Invoices
+            {t("invoices")}
           </h2>
           <span className="text-[13px] text-ink-soft">Demo date {fmtDate(data.today)}</span>
         </div>
@@ -562,6 +562,7 @@ function Forecast({ f, invoices }: { f: NonNullable<Dashboard["cash_forecast"]>;
 }
 
 function Briefing() {
+  const { t } = useShell();
   const [state, setState] = useState<"idle" | "loading" | "playing">("idle");
   const [script, setScript] = useState<{ text: string; english: string } | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -610,7 +611,7 @@ function Briefing() {
         ) : (
           <Play className="size-3.5" />
         )}
-        Today&apos;s briefing
+        {t("briefing")}
       </button>
       {script && (
         <div className="absolute top-11 right-0 z-30 w-[min(92vw,380px)] rounded-2xl border border-border bg-surface p-4 text-[14px] leading-[1.6] shadow-[0_24px_48px_-24px_rgb(13_16_23/0.35)] md:left-0 md:right-auto">

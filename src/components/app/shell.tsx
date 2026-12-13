@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { OWNER_LANGS, ownerText, type OwnerKey, type OwnerLang } from "@/lib/owner-i18n";
 import { Activity, BarChart3, BookOpen, CalendarClock, FlaskConical, Inbox, LogOut, Mic, Plus, RotateCcw, Users } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
@@ -19,6 +20,10 @@ type ShellState = {
   /** Changes whenever data may have changed (clock moved, reset). Use it as an effect dependency. */
   version: number;
   refresh: () => void;
+  /** Owner interface language (English, Hindi or Odia) and a translator for the main labels. */
+  lang: OwnerLang;
+  setLang: (lang: OwnerLang) => void;
+  t: (key: OwnerKey) => string;
 };
 
 const ShellContext = createContext<ShellState | null>(null);
@@ -42,6 +47,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [today, setToday] = useState("");
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  const [lang, setLangState] = useState<OwnerLang>(() => {
+    if (typeof window === "undefined") return "en";
+    const saved = window.localStorage.getItem("bakaya-owner-lang");
+    return saved === "hi" || saved === "or" ? saved : "en";
+  });
+  const setLang = useCallback((l: OwnerLang) => {
+    setLangState(l);
+    window.localStorage.setItem("bakaya-owner-lang", l);
+  }, []);
+  const t = useCallback((key: OwnerKey) => ownerText(lang, key), [lang]);
 
   useEffect(() => {
     api<{ business: Business | null }>("/api/session")
@@ -54,8 +69,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const value = useMemo(
-    () => (business ? { business, today, setToday, version, refresh } : null),
-    [business, today, version, refresh],
+    () => (business ? { business, today, setToday, version, refresh, lang, setLang, t } : null),
+    [business, today, version, refresh, lang, setLang, t],
   );
 
   if (!value) {
@@ -74,17 +89,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-const NAV = [
-  { href: "/app", label: "Ledger", icon: BookOpen },
-  { href: "/app/new", label: "New invoice", icon: Plus },
-  { href: "/app/buyers", label: "Buyers", icon: Users },
-  { href: "/app/activity", label: "Activity", icon: Activity },
-  { href: "/app/inbox", label: "Inbox", icon: Inbox },
-  { href: "/app/reports", label: "Reports", icon: BarChart3 },
-  { href: "/lab", label: "Guard lab", icon: FlaskConical },
+const NAV: { href: string; key: OwnerKey; icon: typeof BookOpen }[] = [
+  { href: "/app", key: "ledger", icon: BookOpen },
+  { href: "/app/new", key: "newInvoice", icon: Plus },
+  { href: "/app/buyers", key: "buyers", icon: Users },
+  { href: "/app/activity", key: "activity", icon: Activity },
+  { href: "/app/inbox", key: "inbox", icon: Inbox },
+  { href: "/app/reports", key: "reports", icon: BarChart3 },
+  { href: "/lab", key: "guardLab", icon: FlaskConical },
 ];
 
 function SideBar({ business, today, onClock }: { business: Business; today: string; onClock: (today: string) => void }) {
+  const { t, lang, setLang } = useShell();
   const router = useRouter();
   const path = usePathname();
   const [away, setAway] = useState<ClockMove | null>(null);
@@ -167,18 +183,24 @@ function SideBar({ business, today, onClock }: { business: Business; today: stri
               )}
             >
               <n.icon className="size-4" aria-hidden />
-              {n.label}
+              {t(n.key)}
             </Link>
           ))}
         </nav>
         <div className="mt-auto space-y-3">
+          <label className="flex items-center justify-between gap-2 px-3 text-[13px] text-ink-soft">
+            {t("language")}
+            <select value={lang} onChange={(e) => setLang(e.target.value as OwnerLang)} className="rounded-lg border border-border bg-surface px-2 py-1 text-[13px] text-ink" aria-label="Interface language">
+              {OWNER_LANGS.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+            </select>
+          </label>
           {clock}
           <button
             type="button"
             onClick={signOut}
             className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[14px] text-ink-soft transition-colors hover:bg-paper-2 hover:text-ink"
           >
-            <LogOut className="size-4" aria-hidden /> Sign out
+            <LogOut className="size-4" aria-hidden /> {t("signOut")}
           </button>
         </div>
       </aside>
@@ -235,7 +257,7 @@ function SideBar({ business, today, onClock }: { business: Business; today: stri
                 isActive(n.href) ? "bg-surface text-ink shadow-[0_0_0_1px_var(--border)]" : "text-ink-soft hover:text-ink",
               )}
             >
-              {n.label}
+              {t(n.key)}
             </Link>
           ))}
         </nav>
