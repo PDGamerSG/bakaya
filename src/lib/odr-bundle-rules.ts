@@ -7,7 +7,7 @@ export type PreflightInput = {
   udyam_registered_on?: string | null;
   eligible: boolean;
   eligibility_flags: string[];
-  invoices: { number: string; invoice_date: string; disputed: boolean; letter_approved: boolean }[];
+  invoices: { number: string; invoice_date: string; disputed: boolean; letter_approved: boolean; proof?: boolean }[];
   application_invoice_numbers: string[];
 };
 
@@ -26,7 +26,10 @@ export function preflight(i: PreflightInput): Check[] {
   checks.push({ ok: disputed.length === 0, text: disputed.length ? `Disputes recorded on ${disputed.join(", ")}: describe them honestly in the application` : "No disputes recorded on these invoices" });
   const noLetter = i.invoices.filter((x) => !x.letter_approved).map((x) => x.number);
   checks.push({ ok: noLetter.length === 0 ? true : null, text: noLetter.length ? `No approved demand letter for ${noLetter.join(", ")} (not required, but it helps)` : "Approved demand letters included" });
-  checks.push({ ok: null, text: "Attach proof of delivery or acceptance (signed challan, e-way bill, transporter receipt); Bakaya does not hold these" });
+  const noProof = i.invoices.filter((x) => !x.proof).map((x) => x.number);
+  checks.push(noProof.length
+    ? { ok: null, text: `Attach proof of delivery or acceptance for ${noProof.join(", ")} (signed challan, e-way bill, transporter receipt) on the invoice page` }
+    : { ok: true, text: "Proof of delivery attached for every invoice (in 07-proof-of-delivery)" });
   return checks;
 }
 

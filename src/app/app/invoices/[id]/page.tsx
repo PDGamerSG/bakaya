@@ -7,6 +7,7 @@ import { useShell } from "@/components/app/shell";
 import { BuyerPanel } from "@/components/invoice/buyer-panel";
 import { OptionsPanel } from "@/components/invoice/options-panel";
 import { EinvoicePanel } from "@/components/invoice/einvoice";
+import { ProofPanel } from "@/components/invoice/proof-panel";
 import { InvoiceHeader } from "@/components/invoice/header";
 import { Ladder } from "@/components/invoice/ladder";
 import { DemandLetter } from "@/components/invoice/letter";
@@ -93,6 +94,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           <VoiceCall d={d} onChange={load} />
           <DemandLetter d={d} busy={busy} run={run} />
           <EinvoicePanel key={d.invoice.id} invoice={d.invoice} onSaved={load} />
+          <ProofPanel invoiceId={d.invoice.id} />
         </div>
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
           <Payments d={d} busy={busy} run={run} />
