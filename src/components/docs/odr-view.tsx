@@ -105,6 +105,12 @@ export function OdrView({ buyerId }: { buyerId: string }) {
           >
             Open the ODR portal <ExternalLink className="size-3.5" aria-hidden />
           </a>
+          <a
+            href={`/api/buyers/${buyerId}/odr-bundle`}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-border px-4 text-[14px] text-ink transition-colors hover:border-ink/40"
+          >
+            Download filing bundle (ZIP)
+          </a>
           <PrintButton />
         </div>
       </div>
