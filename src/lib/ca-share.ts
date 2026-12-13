@@ -1,6 +1,7 @@
 import "server-only";
 import { verifyChain, type AuditRow } from "./audit-chain";
 import { one, q } from "./db";
+import { gstOnInterest } from "./gst-interest";
 import { collectionReport } from "./reports";
 import { audit, businessToday, HttpError, listInvoices, type Business } from "./repo";
 import { appUrl, token } from "./util";
@@ -76,10 +77,11 @@ export async function caSummary(biz: Business) {
     months: report.months.map((m) => ({ label: m.label, invoiced: m.invoiced, collected: m.collected, receivables_end: m.receivables_end })),
     chain: verifyChain(rows),
     tds,
+    gst_on_interest: gstOnInterest(invoices),
     notes: notes.map((n) => ({ text: n.detail?.text ?? "", at: n.at })),
     notices: [
       "Read-only. Every figure is computed by code from the supplier's ledger.",
-      "s.16 interest received is income when received; s.23 bars the buyer from deducting it. Check GST on interest with your records.",
+      "s.16 interest received is income when received; s.23 bars the buyer from deducting it.",
       "Exports prepare data; the owner or accountant files the returns.",
     ],
   };
