@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, CircleCheck, Phone, Send } from "lucide-react";
+import { ArrowLeft, CircleCheck, Loader2, Mic, Phone, Send, Square } from "lucide-react";
 import { cn } from "cn";
 import { toast } from "sonner";
 import { OwnerChat } from "@/components/app/owner-chat";
 import { useShell } from "@/components/app/shell";
+import { useRecorder } from "@/components/invoice/audio";
 import { eventTime, indiaDay, rupees } from "@/lib/activity";
 import { api, fmtDate, LANG_NAME } from "@/lib/client";
 import type { Conversation, Thread, ThreadItem } from "@/lib/thread";
@@ -115,11 +116,12 @@ function ConversationView({ buyer, selected, back }: { buyer: Conversation; sele
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [thread, selected]);
 
-  async function reply() {
-    if (!thread?.invoice || !draft.trim() || sending) return;
+  const rec = useRecorder();
+  async function reply(text = draft) {
+    if (!thread?.invoice || !text.trim() || sending) return;
     setSending(true);
     try {
-      await api(`/api/invoices/${thread.invoice.id}/reply`, { body: { text: draft.trim() } });
+      await api(`/api/invoices/${thread.invoice.id}/reply`, { body: { text: text.trim() } });
       setDraft("");
       setThread(null);
       refresh();
@@ -128,6 +130,37 @@ function ConversationView({ buyer, selected, back }: { buyer: Conversation; sele
     } finally {
       setSending(false);
     }
+  }
+
+  // A voice note from the buyer: transcribed by Gnani (or Sarvam), then read
+  // exactly like a typed reply.
+  async function voiceNote() {
+    if (!rec.recording) {
+      try {
+        await rec.start();
+      } catch {
+        toast.error("Microphone is blocked. Allow it in the browser, or type the reply.");
+      }
+      return;
+    }
+    const blob = await rec.stop();
+    if (!blob?.size) return void toast.error("Nothing was recorded. Try again or type the reply.");
+    const form = new FormData();
+    form.append("audio", blob, "buyer-note.webm");
+    setSending(true);
+    let transcript = "";
+    try {
+      const r = await fetch("/api/intake/transcribe", { method: "POST", body: form });
+      const out = await r.json();
+      if (!r.ok || !out.transcript) throw new Error(out.error ?? "Could not hear that");
+      transcript = out.transcript;
+      toast.message(`Heard: “${transcript}”`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not hear that");
+    } finally {
+      setSending(false);
+    }
+    if (transcript) await reply(transcript);
   }
 
   return (
@@ -165,7 +198,12 @@ function ConversationView({ buyer, selected, back }: { buyer: Conversation; sele
                 </label>
                 <div className="flex gap-2">
                   <input id="buyer-reply" className="h-10 min-w-0 flex-1 rounded-xl border border-border px-3 text-ink focus:border-carbon md:text-sm"
-                    placeholder="Type a buyer reply…" maxLength={1000} value={draft} disabled={sending} onChange={(e) => setDraft(e.target.value)} />
+                    placeholder={rec.recording ? `Recording… ${rec.seconds}s` : "Type or record a buyer reply…"} maxLength={1000} value={draft} disabled={sending || rec.recording} onChange={(e) => setDraft(e.target.value)} />
+                  <button type="button" onClick={() => void voiceNote()} disabled={sending}
+                    aria-label={rec.recording ? "Stop and send the voice note" : "Record a voice note as the buyer"}
+                    className={cn("grid size-10 shrink-0 place-items-center rounded-full border disabled:opacity-50", rec.recording ? "border-stamp bg-stamp text-white" : "border-border bg-surface text-ink hover:border-ink/30")}>
+                    {sending && !draft.trim() ? <Loader2 className="size-4 animate-spin" /> : rec.recording ? <Square className="size-3.5" /> : <Mic className="size-4" />}
+                  </button>
                   <button aria-label="Send as buyer" disabled={!draft.trim() || sending}
                     className="grid size-10 place-items-center rounded-full bg-khata text-white hover:bg-khata-deep disabled:opacity-50">
                     <Send className="size-4" />
