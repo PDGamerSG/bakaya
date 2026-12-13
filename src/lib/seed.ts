@@ -54,7 +54,7 @@ function callReply(lang: Lang, promise: string | null, reason?: string) {
 }
 
 /** A sandbox gets its own business, buyer ids, invoice ids and payment links. */
-export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: string } = {}) {
+export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: string; boot?: boolean } = {}) {
   const today = todayIso();
   const suffix = opts.suffix ? `_${opts.suffix}` : "";
   for (const biz of businesses) {
@@ -221,7 +221,7 @@ export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: st
       insert(run, "odr_cases", cases),
       biz.id === "biz_utkal" ? seedCluster(run, business_id, today, events) : Promise.resolve(),
     ]);
-    await historyLog(run, business_id, events, !opts.only);
+    await historyLog(run, business_id, events, opts.boot ?? !opts.only);
   }
 }
 

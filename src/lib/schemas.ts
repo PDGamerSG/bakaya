@@ -8,7 +8,7 @@ import { z } from "zod";
 import { referencePattern } from "./portal-rules";
 import { filters } from "./activity";
 
-export const DEMO_BUSINESSES = ["biz_utkal", "biz_kalinga"] as const;
+export const DEMO_BUSINESSES = ["biz_utkal", "biz_kalinga", "biz_gopalpur", "biz_chilika"] as const;
 
 export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("YYYY-MM-DD");
 export const language = z.enum(["hi-IN", "od-IN", "bn-IN", "en-IN"]);

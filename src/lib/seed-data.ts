@@ -3,7 +3,7 @@ import { addDays, invoiceInterest, isValidGstin, round2, statutoryDueDate, type 
 import { earlyDiscountOffer } from "./negotiate";
 import type { Lang } from "./templates";
 
-export const SANDBOX_TEMPLATES = ["biz_utkal", "biz_kalinga"] as const;
+export const SANDBOX_TEMPLATES = ["biz_utkal", "biz_kalinga", "biz_gopalpur", "biz_chilika"] as const;
 export type SandboxTemplate = (typeof SANDBOX_TEMPLATES)[number];
 
 // Fictional registrations. Let the same validator used by intake choose the check digit.
@@ -49,6 +49,40 @@ export const businesses = [
     upi_id: "kalinga.demo@upi",
     language: "hi-IN",
   },
+  {
+    id: "biz_gopalpur",
+    name: "Gopalpur Spice Mills",
+    owner_name: "Laxmi Panda",
+    phone: "+91 90000 00003",
+    email: "gopalpur.demo@example.com",
+    address: "Plot 22, Industrial Estate, Chandrapur",
+    city: "Berhampur",
+    state: "Odisha",
+    udyam_no: "UDYAM-OD-07-0034567",
+    udyam_registered_on: "2020-11-10",
+    category: "micro",
+    nic_code: "10799",
+    gstin: gstin("21KLMNO2345P1Z"),
+    upi_id: "gopalpur.demo@upi",
+    language: "en-IN",
+  },
+  {
+    id: "biz_chilika",
+    name: "Chilika Digital Services",
+    owner_name: "Arindam Chatterjee",
+    phone: "+91 90000 00004",
+    email: "chilika.demo@example.com",
+    address: "4th Floor, Infocity Road, Patia",
+    city: "Bhubaneswar",
+    state: "Odisha",
+    udyam_no: "UDYAM-OD-19-0078901",
+    udyam_registered_on: "2019-07-22",
+    category: "small",
+    nic_code: "62011",
+    gstin: gstin("21PQRST6789U1Z"),
+    upi_id: "chilika.demo@upi",
+    language: "bn-IN",
+  },
 ] as const;
 
 function buyer(id: string, name: string, contact: string, phone: number, lang: Lang, registration: string, address: string) {
@@ -84,6 +118,30 @@ export const buyers = {
     buyer("buy_vindhya", "Vindhya Cement Projects Pvt Ltd", "Arvind Tiwari", 10109, "hi-IN", "23AADCV6614F1Z", "Govindpura, Bhopal, Madhya Pradesh"),
     buyer("buy_brahmaputra", "Brahmaputra Power Engineering", "Manoj Baruah", 10110, "en-IN", "18AAFFB2290N1Z", "Amingaon, Guwahati, Assam"),
     buyer("buy_paradip", "Paradip Port Services", "Satyajit Nayak", 10111, "od-IN", "21AAJFP7745L1Z", "Port Road, Paradip, Odisha"),
+  ],
+  biz_gopalpur: [
+    buyer("buy_annapurna", "Annapurna Foods Pvt Ltd", "Ramesh Reddy", 10201, "en-IN", "36AAECA4417R1Z", "Kukatpally, Hyderabad, Telangana"),
+    buyer("buy_rasoi", "Rasoi Retail Pvt Ltd", "Pooja Shah", 10202, "hi-IN", "27AAHCR5590K1Z", "Vashi, Navi Mumbai, Maharashtra"),
+    buyer("buy_kalpataru", "Kalpataru Stores", "Bikash Swain", 10203, "od-IN", "21ABRPS6631N1Z", "Unit 2, Bhubaneswar, Odisha"),
+    buyer("buy_ganga", "Ganga Masala Traders", "Sanjay Yadav", 10204, "hi-IN", "10ACFPY2214M1Z", "Masaurhi, Patna, Bihar"),
+    buyer("buy_sundarban", "Sundarban Grocers", "Tapas Mondal", 10205, "bn-IN", "19ADFPM7782G1Z", "Baruipur, Kolkata, West Bengal"),
+    buyer("buy_coromandel", "Coromandel Hotels Pvt Ltd", "Lakshmi Narayanan", 10206, "en-IN", "33AAFCC8810P1Z", "Nungambakkam, Chennai, Tamil Nadu"),
+    buyer("buy_vizag", "Vizag Food Exports", "Srinivas Rao", 10207, "en-IN", "37AAJFV3392H1Z", "Gajuwaka, Visakhapatnam, Andhra Pradesh"),
+    buyer("buy_raipur", "Chhattisgarh Kirana Mart", "Neha Agrawal", 10208, "hi-IN", "22AFKPA4458C1Z", "Pandri, Raipur, Chhattisgarh"),
+    buyer("buy_barabati", "Barabati Caterers", "Prasanta Rout", 10209, "od-IN", "21AHNPR1907D1Z", "Buxi Bazaar, Cuttack, Odisha"),
+    buyer("buy_kamrup", "Kamrup Food Products", "Rupjyoti Kalita", 10210, "en-IN", "18AAKFK6624E1Z", "Beltola, Guwahati, Assam"),
+  ],
+  biz_chilika: [
+    buyer("buy_tollygunge", "Tollygunge Studios Pvt Ltd", "Riya Banerjee", 10301, "bn-IN", "19AAHCT7713F1Z", "Tollygunge, Kolkata, West Bengal"),
+    buyer("buy_deccan", "Deccan Logistics Pvt Ltd", "Akash Kulkarni", 10302, "en-IN", "27AAGCD9046B1Z", "Hinjewadi, Pune, Maharashtra"),
+    buyer("buy_coopbank", "Mahanadi Urban Cooperative Bank", "Sudhir Mohapatra", 10303, "od-IN", "21AABAM5521L1Z", "Saheed Nagar, Bhubaneswar, Odisha"),
+    buyer("buy_ranchi", "Ranchi Minerals Ltd", "Amit Oraon", 10304, "hi-IN", "20AACCR3381K1Z", "Doranda, Ranchi, Jharkhand"),
+    buyer("buy_konarkcare", "Konark Care Hospitals", "Smita Das", 10305, "od-IN", "21AAFCK4402J1Z", "Patia, Bhubaneswar, Odisha"),
+    buyer("buy_barak", "Barak Valley Tea Co", "Debojit Nath", 10306, "bn-IN", "18AAECB6650Q1Z", "Tarapur, Silchar, Assam"),
+    buyer("buy_aravalli", "Aravalli Retail Tech Pvt Ltd", "Karan Malhotra", 10307, "hi-IN", "06AAICA8127N1Z", "Udyog Vihar, Gurugram, Haryana"),
+    buyer("buy_cochinmarine", "Cochin Marine Services", "Thomas Varghese", 10308, "en-IN", "32AAFFC2296M1Z", "Willingdon Island, Kochi, Kerala"),
+    buyer("buy_malwa", "Malwa Agro Industries", "Rajesh Jain", 10309, "hi-IN", "23AAGFM5534P1Z", "Sanwer Road, Indore, Madhya Pradesh"),
+    buyer("buy_swargadwar", "Swargadwar Hotels Pvt Ltd", "Sneha Mishra", 10310, "od-IN", "21AAKCS7768G1Z", "CT Road, Puri, Odisha"),
   ],
 };
 
@@ -238,16 +296,102 @@ const sales = {
     sale(121, "buy_orion", -9, 30, line("7308 Pipe bridge sections", 7, 79000, "MT")),
     sale(125, "buy_narmada", -1, 45, line("9988 CNC flange machining", 5600, 41, "kg")),
   ],
+  biz_gopalpur: [
+    sale(1, "buy_annapurna", -358, 30, line("Turmeric powder", 1200, 165, "kg"), { paid: 2 }),
+    sale(2, "buy_rasoi", -350, 45, line("Red chilli powder", 900, 210, "kg"), { paid: 10 }),
+    sale(3, "buy_kalpataru", -341, 15, line("Coriander powder", 600, 140, "kg"), { paid: -1 }),
+    sale(4, "buy_ganga", -333, 30, line("Garam masala", 250, 520, "kg"), { paid: 0 }),
+    sale(5, "buy_sundarban", -322, 21, line("Cumin seeds", 400, 330, "kg"), { paid: 5, waive: true }),
+    sale(6, "buy_coromandel", -312, 30, line("Black pepper", 300, 640, "kg"), { paid: -11, discount: true }),
+    sale(7, "buy_vizag", -301, 45, line("Turmeric powder", 1500, 165, "kg"), { paid: 3 }),
+    sale(8, "buy_raipur", -292, 30, line("Mixed masala packs", 3000, 95, "pack"), { paid: 1 }),
+    sale(9, "buy_barabati", -283, 15, line("Garam masala", 120, 520, "kg"), { paid: 0 }),
+    sale(10, "buy_kamrup", -273, 30, line("Red chilli powder", 700, 210, "kg"), { paid: 7, waive: true }),
+    sale(11, "buy_annapurna", -262, 30, line("Coriander powder", 1000, 140, "kg"), { paid: -2 }),
+    sale(12, "buy_rasoi", -250, 45, line("Turmeric powder", 1100, 165, "kg"), { paid: 12, reply: "पेमेंट हो गया है, UTR भेज रहे हैं।" }),
+    sale(13, "buy_kalpataru", -240, 15, line("Black pepper", 150, 640, "kg"), { paid: 0 }),
+    sale(14, "buy_ganga", -229, 30, line("Cumin seeds", 500, 330, "kg"), { paid: 4, credit: 8250 }),
+    sale(15, "buy_sundarban", -218, 21, line("Mixed masala packs", 2500, 95, "pack"), { paid: 2, reply: "টাকা পাঠিয়ে দিয়েছি।" }),
+    sale(16, "buy_coromandel", -205, 30, line("Turmeric powder", 1300, 165, "kg"), { paid: 1 }),
+    sale(17, "buy_vizag", -196, 45, line("Red chilli powder", 1200, 210, "kg"), { call: "broken", legal: "filed" }),
+    sale(18, "buy_raipur", -185, 30, line("Garam masala", 200, 520, "kg"), { paid: 6 }),
+    sale(19, "buy_barabati", -172, 15, line("Coriander powder", 450, 140, "kg"), { paid: -1 }),
+    sale(20, "buy_kamrup", -160, 30, line("Cumin seeds", 350, 330, "kg"), { paid: 9, waive: true }),
+    sale(21, "buy_annapurna", -148, 30, line("Black pepper", 250, 640, "kg"), { paid: 3 }),
+    sale(22, "buy_rasoi", -136, 45, line("Turmeric powder", 1000, 165, "kg"), { part: 60000, legal: "approved" }),
+    sale(23, "buy_kalpataru", -124, 15, line("Garam masala", 150, 520, "kg"), { paid: 0 }),
+    sale(24, "buy_ganga", -112, 30, line("Red chilli powder", 800, 210, "kg"), { call: "dispute" }),
+    sale(25, "buy_sundarban", -100, 21, line("Coriander powder", 700, 140, "kg"), { paid: 2 }),
+    sale(26, "buy_coromandel", -90, 30, line("Black pepper", 280, 640, "kg"), { paid: 9, call: "kept" }),
+    sale(27, "buy_vizag", -80, 45, line("Mixed masala packs", 4000, 95, "pack"), { part: 150000, plan: true }),
+    sale(28, "buy_raipur", -70, 30, line("Turmeric powder", 900, 165, "kg"), { call: "promise" }),
+    sale(29, "buy_barabati", -60, 15, line("Cumin seeds", 200, 330, "kg"), { paid: -2 }),
+    sale(30, "buy_kamrup", -50, 30, line("Garam masala", 180, 520, "kg")),
+    sale(31, "buy_annapurna", -40, 30, line("Red chilli powder", 1100, 210, "kg")),
+    sale(32, "buy_rasoi", -30, 45, line("Coriander powder", 900, 140, "kg")),
+    sale(33, "buy_kalpataru", -22, 15, line("Turmeric powder", 300, 165, "kg")),
+    sale(34, "buy_sundarban", -14, 21, line("Black pepper", 120, 640, "kg")),
+    sale(35, "buy_coromandel", -8, 30, line("Garam masala", 220, 520, "kg")),
+    sale(36, "buy_ganga", -3, 30, line("Mixed masala packs", 1800, 95, "pack")),
+    sale(37, "buy_vizag", -1, 45, line("Turmeric powder", 2000, 165, "kg")),
+    sale(38, "buy_barabati", -95, null, line("Garam masala", 100, 520, "kg"), { paid: 1 }),
+  ],
+  biz_chilika: [
+    sale(1, "buy_tollygunge", -360, 30, line("Mobile app development milestone", 1, 320000, "milestone"), { paid: 1 }),
+    sale(2, "buy_deccan", -349, 45, line("Cloud hosting and support", 3, 42000, "month"), { paid: -1 }),
+    sale(3, "buy_coopbank", -338, 30, line("ERP implementation milestone", 1, 420000, "milestone"), { paid: 8, waive: true }),
+    sale(4, "buy_ranchi", -327, 45, line("Data migration services", 1, 260000, "job"), { paid: 14 }),
+    sale(5, "buy_konarkcare", -315, 30, line("Cybersecurity audit", 1, 210000, "job"), { paid: -12, discount: true }),
+    sale(6, "buy_barak", -304, 30, line("Annual maintenance contract", 1, 150000, "quarter"), { paid: 2 }),
+    sale(7, "buy_aravalli", -293, 45, line("Software development sprint", 2, 180000, "sprint"), { paid: 3, reply: "Payment approved by finance, releasing on Friday." }),
+    sale(8, "buy_cochinmarine", -282, 30, line("Dashboard and analytics build", 1, 175000, "job"), { paid: 0 }),
+    sale(9, "buy_malwa", -271, 30, line("Cloud hosting and support", 3, 42000, "month"), { paid: 5 }),
+    sale(10, "buy_swargadwar", -260, 21, line("Mobile app development milestone", 1, 320000, "milestone"), { paid: 6, waive: true }),
+    sale(11, "buy_tollygunge", -248, 30, line("Cloud hosting and support", 3, 45000, "month"), { paid: 2, reply: "পেমেন্ট প্রক্রিয়াধীন।" }),
+    sale(12, "buy_deccan", -237, 45, line("Software development sprint", 2, 185000, "sprint"), { paid: 11 }),
+    sale(13, "buy_coopbank", -225, 30, line("Annual maintenance contract", 1, 150000, "quarter"), { paid: 0, credit: 17700 }),
+    sale(14, "buy_ranchi", -214, 45, line("ERP implementation milestone", 1, 450000, "milestone"), { call: "broken", legal: "filed" }),
+    sale(15, "buy_konarkcare", -202, 30, line("Data migration services", 1, 240000, "job"), { paid: 1 }),
+    sale(16, "buy_barak", -190, 30, line("Dashboard and analytics build", 1, 165000, "job"), { paid: 4 }),
+    sale(17, "buy_aravalli", -178, 45, line("Cloud hosting and support", 3, 48000, "month"), { paid: -2 }),
+    sale(18, "buy_cochinmarine", -166, 30, line("Cybersecurity audit", 1, 195000, "job"), { paid: 7, waive: true }),
+    sale(19, "buy_malwa", -154, 30, line("Mobile app development milestone", 1, 300000, "milestone"), { paid: 3 }),
+    sale(20, "buy_swargadwar", -142, 21, line("Annual maintenance contract", 1, 150000, "quarter"), { paid: 0 }),
+    sale(21, "buy_tollygunge", -130, 45, line("Software development sprint", 2, 190000, "sprint"), { part: 200000, legal: "approved" }),
+    sale(22, "buy_deccan", -118, 30, line("Data migration services", 1, 280000, "job"), { call: "dispute" }),
+    sale(23, "buy_coopbank", -106, 30, line("Cloud hosting and support", 3, 42000, "month"), { paid: 2 }),
+    sale(24, "buy_ranchi", -94, 30, line("Dashboard and analytics build", 1, 180000, "job"), { paid: 9, call: "kept" }),
+    sale(25, "buy_konarkcare", -82, 30, line("ERP implementation milestone", 1, 400000, "milestone"), { part: 150000, plan: true }),
+    sale(26, "buy_barak", -72, 30, line("Cybersecurity audit", 1, 205000, "job"), { call: "promise" }),
+    sale(27, "buy_aravalli", -60, 30, line("Annual maintenance contract", 1, 160000, "quarter"), { paid: -1 }),
+    sale(28, "buy_cochinmarine", -50, 30, line("Mobile app development milestone", 1, 310000, "milestone")),
+    sale(29, "buy_malwa", -40, 30, line("Cloud hosting and support", 3, 44000, "month")),
+    sale(30, "buy_swargadwar", -30, 21, line("Dashboard and analytics build", 1, 170000, "job")),
+    sale(31, "buy_tollygunge", -21, 30, line("Cybersecurity audit", 1, 215000, "job")),
+    sale(32, "buy_deccan", -12, 45, line("Software development sprint", 2, 195000, "sprint")),
+    sale(33, "buy_coopbank", -6, 30, line("Annual maintenance contract", 1, 150000, "quarter")),
+    sale(34, "buy_ranchi", -2, 30, line("Data migration services", 1, 270000, "job")),
+    sale(35, "buy_cochinmarine", -100, null, line("Cloud hosting and support", 3, 40000, "month"), { paid: 2 }),
+  ],
+};
+
+const PREFIX: Record<SandboxTemplate, string> = { biz_utkal: "UHW", biz_kalinga: "KE", biz_gopalpur: "GSM", biz_chilika: "CDS" };
+export const GST_RATE: Record<SandboxTemplate, number> = { biz_utkal: 5, biz_kalinga: 18, biz_gopalpur: 5, biz_chilika: 18 };
+const DISPUTE: Record<SandboxTemplate, string> = {
+  biz_utkal: "Six stoles have dye marks along the border.",
+  biz_kalinga: "The girder weld finish needs rework before handover.",
+  biz_gopalpur: "Two bags of chilli powder arrived damp and caked.",
+  biz_chilika: "The migration missed two years of records; we need them before paying.",
 };
 
 function invoiceNumber(biz: SandboxTemplate, date: string, serial: number | string) {
   if (typeof serial === "string") return serial;
   const end = Number(fyEnd(date).slice(0, 4));
-  return `${biz === "biz_utkal" ? "UHW" : "KE"}/${String(end - 1).slice(-2)}-${String(end).slice(-2)}/${String(serial).padStart(3, "0")}`;
+  return `${PREFIX[biz]}/${String(end - 1).slice(-2)}-${String(end).slice(-2)}/${String(serial).padStart(3, "0")}`;
 }
 
 export function demoInvoices(biz: SandboxTemplate, today: string) {
-  const gst_rate = biz === "biz_utkal" ? 5 : 18;
+  const gst_rate = GST_RATE[biz];
   return [...sales[biz]].sort((a, b) => a.acc - b.acc).map(({ serial, buyer, acc, agreed, item, history }) => {
     const invoice_date = addDays(today, acc);
     const number = invoiceNumber(biz, invoice_date, serial);
@@ -285,7 +429,7 @@ export function demoInvoices(biz: SandboxTemplate, today: string) {
     const promise_date = plan?.[0].date ?? (history.call === "promise" ? callPromise : null);
     const dispute = history.call === "dispute" ? {
       status: "open", category: "quality", channel: "voice_call", raised_on: callDate,
-      reason: biz === "biz_utkal" ? "Six stoles have dye marks along the border." : "The girder weld finish needs rework before handover.",
+      reason: DISPUTE[biz],
     } : null;
     const status = paid_at ? "paid" : dispute ? "disputed" : promise_date ? "promised" : "unpaid";
     return {

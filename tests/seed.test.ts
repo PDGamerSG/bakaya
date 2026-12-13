@@ -11,6 +11,7 @@ const codes: Record<string, string> = {
   Odisha: "21", "West Bengal": "19", Gujarat: "24", Maharashtra: "27", Delhi: "07",
   "Uttar Pradesh": "09", Karnataka: "29", "Tamil Nadu": "33", Jharkhand: "20",
   Rajasthan: "08", Telangana: "36", Kerala: "32", "Madhya Pradesh": "23", Assam: "18",
+  Bihar: "10", "Andhra Pradesh": "37", Chhattisgarh: "22", Haryana: "06",
 };
 
 it("uses distinct fictional contacts and GSTINs matching the address state", () => {
@@ -26,16 +27,24 @@ it("uses distinct fictional contacts and GSTINs matching the address state", () 
   }
 });
 
+// Expected size, GST rate and invoice value range of each demo ledger.
+const SHAPE = {
+  biz_utkal: { buyers: [13, 15], rows: [70, 90], gst: 5, min: 1, max: Infinity },
+  biz_kalinga: { buyers: [10, 12], rows: [45, 55], gst: 18, min: 200000, max: 1500000 },
+  biz_gopalpur: { buyers: [9, 11], rows: [30, 45], gst: 5, min: 20000, max: 600000 },
+  biz_chilika: { buyers: [9, 11], rows: [30, 45], gst: 18, min: 50000, max: 1500000 },
+} as const;
+
 describe.each(SANDBOX_TEMPLATES)("%s demo ledger", (biz) => {
   const rows = demoInvoices(biz, today);
   const customers = buyers[biz];
-  const handloom = biz === "biz_utkal";
+  const shape = SHAPE[biz];
 
   it("covers twelve months with distinct invoice numbers and all reminder variants", () => {
-    expect(customers.length).toBeGreaterThanOrEqual(handloom ? 13 : 10);
-    expect(customers.length).toBeLessThanOrEqual(handloom ? 15 : 12);
-    expect(rows.length).toBeGreaterThanOrEqual(handloom ? 70 : 45);
-    expect(rows.length).toBeLessThanOrEqual(handloom ? 90 : 55);
+    expect(customers.length).toBeGreaterThanOrEqual(shape.buyers[0]);
+    expect(customers.length).toBeLessThanOrEqual(shape.buyers[1]);
+    expect(rows.length).toBeGreaterThanOrEqual(shape.rows[0]);
+    expect(rows.length).toBeLessThanOrEqual(shape.rows[1]);
     expect(new Set(rows.map((r) => r.number)).size).toBe(rows.length);
     expect(new Set(rows.map((r) => r.buyer))).toEqual(new Set(customers.map((b) => b.id)));
     expect(new Set(rows.map((r) => variantFor(r.buyer)))).toEqual(new Set(VARIANTS));
@@ -53,9 +62,9 @@ describe.each(SANDBOX_TEMPLATES)("%s demo ledger", (biz) => {
     expect(rows.some((r) => r.interest_settled?.received)).toBe(true);
     expect(rows.some((r) => r.interest_settled?.waived)).toBe(true);
     for (const r of rows) {
-      expect(r.gst_rate).toBe(handloom ? 5 : 18);
-      expect(r.total).toBeGreaterThanOrEqual(handloom ? 1 : 200000);
-      if (!handloom) expect(r.total).toBeLessThanOrEqual(1500000);
+      expect(r.gst_rate).toBe(shape.gst);
+      expect(r.total).toBeGreaterThanOrEqual(shape.min);
+      expect(r.total).toBeLessThanOrEqual(shape.max);
       expect(r.subtotal).toBe(r.items.reduce((sum, i) => sum + i.qty * i.rate, 0));
       expect(r.total).toBe(round2(r.subtotal * (1 + r.gst_rate / 100)));
       const { cash, credited } = splitPayments(r.payments);

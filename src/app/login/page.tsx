@@ -13,11 +13,15 @@ type Demo = { id: string; name: string; owner_name: string; city: string; langua
 const TRADE: Record<string, string> = {
   biz_utkal: "Handloom sarees and silk from Nuapatna, sold to wholesalers in Surat, Kolkata and Puri.",
   biz_kalinga: "Steel fabrication in Jagatpur, supplying structures to builders in Jharkhand and Odisha.",
+  biz_gopalpur: "Spice mill in Berhampur, selling turmeric, chilli and masalas to grocers, hotels and exporters.",
+  biz_chilika: "Software and IT services in Bhubaneswar, billing hospitals, banks and studios by milestone.",
 };
 
 const TILE: Record<string, string> = {
   biz_utkal: "bg-khata",
   biz_kalinga: "bg-ink",
+  biz_gopalpur: "bg-stamp",
+  biz_chilika: "bg-carbon",
 };
 
 export default function LoginPage() {
@@ -68,7 +72,7 @@ export default function LoginPage() {
         <p className="eyebrow">Demo ledgers</p>
         <h1 className="mt-3 max-w-[34rem] text-[40px] leading-[1.03] tracking-[-0.045em] text-ink md:text-[56px]">Pick a ledger to open.</h1>
         <p className="mt-4 max-w-[34rem] text-[17px] leading-[1.6] text-ink-soft">
-          Two demo businesses from Cuttack district, with buyers who are late. You get your own private copy: move the
+          Four demo businesses from Odisha (handloom, steel, spices, IT services), each with a year of trade and buyers who are late. You get your own private copy: move the
           demo clock, take payments and reset it without affecting anyone else. Payments are in test mode.
         </p>
 

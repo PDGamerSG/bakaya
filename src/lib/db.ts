@@ -58,6 +58,11 @@ function state(): DbState {
       }
       const existing = await run("SELECT count(*)::int AS n FROM businesses");
       if (Number(existing[0]?.n ?? 0) === 0) await seed(run);
+      else {
+        // A demo business added after the first boot gets its shared ledger now.
+        const have = new Set(((await run("SELECT id FROM businesses WHERE id = ANY($1::text[])", [[...SANDBOX_TEMPLATES]])) as { id: string }[]).map((r) => r.id));
+        for (const template of SANDBOX_TEMPLATES) if (!have.has(template)) await seed(run, { only: template, boot: true });
+      }
     })();
     // If boot fails (database not reachable yet), forget the attempt so the next request retries.
     ready.catch(() => {
