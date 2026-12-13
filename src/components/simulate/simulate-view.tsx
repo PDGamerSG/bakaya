@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowLeft, ChartNoAxesCombined, RefreshCw } from "lucide-react";
+import { ChartNoAxesCombined, RefreshCw } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { BackLink } from "@/components/brand/back-link";
 import { Logo } from "@/components/brand/logo";
 import { DEFAULT_SIM, HORIZON_DAYS, SIM_ASSUMPTIONS, simulate, type ArmResult } from "@/lib/simulate";
 
@@ -96,9 +96,7 @@ export function SimulateView() {
     <div className="min-h-svh">
       <header className="mx-auto flex h-16 max-w-[1100px] items-center justify-between px-5 md:px-8">
         <Logo />
-        <Link href="/" className="inline-flex items-center gap-1.5 text-[14px] text-ink-soft hover:text-ink">
-          <ArrowLeft className="size-4" aria-hidden /> Back
-        </Link>
+        <BackLink />
       </header>
       <main className="mx-auto max-w-[1100px] px-5 pb-24 text-ink md:px-8">
         <div className="flex flex-wrap items-end justify-between gap-6 pt-6">

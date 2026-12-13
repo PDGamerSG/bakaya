@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Languages, ShieldCheck } from "lucide-react";
 import { buyerDate, languages, locale, t } from "@/lib/buyer-i18n";
 import type { Lang } from "@/lib/templates";
+import { Logo } from "@/components/brand/logo";
 
 const Language = createContext<Lang>("en-IN");
 
@@ -19,7 +20,7 @@ export function BuyerFrame({ lang, width, children }: { lang: Lang; width: strin
     <Language.Provider value={lang}>
       <main lang={locale(lang)} className={`mx-auto min-h-svh w-full px-4 pt-6 pb-16 sm:px-5 sm:pt-12 ${width}`}>
         <div className="mb-4 flex items-center justify-between gap-3">
-          <span className="font-semibold tracking-[-0.03em] text-ink">bakaya</span>
+          <Logo size="sm" />
           <label className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-ink">
             <Languages className="size-4 text-ink-soft" aria-hidden />
             <span className="sr-only">{t(lang, "language")}</span>

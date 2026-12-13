@@ -24,10 +24,14 @@ export default function LoginPage() {
   const router = useRouter();
   const [demos, setDemos] = useState<Demo[] | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
+  const [current, setCurrent] = useState<string | null>(null);
 
   useEffect(() => {
-    api<{ business: unknown; demo_accounts: Demo[] }>("/api/session")
-      .then((r) => setDemos(r.demo_accounts))
+    api<{ business: { name?: string } | null; demo_accounts: Demo[] }>("/api/session")
+      .then((r) => {
+        setDemos(r.demo_accounts);
+        setCurrent(r.business?.name ?? null);
+      })
       .catch((e) => toast.error((e as Error).message));
   }, []);
 
@@ -53,7 +57,12 @@ export default function LoginPage() {
     <div className="flex min-h-svh flex-col">
       <header className="mx-auto flex h-16 w-full max-w-[1100px] items-center justify-between px-5 md:px-8">
         <Logo />
-        <Link href="/" className="text-[14px] text-ink-soft transition-colors hover:text-ink">Back to home</Link>
+        <span className="flex items-center gap-4">
+          {current && (
+            <Link href="/app" className="text-[14px] font-medium text-ink transition-colors hover:text-khata">Back to {current}</Link>
+          )}
+          <Link href="/" className="text-[14px] text-ink-soft transition-colors hover:text-ink">Back to home</Link>
+        </span>
       </header>
       <main className="mx-auto flex w-full max-w-[1100px] flex-1 flex-col justify-center px-5 pb-20 md:px-8">
         <p className="eyebrow">Demo ledgers</p>

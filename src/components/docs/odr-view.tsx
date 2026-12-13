@@ -86,7 +86,7 @@ export function OdrView({ buyerId }: { buyerId: string }) {
       .catch((e: Error) => setError(`The application could not be prepared: ${e.message}`));
   }, [buyerId, version]);
 
-  if (error || !d) return <DocState error={error} />;
+  if (error || !d) return <DocState error={error} back={{ href: `/app/buyers/${encodeURIComponent(buyerId)}`, label: "Back to the buyer" }} />;
 
   const a = d.application;
   const facts = a.d_brief_facts.map((f, i) => `${i + 1}. ${f}`).join("\n");
@@ -94,8 +94,8 @@ export function OdrView({ buyerId }: { buyerId: string }) {
   return (
     <div>
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href="/app" className="inline-flex items-center gap-1.5 text-[14px] text-ink-soft transition-colors hover:text-ink">
-          <ArrowLeft className="size-4" aria-hidden /> Back to the ledger
+        <Link href={`/app/buyers/${encodeURIComponent(buyerId)}`} className="inline-flex items-center gap-1.5 text-[14px] text-ink-soft transition-colors hover:text-ink">
+          <ArrowLeft className="size-4" aria-hidden /> Back to the buyer
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <a

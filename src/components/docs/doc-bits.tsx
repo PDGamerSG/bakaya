@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Check, Copy, Printer, X } from "lucide-react";
 import { toast } from "sonner";
@@ -117,10 +118,15 @@ export function CheckRow({ ok, label, detail }: { ok: boolean; label: string; de
 }
 
 /** Centered loading / error states for document pages. */
-export function DocState({ error }: { error?: string | null }) {
+export function DocState({ error, back }: { error?: string | null; back?: { href: string; label: string } }) {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center px-6 text-center text-[15px] text-ink-soft">
-      {error ?? "Preparing the document…"}
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-5 px-6 text-center text-[15px] text-ink-soft">
+      <p>{error ?? "Preparing the document…"}</p>
+      {error && back && (
+        <Link href={back.href} className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[14px] font-medium text-white transition-colors hover:bg-khata-deep">
+          {back.label}
+        </Link>
+      )}
     </div>
   );
 }

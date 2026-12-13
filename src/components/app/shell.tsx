@@ -162,7 +162,7 @@ function SideBar({ business, today, onClock }: { business: Business; today: stri
       {away && <AwaySheet move={away} close={() => setAway(null)} />}
       {/* Desktop: left sidebar */}
       <aside className="sticky top-0 hidden h-svh flex-col overflow-y-auto border-r border-border bg-paper px-4 py-5 lg:flex print:hidden">
-        <Logo href="/app" className="px-2" />
+        <Logo className="px-2" />
         <div className="mt-6 flex items-center gap-2.5 rounded-2xl border border-border bg-surface p-2.5">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-khata text-[14px] font-medium text-white">
             {business.name.slice(0, 1)}
@@ -208,7 +208,7 @@ function SideBar({ business, today, onClock }: { business: Business; today: stri
       {/* Mobile and tablet: top bar */}
       <header className="sticky top-0 z-40 border-b border-border bg-paper/85 backdrop-blur-xl lg:hidden print:hidden">
         <div className="flex h-14 items-center gap-1 px-3 sm:gap-3 md:px-8">
-          <Logo href="/app" />
+          <Logo />
           <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5">
             <div className="flex items-center gap-1 rounded-full border border-border bg-surface py-0.5 pr-0.5 pl-3">
               <span className="text-[12px] whitespace-nowrap text-ink figures">{fmtDate(today)}</span>

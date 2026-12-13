@@ -99,7 +99,7 @@ export function PacketView({ id }: { id: string }) {
       .catch((e: Error) => setError(`The packet could not be prepared: ${e.message}`));
   }, [id, version]);
 
-  if (error || !p) return <DocState error={error} />;
+  if (error || !p) return <DocState error={error} back={{ href: `/app/invoices/${id}`, label: "Back to the invoice" }} />;
 
   const ic = p.interest_computation;
   const ready = p.readiness.filter((r) => r.ok).length;

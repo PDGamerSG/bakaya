@@ -1,6 +1,7 @@
 import { ArrowUpRight, UsersRound } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Logo } from "@/components/brand/logo";
 import { clusterView } from "@/lib/cluster-data";
 import { inr } from "@/lib/util";
 
@@ -27,6 +28,7 @@ export default async function ClusterPage({ params }: PageProps<"/cluster/[token
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-8 text-ink sm:px-6 md:py-14">
+      <Logo />
       <header className="pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-ink-soft">
           <span className="inline-flex items-center gap-2 font-medium text-khata"><UsersRound className="size-4" /> {data.district} district · {members.length} {members.length === 1 ? "member" : "members"}</span>
