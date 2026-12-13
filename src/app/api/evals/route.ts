@@ -122,7 +122,7 @@ export async function GET(req: NextRequest) {
 <div class="terms"><b>${passed} / ${cases.length} legal cases pass.</b> The same cases run in CI on every pull request.</div>
 ${groups
   .map(
-    (g) => `<h2>${esc(g)}</h2><table><thead><tr><th>Rule</th><th>Input</th><th class="n">Expected</th><th class="n">Bakaya</th><th>Working</th><th></th></tr></thead><tbody>${cases
+    (g) => `<h2>${esc(g)}</h2><table><thead><tr><th>Rule</th><th>Input</th><th class="n">Expected</th><th class="n">Bakaya</th><th>Working</th><th>Result</th></tr></thead><tbody>${cases
       .filter((c) => c.group === g)
       .map((c) => `<tr><td>${esc(c.rule)}</td><td>${esc(c.input)}</td><td class="n">${esc(c.expected)}</td><td class="n">${esc(c.got)}</td><td>${esc(c.working)}</td><td>${c.pass ? "✓" : "✗"}</td></tr>`)
       .join("")}</tbody></table>`,

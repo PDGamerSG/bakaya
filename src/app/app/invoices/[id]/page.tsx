@@ -97,7 +97,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           <EinvoicePanel key={d.invoice.id} invoice={d.invoice} onSaved={load} />
           <ProofPanel invoiceId={d.invoice.id} />
         </div>
-        <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
+        <aside aria-label="Invoice actions" className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
           <Payments d={d} busy={busy} run={run} />
           <DisputePanel d={d} busy={busy} run={run} />
           <OfferPanel d={d} busy={busy} run={run} />

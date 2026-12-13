@@ -338,7 +338,7 @@ export function ImportLedger({ onDone }: { onDone: () => void }) {
                   ))}
                 </ul>
               )}
-              <div className="overflow-x-auto">
+              <div tabIndex={0} className="overflow-x-auto">
                 <table className="w-full min-w-[560px] text-left">
                   <thead className="text-ink-soft">
                     <tr>
@@ -512,7 +512,7 @@ export function MatchBankStatement({ today, onDone }: { today: string; onDone: (
                 </details>
               )}
               {preview.credits.length > 0 && (
-                <div className="max-h-[45svh] overflow-auto">
+                <div tabIndex={0} className="max-h-[45svh] overflow-auto">
                   <table className="w-full min-w-[640px] table-fixed text-left">
                     <thead className="sticky top-0 bg-paper-2 text-ink-soft">
                       <tr>
@@ -670,7 +670,7 @@ export function ReminderExperiment({ version }: { version: number }) {
         Which reminder works
       </h2>
       <p className="mt-1 text-[14px] text-ink-soft">Each buyer always gets one wording. Bakaya counts who paid or replied within 7 days of a reminder.</p>
-      <div className="mt-4 overflow-x-auto">
+      <div tabIndex={0} role="region" aria-label="Reminder results table" className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[520px] text-left text-[14px]">
           <thead className="text-[12px] text-ink-soft">
             <tr className="border-b border-border">

@@ -94,7 +94,7 @@ export function LawSection() {
                 {r.extraDays === 1 ? "day" : "days"} at {r.monthlyRatePct}% a month (RBI bank rate {r.bankRatePct}% × 3).
                 Total due now ₹{r.totalDue.toLocaleString("en-IN", { minimumFractionDigits: 2 })}.
               </p>
-              <p className="mt-3 text-[12px] text-ink-soft/80">{r.note}</p>
+              <p className="mt-3 text-[12px] text-ink-soft">{r.note}</p>
             </div>
           </div>
         </div>

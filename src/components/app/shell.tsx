@@ -161,7 +161,7 @@ function SideBar({ business, today, onClock }: { business: Business; today: stri
     <>
       {away && <AwaySheet move={away} close={() => setAway(null)} />}
       {/* Desktop: left sidebar */}
-      <aside className="sticky top-0 hidden h-svh flex-col overflow-y-auto border-r border-border bg-paper px-4 py-5 lg:flex print:hidden">
+      <aside aria-label="App navigation" className="sticky top-0 hidden h-svh flex-col overflow-y-auto border-r border-border bg-paper px-4 py-5 lg:flex print:hidden">
         <Logo className="px-2" />
         <div className="mt-6 flex items-center gap-2.5 rounded-2xl border border-border bg-surface p-2.5">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-khata text-[14px] font-medium text-white">

@@ -283,7 +283,7 @@ export function VoiceCall({ d, onChange }: { d: InvoiceDetail; onChange: () => P
             </div>
           )}
 
-          <ol className="max-h-[420px] space-y-3 overflow-y-auto px-4 py-4 sm:px-5" aria-live="polite">
+          <ol tabIndex={0} className="max-h-[420px] space-y-3 overflow-y-auto px-4 py-4 sm:px-5" aria-live="polite">
             {turns.map((t) => (
               <li key={t.key} className={cn("flex", t.role === "agent" ? "justify-end" : "justify-start")}>
                 <div

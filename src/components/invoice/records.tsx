@@ -33,7 +33,7 @@ export function CostReceipts({ d }: { d: InvoiceDetail }) {
       {c.events.length === 0 ? (
         <p className="text-[14px] text-ink-soft">No model calls yet on this invoice. Fallback templates cost nothing.</p>
       ) : (
-        <div className="-mx-5 overflow-x-auto px-5 md:-mx-6 md:px-6">
+        <div tabIndex={0} className="-mx-5 overflow-x-auto px-5 md:-mx-6 md:px-6">
           <table className="w-full min-w-[560px] text-left text-[13px] figures">
             <thead>
               <tr className="border-b border-border text-[12px] text-ink-soft">
@@ -109,7 +109,7 @@ export function AuditLog({ d }: { d: InvoiceDetail }) {
       {rows.length === 0 ? (
         <p className="text-[14px] text-ink-soft">Nothing logged yet.</p>
       ) : (
-        <ol className="max-h-[460px] divide-y divide-border overflow-y-auto">
+        <ol tabIndex={0} aria-label="Invoice records" className="max-h-[460px] divide-y divide-border overflow-y-auto">
           {rows.map((a) => (
             <li key={a.id} className="grid grid-cols-[110px_minmax(0,1fr)] gap-3 py-3 sm:grid-cols-[120px_96px_minmax(0,1fr)]">
               <span className="text-[12px] text-ink-soft figures">{fmtDateTime(a.created_at)}</span>

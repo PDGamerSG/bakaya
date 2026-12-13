@@ -86,7 +86,7 @@ export function Fields({
             )}
           >
             <dt className="pt-0.5 text-[13px] text-ink-soft print:text-[10px]">{r.label}</dt>
-            <dd className={cn("text-[14px] leading-[1.5] break-words print:text-[11px]", v ? "text-ink" : "text-ink-soft/70")}>
+            <dd className={cn("text-[14px] leading-[1.5] break-words print:text-[11px]", v ? "text-ink" : "text-ink-soft")}>
               {v ?? "Not given"}
             </dd>
             {copy && (v ? <CopyButton value={v} label={r.label} /> : <span className="w-7" />)}
@@ -105,6 +105,7 @@ export function CheckRow({ ok, label, detail }: { ok: boolean; label: string; de
           "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
           ok ? "bg-stamp/10 text-stamp" : "bg-danger/10 text-danger",
         )}
+        role="img"
         aria-label={ok ? "Done" : "Not done"}
       >
         {ok ? <Check className="size-3" /> : <X className="size-3" />}
@@ -121,6 +122,7 @@ export function CheckRow({ ok, label, detail }: { ok: boolean; label: string; de
 export function DocState({ error, back }: { error?: string | null; back?: { href: string; label: string } }) {
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-5 px-6 text-center text-[15px] text-ink-soft">
+      <h1 className="sr-only">{error ? "Document unavailable" : "Preparing the document"}</h1>
       <p>{error ?? "Preparing the document…"}</p>
       {error && back && (
         <Link href={back.href} className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[14px] font-medium text-white transition-colors hover:bg-khata-deep">

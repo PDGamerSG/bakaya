@@ -53,7 +53,7 @@ export default async function ClusterPage({ params }: PageProps<"/cluster/[token
         <h2 className={heading}>Dues by member</h2>
         <p className={note}>Overdue amounts use each invoice’s due date. The 45 days run from acceptance. Interest is shown separately.</p>
         {members.length ? (
-          <div className="mt-3 overflow-x-auto">
+          <div tabIndex={0} className="mt-3 overflow-x-auto">
             <table aria-label="Dues by member" className={`${table} min-w-[760px]`}>
               <thead><tr><th>Member</th><th>Open</th><th>Overdue</th><th>Past 45 days</th><th>Interest</th><th>ODR-ready</th></tr></thead>
               <tbody>
@@ -74,7 +74,7 @@ export default async function ClusterPage({ params }: PageProps<"/cluster/[token
           <h2 className={heading}>Buyers late to many members</h2>
           <p className={note}>Matched by GSTIN. Totals cover all open balances. Days late are averaged across overdue invoices only.</p>
           {lateBuyers.length ? (
-            <div className="mt-3 overflow-x-auto">
+            <div tabIndex={0} className="mt-3 overflow-x-auto">
               <table aria-label="Buyers with overdue invoices" className={`${table} min-w-[475px]`}>
                 <thead><tr><th>Buyer</th><th>Members owed</th><th>Total owed</th><th>Avg. days late</th></tr></thead>
                 <tbody>

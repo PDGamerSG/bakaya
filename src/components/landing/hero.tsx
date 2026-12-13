@@ -63,7 +63,7 @@ export function Hero() {
             <div key={s.k} className={`py-8 sm:px-8 ${i > 0 ? "border-t border-border sm:border-t-0 sm:border-l" : "sm:pl-0"}`}>
               <dt className="text-[30px] leading-none font-medium tracking-[-0.04em] text-ink figures">{s.k}</dt>
               <dd className="mt-2 max-w-[18rem] text-[14px] leading-[1.55] text-ink-soft">{s.v}</dd>
-              <dd className="mt-1.5 text-[12px] text-ink-soft/80">
+              <dd className="mt-1.5 text-[12px] text-ink-soft">
                 Source: <a href={s.href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">{s.src}</a>
               </dd>
             </div>
@@ -177,7 +177,7 @@ function ProductPanel() {
           <div className="mt-4 rounded-xl border border-border p-4">
             <div className="flex items-center justify-between gap-3">
               <p className="text-[13px] text-ink-soft">Interest the buyer owes under s.16</p>
-              {done ? <Stamp tone="overdue" slam>Overdue</Stamp> : <span className="text-[12px] text-ink-soft/70">counting</span>}
+              {done ? <Stamp tone="overdue" slam>Overdue</Stamp> : <span className="text-[12px] text-ink-soft">counting</span>}
             </div>
             <p className="mt-1 text-[34px] leading-none font-medium tracking-[-0.04em] text-ink figures">
               <NumberFlow value={interest} locales="en-IN" format={{ style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 }} />

@@ -65,7 +65,7 @@ export function Ladder({ d, busy, onTick }: { d: InvoiceDetail; busy: boolean; o
               />
               <div className={cn("rounded-xl px-3 py-2.5", isNext && "bg-paper")}>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <p className={cn("text-[14px] font-medium", s.status === "skipped" ? "text-ink-soft/60 line-through" : "text-ink")}>
+                  <p className={cn("text-[14px] font-medium", s.status === "skipped" ? "text-ink-soft line-through" : "text-ink")}>
                     {s.label ?? STAGE_LABEL[s.stage] ?? s.stage}
                   </p>
                   <Chip tone={st.tone}>{st.label}</Chip>

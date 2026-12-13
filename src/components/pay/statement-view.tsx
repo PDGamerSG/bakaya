@@ -27,7 +27,7 @@ export function StatementView({ token, data }: { token: string; data: Statement 
       </h1>
       {!answered && <p className="mt-4 max-w-[34rem] text-[15px] leading-[1.6] text-ink-soft">{text("review")}</p>}
 
-      <div className="mt-8 overflow-x-auto rounded-2xl border border-border bg-surface">
+      <div tabIndex={0} className="mt-8 overflow-x-auto rounded-2xl border border-border bg-surface">
         <table className="w-full min-w-[560px] text-left text-[14px]">
           <thead>
             <tr className="border-b border-border text-[12px] text-ink-soft">
