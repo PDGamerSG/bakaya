@@ -9,6 +9,7 @@ import type { Stage } from "./ladder";
 import { spokenDate, type Lang, type Vars } from "./templates";
 import { inr } from "./util";
 import { extractByRules, reconcileWithRules } from "./extract-rules";
+import { relativeDate } from "./date-words";
 
 /**
  * Model-facing steps. Design rules (PROJECT_PLAN.md §6):
@@ -222,6 +223,7 @@ export function callTurnByRules(c: { utterance: string; today: string; lang: Lan
   const m = u.match(/\b(\d{4})-(\d{2})-(\d{2})\b/) ?? u.match(/\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/);
   let date: string | null = null;
   if (m) date = m[1].length === 4 ? `${m[1]}-${m[2]}-${m[3]}` : `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  if (!date) date = relativeDate(c.utterance, c.today);
   if (date && (date < c.today || date > addDays(c.today, 120))) date = null;
   if (!stop && date) {
     return {

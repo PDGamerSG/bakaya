@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Volume2 } from "lucide-react";
+import { Loader2, Mic, Square, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
 import { api, fmtDate, fmtDateTime, LANG_NAME, STAGE_LABEL } from "@/lib/client";
 import { addDays } from "@/lib/legal";
-import { playAudio, type AudioOut } from "./audio";
+import { playAudio, useRecorder, type AudioOut } from "./audio";
 import { ActionButton, Chip, fieldClass, Section } from "./section";
 import type { Delivery, InvoiceDetail, Message } from "./types";
 
@@ -63,6 +63,37 @@ export function Thread({
     "Half the sarees were damaged. We will not pay the full amount.",
     "Please send your GSTIN and bank details.",
   ];
+
+  const rec = useRecorder();
+  const [hearing, setHearing] = useState(false);
+  // A buyer's voice note: Gnani (or Sarvam) transcribes it, then it is read
+  // exactly like a typed reply. No model decides the money.
+  const voiceNote = async () => {
+    if (rec.recording) {
+      const blob = await rec.stop();
+      if (!blob || !blob.size) return toast.error("Nothing was recorded. Try again or type the reply.");
+      const form = new FormData();
+      form.append("audio", blob, "buyer-note.webm");
+      setHearing(true);
+      try {
+        const r = await fetch("/api/intake/transcribe", { method: "POST", body: form });
+        const out = await r.json();
+        if (!r.ok || !out.transcript) throw new Error(out.error ?? "Could not hear that");
+        toast.message(`Heard: “${out.transcript}”`);
+        await send(out.transcript);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Could not hear that");
+      } finally {
+        setHearing(false);
+      }
+      return;
+    }
+    try {
+      await rec.start();
+    } catch {
+      toast.error("Microphone is blocked. Allow it in the browser, or type the reply.");
+    }
+  };
 
   const send = async (body: string) => {
     if (!body.trim()) return;
@@ -159,7 +190,7 @@ export function Thread({
       <div className="mt-6 rounded-xl bg-paper p-4">
         <p className="text-[14px] font-medium text-ink">Simulate a reply from the buyer</p>
         <p className="mt-0.5 text-[13px] text-ink-soft">
-          Type as the buyer. Bakaya reads the intent: a date becomes a promise, STOP ends all contact, a dispute pauses the ladder.
+          Type as the buyer, or send a voice note in their language. Bakaya reads the intent: a date becomes a promise, STOP ends all contact, a dispute pauses the ladder.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {chips.map((c) => (
@@ -184,6 +215,16 @@ export function Thread({
             Buyer reply
           </label>
           <input id="buyer-reply" value={text} onChange={(e) => setText(e.target.value)} placeholder="Reply as the buyer…" className={fieldClass} maxLength={1000} />
+          <button
+            type="button"
+            onClick={voiceNote}
+            disabled={hearing || busy === "reply"}
+            aria-label={rec.recording ? "Stop and send the voice note" : "Record a voice note as the buyer"}
+            className={cn("inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] disabled:opacity-60", rec.recording ? "border-stamp bg-stamp text-white" : "border-border bg-surface text-ink hover:border-ink/30")}
+          >
+            {hearing ? <Loader2 className="size-4 animate-spin" /> : rec.recording ? <Square className="size-3.5" /> : <Mic className="size-4" />}
+            {rec.recording ? `${rec.seconds}s` : "Voice note"}
+          </button>
           <ActionButton type="submit" busy={busy === "reply"} disabled={!text.trim()}>
             {busy === "reply" ? "Reading…" : "Send reply"}
           </ActionButton>
