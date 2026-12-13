@@ -57,6 +57,11 @@ export const OPERATIONS: Op[] = [
   // Buyers
   { method: "get", path: "/api/invoices/{id}/options", tag: "Invoices", summary: "Compare keep chasing, waive interest for quick payment, TReDS and MSEFC filing in rupees and days (estimates)", auth: "session", query: { treds_rate: "annual % (5–20, default 10)", capital: "owner cost of money % (6–36, default 15)" } },
   { method: "post", path: "/api/owner-chat", tag: "Intake", summary: "Owner chat (simulated WhatsApp): a sale becomes a draft invoice to confirm with HAAN/NAHI; anything else is answered by Ask Bakaya", auth: "session", body: S.OwnerChatBody },
+  { method: "get", path: "/api/settings/ca", tag: "Settings", summary: "Accountant link status", auth: "session" },
+  { method: "post", path: "/api/settings/ca", tag: "Settings", summary: "Create or revoke the accountant's read-only link", auth: "session", body: S.CaLinkBody },
+  { method: "get", path: "/api/ca/{token}", tag: "Accountant", summary: "Read-only summary for the owner's accountant: debtors, interest accrued and received, trend, audit-chain check", auth: "public" },
+  { method: "get", path: "/api/ca/{token}/export", tag: "Accountant", summary: "Ledger CSV, Tally XML or GSTR-1 through the accountant link", auth: "public", query: { kind: "ledger | tally | gstr1", from: "yyyy-mm-dd (tally)", to: "yyyy-mm-dd (tally)", period: "yyyy-mm (gstr1)", format: "json | csv (gstr1)" } },
+  { method: "post", path: "/api/ca/{token}/note", tag: "Accountant", summary: "Accountant leaves a note for the owner (audit log)", auth: "public", body: S.CaNoteBody },
   { method: "get", path: "/api/reports", tag: "Dashboard", summary: "Monthly invoiced vs collected, receivables, DSO, Collection Effectiveness Index, on-time share and buyer concentration", auth: "session", query: { months: "3 to 12, default 9" } },
   { method: "get", path: "/api/buyers", tag: "Buyers", summary: "List buyers with balances, payment history and credit summaries (?inbox=1 for conversation previews)", auth: "session", query: { inbox: "1 for conversation previews and follow-up counts" } },
   { method: "get", path: "/api/buyers/{id}/overview", tag: "Buyers", summary: "Buyer profile, payment timing, invoices and timeline", auth: "session" },
