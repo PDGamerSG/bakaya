@@ -25,3 +25,14 @@ describe("owner chat", () => {
     expect(buildDraft({ ...x, buyer_name: "" }, { today: "2026-12-13", hasGstin: true, transcript: "t" })).toBeNull();
   });
 });
+
+describe("same as last time", () => {
+  it("recognises repeat requests in several languages and finds the buyer", async () => {
+    const { isRepeatRequest, namedBuyer } = await import("@/lib/owner-chat-rules");
+    for (const t of ["Shree Ram ko pichhli baar jaisa bhejo", "same as last time for Puri Saree Emporium", "श्री राम को पिछली बार जैसा", "ପୁରୀ ପାଇଁ ଆଗ ଥର ପରି"]) expect(isRepeatRequest(t), t).toBe(true);
+    expect(isRepeatRequest("40 saree 6200 rate pe")).toBe(false);
+    const buyers = [{ id: "a", name: "Shree Ram Textiles", language: "hi-IN" }, { id: "b", name: "Puri Saree Emporium", language: "od-IN" }];
+    expect(namedBuyer("Shree Ram ko pichhli baar jaisa", buyers)?.id).toBe("a");
+    expect(namedBuyer("same as last time for Puri Saree Emporium", buyers)?.id).toBe("b");
+  });
+});
