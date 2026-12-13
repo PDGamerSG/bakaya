@@ -11,6 +11,12 @@ import { RATE_NOTE } from "@/lib/legal-wording";
 import { BANK_RATE_AS_OF, BANK_RATE_PCT, BANK_RATE_SOURCE } from "@/lib/legal";
 import { esc, shell } from "@/lib/print";
 
+/** Shows a source citation with its URL as a short link instead of the raw address. */
+function sourceHtml(source: string) {
+  const m = source.match(/^(.*?)\s*(https:\/\/\S+)$/);
+  return m ? `${esc(m[1])} (<a href="${esc(m[2])}" rel="noopener noreferrer">RBI press release</a>)` : esc(source);
+}
+
 export const dynamic = "force-dynamic";
 
 async function lineCount(rel: string): Promise<number | null> {
@@ -118,7 +124,7 @@ export async function GET(req: NextRequest) {
 
   const groups = [...new Set(cases.map((c) => c.group))];
   const body = `<h1>Bakaya evals</h1>
-<p class="muted">Checks anyone can verify. The legal engine is code, not a prompt: every case below is computed live by the same functions the product uses, against values worked out by hand. Bank rate ${esc(BANK_RATE_PCT)}% (as of ${esc(BANK_RATE_AS_OF)}). ${esc(BANK_RATE_SOURCE)}. ${esc(RATE_NOTE)} Generated ${esc(data.generated_at.slice(0, 16).replace("T", " "))} UTC. <a href="?format=json">JSON</a></p>
+<p class="muted">Checks anyone can verify. The legal engine is code, not a prompt: every case below is computed live by the same functions the product uses, against values worked out by hand. Bank rate ${esc(BANK_RATE_PCT)}% (as of ${esc(BANK_RATE_AS_OF)}). ${sourceHtml(BANK_RATE_SOURCE)}. ${esc(RATE_NOTE)} Generated ${esc(data.generated_at.slice(0, 16).replace("T", " "))} UTC. <a href="?format=json">JSON</a></p>
 <div class="terms"><b>${passed} / ${cases.length} legal cases pass.</b> The same cases run in CI on every pull request.</div>
 ${groups
   .map(
