@@ -36,6 +36,10 @@ export const GET = route<{ id: string }>(async (req, { biz, params }) => {
     `SELECT invoice_id, turns, created_at FROM calls WHERE business_id = $1 AND invoice_id = ANY($2::text[]) ORDER BY created_at`,
     [biz.id, ids],
   );
+  const proofs = await q<{ invoice_id: string; kind: string; filename: string; mime: string; data: Uint8Array; sha256: string }>(
+    `SELECT invoice_id, kind, filename, mime, data, sha256 FROM attachments WHERE business_id = $1 AND invoice_id = ANY($2::text[]) ORDER BY created_at`,
+    [biz.id, ids],
+  );
   const auditRows = await q<AuditRow>(`SELECT id, business_id, invoice_id, actor, action, detail, at, prev_hash, hash FROM audit_log WHERE business_id = $1 ORDER BY id`, [biz.id]);
   const num = new Map(invoices.map((i) => [i.id, i.number]));
 
@@ -49,6 +53,10 @@ export const GET = route<{ id: string }>(async (req, { biz, params }) => {
     ...calls.flatMap((c) => (c.turns ?? []).map((t) => ({ at: t.at ?? String(c.created_at), invoice: num.get(c.invoice_id) ?? "", channel: "voice_call", direction: t.role === "buyer" ? "in" : "out", text: t.text }))),
   ].sort((a, b) => a.at.localeCompare(b.at));
   files["05-communication-log.csv"] = strToU8(logCsv(log));
+  for (const [k, p] of proofs.entries()) {
+    const ext = p.mime === "application/pdf" ? "pdf" : p.mime === "image/png" ? "png" : "jpg";
+    files[`07-proof-of-delivery/${safe(num.get(p.invoice_id) ?? p.invoice_id)}-${k + 1}-${safe(p.kind)}.${ext}`] = new Uint8Array(p.data);
+  }
   const chain = verifyChain(auditRows);
   files["06-audit-log.json"] = strToU8(JSON.stringify({ verification: chain, entries: auditRows.filter((r) => r.invoice_id && ids.includes(r.invoice_id)) }, null, 2));
   const checks = preflight({
@@ -56,7 +64,7 @@ export const GET = route<{ id: string }>(async (req, { biz, params }) => {
     udyam_registered_on: biz.udyam_registered_on ?? null,
     eligible: app.eligible,
     eligibility_flags: app.eligibility.flags ?? [],
-    invoices: invoices.map((i) => ({ number: i.number, invoice_date: i.invoice_date, disputed: !!i.dispute, letter_approved: letters.some((l) => l.invoice_id === i.id) })),
+    invoices: invoices.map((i) => ({ number: i.number, invoice_date: i.invoice_date, disputed: !!i.dispute, letter_approved: letters.some((l) => l.invoice_id === i.id), proof: proofs.some((p) => p.invoice_id === i.id) })),
     application_invoice_numbers: numbers,
   });
   files["00-README-checklist.txt"] = strToU8(checklistText(`MSME ODR filing bundle: ${biz.name} v ${buyer.name} (prepared ${today})`, checks, Object.keys(files).sort()));
