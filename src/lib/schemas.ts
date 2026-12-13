@@ -219,3 +219,5 @@ export const CaLinkBody = z.object({ action: z.enum(["create", "revoke"]) });
 export const CaNoteBody = z.object({ text: z.string().trim().min(2).max(1000) });
 
 export const MandateBody = z.object({ action: z.enum(["create", "revoke"]) });
+
+export const UdyamDateBody = z.object({ registered_on: z.iso.date() });

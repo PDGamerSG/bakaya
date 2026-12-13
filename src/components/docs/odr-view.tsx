@@ -75,7 +75,8 @@ type OdrApplication = {
 };
 
 export function OdrView({ buyerId }: { buyerId: string }) {
-  const { version, today } = useShell();
+  const { version, today, refresh } = useShell();
+  const [udyamDate, setUdyamDate] = useState("");
   const [d, setD] = useState<OdrApplication | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -134,6 +135,24 @@ export function OdrView({ buyerId }: { buyerId: string }) {
               <CheckRow key={c.id} ok={c.pass} label={c.label} detail={c.detail} />
             ))}
           </ul>
+          {d.eligibility.checks.some((c) => c.id === "udyam_date" && c.pass === null) && (
+            <form
+              className="mt-3 flex flex-wrap items-center gap-2 text-[13px] print:hidden"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await api("/api/settings/udyam", { body: { registered_on: udyamDate } });
+                  refresh();
+                } catch (err) {
+                  setError((err as Error).message);
+                }
+              }}
+            >
+              <label htmlFor="udyam-date" className="text-ink-soft">Udyam registration date</label>
+              <input id="udyam-date" type="date" required value={udyamDate} onChange={(e) => setUdyamDate(e.target.value)} className="rounded-lg border border-border px-2 py-1 text-ink" />
+              <button type="submit" className="rounded-full bg-ink px-3 py-1.5 text-white">Save</button>
+            </form>
+          )}
           {d.blockers.length > 0 && (
             <ul className="mt-4 space-y-2">
               {d.blockers.map((b) => (

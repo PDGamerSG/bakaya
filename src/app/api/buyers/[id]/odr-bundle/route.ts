@@ -53,6 +53,7 @@ export const GET = route<{ id: string }>(async (req, { biz, params }) => {
   files["06-audit-log.json"] = strToU8(JSON.stringify({ verification: chain, entries: auditRows.filter((r) => r.invoice_id && ids.includes(r.invoice_id)) }, null, 2));
   const checks = preflight({
     udyam_no: biz.udyam_no ?? null,
+    udyam_registered_on: biz.udyam_registered_on ?? null,
     eligible: app.eligible,
     eligibility_flags: app.eligibility.flags ?? [],
     invoices: invoices.map((i) => ({ number: i.number, invoice_date: i.invoice_date, disputed: !!i.dispute, letter_approved: letters.some((l) => l.invoice_id === i.id) })),

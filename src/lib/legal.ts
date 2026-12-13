@@ -325,3 +325,13 @@ export function summarizeInvoice(inv: Ledger, today: string, account = settlemen
     total_due_now: open ? account.interest.totalDue : 0,
   };
 }
+
+/**
+ * Invoices dated before the supplier's Udyam registration. Whether such supplies
+ * are covered is pending before a larger Supreme Court bench, so Bakaya flags
+ * them for the owner and does not decide it.
+ */
+export function supplyBeforeUdyam(registeredOn: string | null | undefined, invoices: { number: string; invoice_date: string }[]) {
+  if (!registeredOn) return { known: false, before: [] as string[] };
+  return { known: true, before: invoices.filter((i) => i.invoice_date < registeredOn).map((i) => i.number) };
+}
