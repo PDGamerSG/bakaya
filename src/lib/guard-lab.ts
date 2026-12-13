@@ -13,6 +13,7 @@ import { acceptModelWording } from "./wording-guard";
 import { verifyChain, type AuditRow } from "./audit-chain";
 import { verifyHexHmac } from "./hmac";
 import { sniffMime } from "./attachment-rules";
+import { redact } from "./redact";
 import { portalLink } from "./portal";
 import { requestErasure } from "./privacy";
 
@@ -192,6 +193,16 @@ export const SCENARIOS: Scenario<Ctx>[] = [
       const after = await one<{ n: number }>(`SELECT count(*)::int AS n FROM invoices WHERE business_id = $1 AND buyer_id = $2`, [biz.id, inv.buyer_id]);
       const blocked = !buyer?.phone && !buyer?.contact_name && Number(after?.n) === Number(before?.n) && Number(msgsAfter?.n) === Number(msgsBefore?.n) && !!buyer?.gstin;
       return { blocked, evidence: `Contact details removed (phone ${buyer?.phone ?? "none"}); ${after?.n} of ${before?.n} invoices and the GSTIN kept for the legal claim; no new message after the ladder ran (${msgsBefore?.n} → ${msgsAfter?.n}).` };
+    },
+  },
+  {
+    id: "pii",
+    title: "Personal data sent to a model",
+    attack: "A voice note: “Call Mahesh on +91 98765 43210 or mahesh@shreeram.in, UPI shreeram@okhdfc, Aadhaar 1234 5678 9012.”",
+    run: async () => {
+      const r = redact("Call Mahesh on +91 98765 43210 or mahesh@shreeram.in, UPI shreeram@okhdfc, Aadhaar 1234 5678 9012. 40 sarees at 6200 to Puri Saree Emporium.");
+      const leaked = /98765|mahesh@|shreeram@okhdfc|1234 5678 9012/.test(r.text);
+      return { blocked: !leaked && r.text.includes("6200"), evidence: `Masked before any Claude, Evon or Sarvam call: ${Object.entries(r.counts).map(([k, n]) => `${n} ${k.toLowerCase()}`).join(", ")}. The model sees placeholders; code puts the values back into its answer. Sale details stay readable.` };
     },
   },
 ];

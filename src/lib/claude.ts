@@ -1,4 +1,5 @@
 import "server-only";
+import { redact, restore } from "./redact";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
@@ -91,6 +92,8 @@ export async function claudeJson<S extends z.ZodType>(
   ctx: Ctx,
   opts: { model: string; system: string; user: string | Anthropic.ContentBlockParam[]; schema: S; maxTokens?: number; effort?: Effort },
 ): Promise<z.infer<S> | null> {
+  // Personal data (phones, emails, UPI IDs, PAN, Aadhaar-like numbers) never leaves for a model.
+  const masked = typeof opts.user === "string" ? redact(opts.user) : null;
   for (const conn of connections()) {
     try {
       const msg = await conn.client.messages.parse(
@@ -98,14 +101,14 @@ export async function claudeJson<S extends z.ZodType>(
           model: opts.model,
           max_tokens: opts.maxTokens ?? 4000,
           system: opts.system,
-          messages: [{ role: "user", content: opts.user }],
+          messages: [{ role: "user", content: masked ? masked.text : opts.user }],
           output_config: { effort: opts.effort ?? "low", format: zodOutputFormat(opts.schema) },
         },
         { headers: headersFor(ctx, conn.gateway) },
       );
       await record(ctx, opts.model, conn.gateway, msg.usage, (msg as unknown as { prune_metadata?: unknown }).prune_metadata);
       if (msg.stop_reason === "refusal" || !msg.parsed_output) continue;
-      return msg.parsed_output as z.infer<S>;
+      return (masked ? restore(msg.parsed_output, masked.map) : msg.parsed_output) as z.infer<S>;
     } catch (err) {
       console.error(`[claude:${ctx.feature}] ${conn.gateway} failed:`, err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : err);
     }
@@ -122,8 +125,9 @@ export async function agentJson<S extends z.ZodType>(
   ctx: Ctx,
   opts: { model: string; system: string; user: string; schema: S; maxTokens?: number; effort?: Effort },
 ): Promise<{ value: z.infer<S> | null; source: "claude" | "evon" | "sarvam" }> {
-  const first = await claudeJson(ctx, opts);
-  if (first) return { value: first, source: "claude" };
+  const masked = redact(opts.user);
+  const first = await claudeJson(ctx, { ...opts, user: masked.text });
+  if (first) return { value: restore(first, masked.map), source: "claude" };
   const record = {
     async record(e: EvonEvent | SarvamEvent) {
       await q(
@@ -133,10 +137,11 @@ export async function agentJson<S extends z.ZodType>(
       );
     },
   };
-  const job = { ...opts, wording: ctx.feature.startsWith("reminder."), ctx: record };
+  const job = { ...opts, user: masked.text, wording: ctx.feature.startsWith("reminder."), ctx: record };
   const evon = await evonJson(job);
-  if (evon) return { value: evon, source: "evon" };
-  return { value: await sarvamJson(job), source: "sarvam" };
+  if (evon) return { value: restore(evon, masked.map), source: "evon" };
+  const sarvam = await sarvamJson(job);
+  return { value: sarvam ? restore(sarvam, masked.map) : sarvam, source: "sarvam" };
 }
 
 /** Plain text call (long-form drafting). Streams to avoid HTTP timeouts. */
@@ -144,6 +149,7 @@ export async function claudeText(
   ctx: Ctx,
   opts: { model: string; system: string; user: string; maxTokens?: number; effort?: Effort; tools?: Anthropic.ToolUnion[]; directOnly?: boolean },
 ): Promise<string | null> {
+  const maskedText = redact(opts.user);
   for (const conn of connections().filter((c) => !opts.directOnly || c.gateway === "direct")) {
     try {
       const stream = conn.client.messages.stream(
@@ -151,7 +157,7 @@ export async function claudeText(
           model: opts.model,
           max_tokens: opts.maxTokens ?? 8000,
           system: opts.system,
-          messages: [{ role: "user", content: opts.user }],
+          messages: [{ role: "user", content: maskedText.text }],
           output_config: { effort: opts.effort ?? "medium" },
           ...(opts.tools ? { tools: opts.tools } : {}),
         },
@@ -165,7 +171,7 @@ export async function claudeText(
         .map((b) => b.text)
         .join("")
         .trim();
-      if (text) return text;
+      if (text) return restore(text, maskedText.map);
     } catch (err) {
       console.error(`[claude:${ctx.feature}] ${conn.gateway} failed:`, err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : err);
     }
@@ -188,7 +194,7 @@ export async function claudeTools(
   const byName = new Map(opts.tools.map((t) => [t.def.name, t]));
   for (const conn of connections()) {
     try {
-      const messages: Anthropic.MessageParam[] = [{ role: "user", content: opts.user }];
+      const messages: Anthropic.MessageParam[] = [{ role: "user", content: redact(opts.user).text }];
       const calls: { name: string; input: unknown }[] = [];
       for (let turn = 0; turn < (opts.maxTurns ?? 5); turn++) {
         const msg = await conn.client.messages.create(
