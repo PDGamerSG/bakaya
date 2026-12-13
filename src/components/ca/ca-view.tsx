@@ -13,6 +13,7 @@ type Summary = {
   chain: { ok: boolean; checked: number };
   notes: { text: string; at: string }[];
   notices: string[];
+  tds: { invoice: string; buyer: string; amount: number; date: string; kind: string | null }[];
 };
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -127,6 +128,21 @@ export function CaView({ token }: { token: string }) {
             </tbody>
           </table>
         </section>
+
+        {data.tds.length > 0 && (
+          <section className="rounded-[20px] border border-border bg-surface p-4 md:p-6">
+            <h2 className="text-[16px] font-semibold text-ink">TDS deducted by buyers</h2>
+            <p className="mt-1 text-[13px] text-ink-soft">Check each in Form 26AS / AIS before claiming it.</p>
+            <ul className="mt-3 space-y-1.5 text-[13px] figures">
+              {data.tds.map((t) => (
+                <li key={t.invoice + t.date + t.amount} className="flex justify-between gap-3">
+                  <span className="text-ink">{t.buyer} · <span className="font-mono text-[12px]">{t.invoice}</span> · {t.date}</span>
+                  <span>{inr(t.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="rounded-[20px] border border-border bg-surface p-4 md:p-6">
           <h2 className="text-[16px] font-semibold text-ink">Notes to the owner</h2>

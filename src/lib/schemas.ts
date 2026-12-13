@@ -79,7 +79,10 @@ export const LetterEditBody = z.object({ letter_id: z.string(), body: z.string()
 
 export const LetterApproveBody = z.object({ letter_id: z.string() });
 
-export const PaidBody = z.object({ amount: z.number().positive().max(1e10).nullish() });
+export const PaidBody = z.object({
+  amount: z.number().positive().max(1e10).nullish(),
+  tds: z.object({ amount: z.number().positive().max(1e9), kind: z.enum(["goods", "contract", "contract2", "gst"]) }).nullish(),
+});
 
 export const PlanBody = z.object({ instalments: z.array(z.object({ amount: z.number().positive(), date: isoDate })).min(1).max(6) });
 
@@ -134,6 +137,7 @@ export const ReconcileApplyBody = z.object({
     amount: z.number().positive().multipleOf(0.01).max(Number.MAX_SAFE_INTEGER / 100),
     date: z.iso.date(),
     reference: z.string().trim().min(1).max(200),
+    tds: z.object({ amount: z.number().positive().max(1e9), kind: z.enum(["goods", "contract", "contract2", "gst"]) }).nullish(),
   })).min(1).max(200),
 });
 

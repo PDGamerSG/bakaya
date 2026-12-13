@@ -59,6 +59,7 @@ export async function caSummary(biz: Business) {
   const rows = await q<AuditRow>(`SELECT id, business_id, invoice_id, actor, action, detail, at, prev_hash, hash FROM audit_log WHERE business_id = $1 ORDER BY id`, [biz.id]);
   const notes = await q<{ detail: { text: string }; at: string }>(`SELECT detail, at FROM audit_log WHERE business_id = $1 AND action = 'ca.note' ORDER BY id DESC LIMIT 20`, [biz.id]);
   const report = collectionReport(invoices, today, 6);
+  const tds = invoices.flatMap((i) => (i.payments ?? []).filter((p) => p.method === "tds").map((p) => ({ invoice: i.number, buyer: i.buyer_name, amount: Number(p.amount), date: p.date, kind: p.reference ?? null })));
   return {
     business: { name: biz.name, gstin: biz.gstin, udyam_no: biz.udyam_no, city: biz.city, state: biz.state },
     as_of: today,
@@ -74,6 +75,7 @@ export async function caSummary(biz: Business) {
     debtors,
     months: report.months.map((m) => ({ label: m.label, invoiced: m.invoiced, collected: m.collected, receivables_end: m.receivables_end })),
     chain: verifyChain(rows),
+    tds,
     notes: notes.map((n) => ({ text: n.detail?.text ?? "", at: n.at })),
     notices: [
       "Read-only. Every figure is computed by code from the supplier's ledger.",

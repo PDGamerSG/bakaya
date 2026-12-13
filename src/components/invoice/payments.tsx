@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TDS_KINDS, tdsLabel, type TdsKind } from "@/lib/tds";
 import { Link2, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "cn";
@@ -16,6 +17,8 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
   const inv = d.invoice;
   const open = inv.status !== "paid";
   const [amount, setAmount] = useState("");
+  const [tdsAmount, setTdsAmount] = useState("");
+  const [tdsKind, setTdsKind] = useState<TdsKind>("goods");
   const [planOpen, setPlanOpen] = useState(false);
   const [created, setCreated] = useState<{ balance: number; url: string } | null>(null);
   const link = inv.gateway_link_url ?? (created?.balance === inv.balance ? created.url : null);
@@ -23,12 +26,17 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
   const record = async () => {
     const n = amount.trim() ? Number(amount) : null;
     if (n !== null && (!Number.isFinite(n) || n <= 0)) return toast.error("Enter an amount above zero, or leave it empty for the full balance.");
+    const t = tdsAmount.trim() ? Number(tdsAmount) : null;
+    if (t !== null && (!Number.isFinite(t) || t <= 0)) return toast.error("Enter the TDS amount above zero, or leave it empty.");
     const r = await run(
       "paid",
-      () => api(`/api/invoices/${inv.id}/paid`, { body: { amount: n } }),
-      n && n < inv.balance ? `Part payment of ${inr(n)} recorded` : "Marked as paid. The ladder has stopped.",
+      () => api(`/api/invoices/${inv.id}/paid`, { body: { amount: n, tds: t ? { amount: t, kind: tdsKind } : null } }),
+      n && n + (t ?? 0) < inv.balance ? `Part payment of ${inr(n)} recorded${t ? ` with ${inr(t)} TDS` : ""}` : `Marked as paid${t ? `, ${inr(t)} as TDS` : ""}. The ladder has stopped.`,
     );
-    if (r) setAmount("");
+    if (r) {
+      setAmount("");
+      setTdsAmount("");
+    }
   };
 
   const createLink = async () => {
@@ -59,7 +67,7 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
             {inv.payments.map((p, i) => (
               <li key={i} className="flex justify-between gap-2">
                 <span>
-                  {fmtDate(p.date)} · {p.method?.replace(/_/g, " ") ?? "payment"}
+                  {fmtDate(p.date)} · {p.method === "tds" ? tdsLabel(p.reference) : p.method?.replace(/_/g, " ") ?? "payment"}
                 </span>
                 <span className="text-ink">{inr(p.amount)}</span>
               </li>
@@ -88,6 +96,14 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
               Record
             </ActionButton>
           </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-ink-soft">
+            <label htmlFor="pay-tds">Buyer deducted TDS</label>
+            <input id="pay-tds" type="number" inputMode="decimal" min={0} placeholder="₹0" value={tdsAmount} onChange={(e) => setTdsAmount(e.target.value)} className={cn(fieldClass, "w-28")} />
+            <select aria-label="TDS type" value={tdsKind} onChange={(e) => setTdsKind(e.target.value as TdsKind)} className="rounded-lg border border-border bg-surface px-2 py-1.5 text-[13px] text-ink">
+              {TDS_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label} ({k.pct}%)</option>)}
+            </select>
+          </div>
+          <p className="mt-1 text-[12px] text-ink-soft">TDS settles that part of the invoice: no reminders or interest on it. Check the certificate in Form 26AS / AIS.</p>
         </div>
       )}
 
