@@ -77,7 +77,7 @@ export async function currentBusiness(): Promise<Business | null> {
   // Session and dashboard responses include this object. Keep private embeddings out.
   return one<Business>(
     `SELECT id,name,owner_name,phone,email,address,city,state,udyam_no,category,nic_code,
-            gstin,upi_id,language,clock_offset_days,created_at,wa_phone_number_id,sandbox_of,negotiation
+            gstin,upi_id,language,clock_offset_days,created_at,wa_phone_number_id,sandbox_of,negotiation,udyam_registered_on
        FROM businesses WHERE id = $1`, [bizId],
   );
 }

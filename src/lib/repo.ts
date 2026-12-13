@@ -23,6 +23,7 @@ export type Business = {
   id: string;
   name: string;
   owner_name: string;
+  udyam_registered_on?: string | null;
   phone: string | null;
   email: string | null;
   address: string | null;

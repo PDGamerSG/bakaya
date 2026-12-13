@@ -22,3 +22,14 @@ describe("ODR filing bundle", () => {
     expect(checklistText("T", preflight(base), ["01-odr-application.html"])).toMatch(/\[x\] Udyam number on record/);
   });
 });
+
+describe("Udyam registration date", () => {
+  it("flags invoices that predate registration and passes when none do", async () => {
+    const { supplyBeforeUdyam } = await import("@/lib/legal");
+    expect(supplyBeforeUdyam(null, [{ number: "A", invoice_date: "2021-01-01" }])).toEqual({ known: false, before: [] });
+    expect(supplyBeforeUdyam("2021-03-15", [{ number: "A", invoice_date: "2021-01-01" }, { number: "B", invoice_date: "2021-04-01" }]).before).toEqual(["A"]);
+    const c = preflight({ ...base, udyam_registered_on: "2026-05-15" });
+    expect(c.find((x) => /predate your Udyam/.test(x.text))?.ok).toBe(false);
+    expect(preflight({ ...base, udyam_registered_on: "2021-03-15" }).some((x) => /after your Udyam registration/.test(x.text) && x.ok)).toBe(true);
+  });
+});

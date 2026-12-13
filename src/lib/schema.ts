@@ -223,5 +223,6 @@ ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ca_token TEXT;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ca_token_at TEXT;
 ALTER TABLE buyers ADD COLUMN IF NOT EXISTS erased_at TIMESTAMPTZ;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS mandate JSONB;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS udyam_registered_on TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS buyers_portal_token ON buyers(portal_token);
 `;

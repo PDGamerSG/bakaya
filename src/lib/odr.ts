@@ -3,7 +3,7 @@ import "server-only";
 import { indiaDate, letterStatus, ownerReview, supplyStatus } from "./filing-evidence";
 import { RATE_NOTE } from "./legal-wording";
 import { q } from "./db";
-import { addDays, checkEligibility, isCredit, settlement } from "./legal";
+import { addDays, checkEligibility, isCredit, settlement, supplyBeforeUdyam } from "./legal";
 import { audit, businessToday, getBuyer, HttpError, type Business, type Invoice } from "./repo";
 import { statementsForBuyer } from "./statements";
 
@@ -24,6 +24,17 @@ export async function buildOdrApplication(biz: Business, buyerId: string, onlyIn
   const all = await q<Invoice>(`SELECT * FROM invoices WHERE business_id = $1 AND buyer_id = $2 AND status <> 'paid' ORDER BY invoice_date`, [biz.id, buyerId]);
   const invs = all.filter((i) => (!onlyInvoiceId || i.id === onlyInvoiceId) && today > i.due_date);
   if (!invs.length) throw new HttpError(409, "No overdue unpaid invoices for this buyer");
+  const udyam = supplyBeforeUdyam(biz.udyam_registered_on, invs);
+  eligibility.checks.push({
+    id: "udyam_date",
+    label: "Invoices dated after the Udyam registration",
+    pass: udyam.known ? udyam.before.length === 0 : null,
+    detail: !udyam.known
+      ? "Udyam registration date not recorded: add it below"
+      : udyam.before.length
+        ? `${udyam.before.join(", ")} predate registration on ${biz.udyam_registered_on}; coverage of such supplies is pending before a larger Supreme Court bench`
+        : `All invoices are dated after registration on ${biz.udyam_registered_on}`,
+  } as (typeof eligibility.checks)[number]);
 
   const accounts = invs.map((invoice) => ({ invoice, account: settlement(invoice, today) }));
   const dues = accounts.map(({ invoice: i, account }) => {
