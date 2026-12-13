@@ -102,6 +102,11 @@ Using the law takes legal language, paperwork and an English web portal. A weave
    - **Buyer pages in the buyer's language** (Odia, Hindi, Bengali, English) with s.16 interest so far, receipts after payment, and accounts-payable actions: schedule payment, send payment advice (never marks the invoice paid by itself), export.
    - **Cluster view** for a weavers' society or District Industries Centre officer: consenting members' dues past 45 days, buyers late to many members (named only when 3 or more members report them) and ODR-ready cases.
    - **Reminders in the owner's own voice**: Gnani voice cloning after the owner reads a consent sentence; calls still say they are automated.
+   - **TDS-aware payments**: a short payment that matches 0.1% goods TDS, 1–2% contract TDS or 2% GST TDS is recorded as TDS, so it settles the invoice instead of being chased or charged interest; bank matching spots it; the accountant link lists TDS to check in Form 26AS / AIS.
+   - **UPI AutoPay for instalment plans** (test mode): the buyer approves once on the pay page; each instalment is debited on its date after a notice the day before; debits above ₹15,000 are marked as needing the buyer's approval.
+   - **One-click ODR filing bundle**: a ZIP with the application, invoice copies, approved letters, interest working, communication log, audit-log extract and a pre-flight checklist.
+   - **Show the working**: the interest total on the ledger opens a per-invoice breakdown with the s.16 formula, links to the code and the evals.
+   - **Buyer privacy rights**: on the portal the buyer can download what is held about them or ask for erasure; automated contact stops and contact details go, records needed for a legal claim stay.
 10. **Payment.** The buyer pays through the link. A signed webhook marks the invoice paid, stops the ladder, and the dashboard shows money recovered against the AI cost of recovering it.
 
 ## Architecture
