@@ -6,6 +6,7 @@ import { offerExpired, offerOpen, type Offer } from "./offer-rules";
 import { combinedMessage, planMessages, type Due } from "./consolidate";
 import { earlyDiscountLine, earlyDiscountOffer, validLimits, type Proposal } from "./negotiate";
 import { baseId, normDays, variantFor, variantLine } from "./experiments";
+import { buyerNetworkSignal } from "./cluster-data";
 import { creditCheck } from "./credit";
 import { entryHash } from "./audit-chain";
 import { NUDGE_WINDOW, nudgeKey, nudgeMessage, pickNudge } from "./nudges";
@@ -187,16 +188,19 @@ type CreditInvoice = Pick<Invoice, "total" | "payments" | "status" | "due_date" 
 export async function buyerCreditSnapshot(biz: Business, buyerId: string) {
   const buyer = await getBuyer(biz.id, buyerId);
   if (!buyer) throw new HttpError(404, "Buyer not found");
-  const rows = await q<CreditInvoice>(
-    `SELECT total, payments, status, due_date, paid_at FROM invoices WHERE business_id = $1 AND buyer_id = $2`,
-    [biz.id, buyerId],
-  );
   const today = businessToday(biz);
+  const [rows, network_signal] = await Promise.all([
+    q<CreditInvoice>(
+      `SELECT total, payments, status, due_date, paid_at FROM invoices WHERE business_id = $1 AND buyer_id = $2`,
+      [biz.id, buyerId],
+    ),
+    buyerNetworkSignal(biz.id, buyer.gstin, today),
+  ]);
   const open = rows.filter((i) => i.status !== "paid").map((i) => ({ due_date: i.due_date, balance: invoicePrincipal(i, today).balance }));
   const history = rows.filter((i) => i.status === "paid");
   return {
     credit_days: buyer.credit_days,
-    check: (amount: number) => creditCheck(buyer, open, history, amount, today),
+    check: (amount: number) => ({ ...creditCheck(buyer, open, history, amount, today), network_signal }),
   };
 }
 

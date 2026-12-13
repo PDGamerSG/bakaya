@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { handInput } from "@/components/intake/field";
 import { api, inr } from "@/lib/client";
+import type { networkSignal } from "@/lib/cluster";
 import type { CreditCheck } from "@/lib/credit";
 
-type Credit = CreditCheck & { credit_days: number | null };
+type Credit = CreditCheck & { credit_days: number | null; network_signal: ReturnType<typeof networkSignal> };
 
 function verdict(c: Credit) {
   switch (c.verdict) {
@@ -60,6 +61,12 @@ export function BuyerCredit({ buyerId, amount, initialCredit }: { buyerId: strin
         <>
           <p className={credit.verdict === "stop" ? "font-medium text-danger" : "font-medium text-ink"}>{verdict(credit)}</p>
           <p>{credit.reasons.join(" ")}</p>
+          {credit.network_signal && (
+            <p className="mt-2 border-t border-border pt-2">
+              Pays cluster members about {credit.network_signal.avg_days_late} days late on average, across {credit.network_signal.suppliers} suppliers (consenting members only; not a credit bureau score).
+              <span className="mt-1 block text-[12px]">Includes settled invoices and those still overdue.</span>
+            </p>
+          )}
           {review && credit.headroom != null && (
             <p className="mt-1 figures">
               {credit.headroom < 0 ? "Already over limit by " : "Credit left before this sale · "}

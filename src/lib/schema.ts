@@ -172,6 +172,23 @@ CREATE TABLE IF NOT EXISTS eval_runs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS eval_runs_kind ON eval_runs(kind, created_at DESC);
+CREATE TABLE IF NOT EXISTS clusters (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('weavers_society','dic','association')),
+  district TEXT NOT NULL,
+  token TEXT UNIQUE NOT NULL,
+  demo_owner_id TEXT UNIQUE REFERENCES businesses(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS cluster_members (
+  cluster_id TEXT NOT NULL REFERENCES clusters(id) ON DELETE CASCADE,
+  business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  consent_at TIMESTAMPTZ,
+  consent_scope JSONB NOT NULL DEFAULT '{}'::jsonb,
+  PRIMARY KEY(cluster_id, business_id)
+);
+CREATE INDEX IF NOT EXISTS cluster_member_business ON cluster_members(business_id);
 -- Columns added after the first release. Kept after every CREATE TABLE so a fresh database works.
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS payments JSONB NOT NULL DEFAULT '[]'::jsonb;
 ALTER TABLE invoices ADD COLUMN IF NOT EXISTS plan JSONB;
@@ -199,5 +216,7 @@ ALTER TABLE invoices ADD COLUMN IF NOT EXISTS irn_date TEXT;
 ALTER TABLE buyers ADD COLUMN IF NOT EXISTS credit_limit NUMERIC;
 ALTER TABLE buyers ADD COLUMN IF NOT EXISTS credit_days INTEGER;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS owner_draft JSONB;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS synthetic_cluster_id TEXT REFERENCES clusters(id) ON DELETE CASCADE;
+CREATE INDEX IF NOT EXISTS synthetic_members ON businesses(synthetic_cluster_id);
 CREATE UNIQUE INDEX IF NOT EXISTS buyers_portal_token ON buyers(portal_token);
 `;
