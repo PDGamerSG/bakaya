@@ -1,10 +1,11 @@
 databases:
   - name: bakaya-db
-    plan: free
+    # Basic-1gb: paid Postgres does not expire (free databases expire after 30 days).
+    plan: basic-1gb
     databaseName: bakaya
     user: bakaya
     region: oregon
-    # The web service runs in Singapore and the free database landed in Oregon.
+    # The web service runs in Singapore and the database was created in Oregon.
     # Internal hostnames only resolve inside one region, so the app connects to
     # the external TLS endpoint, allowed only from Render Singapore's outbound ranges.
     ipAllowList:
@@ -17,7 +18,8 @@ services:
   - type: web
     name: bakaya
     runtime: node
-    plan: free
+    # Standard (1 CPU, 2 GB): no spin-down, faster builds.
+    plan: standard
     region: singapore
     branch: main
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
