@@ -5,7 +5,7 @@
  * require every case to pass.
  */
 import { caseClock } from "./case-clock";
-import { limitationClock } from "./limitation";
+import { limitationClock, paymentEvents, unwrittenPayments } from "./limitation";
 import { checkEligibility, interestWithPayments, isValidGstin, statutoryDueDate, statutoryInterest } from "./legal";
 
 export type EvalCase = { id: string; group: string; rule: string; input: string; expected: string | number | boolean; got: string | number | boolean; working: string; pass: boolean };
@@ -57,6 +57,8 @@ export function legalEvals(): EvalCase[] {
   const lim = "Limitation (Limitation Act, 1963)";
   cases.push({ id: "lim-base", group: lim, rule: "Three years from the end of the credit period (Silpi Industries, 2021: the Act applies to MSMED s.18)", input: "due 28 Oct 2026, no payment", expected: "2029-10-28", got: limitationClock("2026-10-28", [], "2026-12-13").time_bar, working: "28 Oct 2026 + 3 years" });
   cases.push({ id: "lim-part", group: lim, rule: "A part payment before the bar starts a fresh period (s.19)", input: "due 28 Oct 2026; ₹50,000 paid 1 Feb 2027", expected: "2030-02-01", got: limitationClock("2026-10-28", [{ date: "2027-02-01", kind: "part_payment" }], "2026-12-13").time_bar, working: "1 Feb 2027 + 3 years" });
+  const cashOnly = [{ amount: 50000, date: "2027-02-01", method: "recorded_by_owner", reference: "cash · owner chat" }];
+  cases.push({ id: "lim-cash", group: lim, rule: "A cash payment with no written acknowledgement does not restart the period (s.19 proviso)", input: "due 28 Oct 2026; ₹50,000 cash 1 Feb 2027, no receipt", expected: "2029-10-28", got: limitationClock("2026-10-28", paymentEvents(cashOnly), "2026-12-13", unwrittenPayments(cashOnly)).time_bar, working: "cash not counted; 28 Oct 2026 + 3 years" });
   return cases.map((c) => ({ ...c, pass: typeof c.expected === "number" ? close(c.expected, Number(c.got)) : c.expected === c.got }));
 }
 

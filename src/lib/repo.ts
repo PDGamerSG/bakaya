@@ -1,7 +1,7 @@
 import "server-only";
 import type { Remittance } from "./portal-rules";
 import { buildWorklist } from "./worklist";
-import { limitationClock, paymentEvents } from "./limitation";
+import { limitationClock, paymentEvents, unwrittenPayments } from "./limitation";
 import { dueDebits, noticeDue, type Mandate } from "./autopay";
 import { draftReminder } from "./agent";
 import { deliverReminder } from "./whatsapp";
@@ -259,7 +259,7 @@ export async function getInvoice(businessId: string, invoiceId: string) {
   return one<Invoice>(`SELECT * FROM invoices WHERE business_id = $1 AND id = $2`, [businessId, invoiceId]);
 }
 
-/** Limitation clock for one invoice: part payments and the buyer's signed balance confirmations restart it. */
+/** Limitation clock for one invoice: part payments with a written trail and the buyer's signed balance confirmations restart it. */
 async function invoiceLimitation(biz: Business, inv: Invoice, today: string) {
   const confirmed = await q<{ confirmed_at: string; lines: { number?: string; invoice?: string }[] }>(
     `SELECT confirmed_at, lines FROM statements WHERE business_id = $1 AND buyer_id = $2 AND confirmed_at IS NOT NULL`,
@@ -268,7 +268,7 @@ async function invoiceLimitation(biz: Business, inv: Invoice, today: string) {
   const acks = confirmed
     .filter((st) => (st.lines ?? []).some((l) => l.number === inv.number || l.invoice === inv.number))
     .map((st) => ({ date: new Date(st.confirmed_at).toISOString().slice(0, 10), kind: "acknowledgement" as const }));
-  return limitationClock(inv.due_date, [...paymentEvents(inv.payments), ...acks], today);
+  return limitationClock(inv.due_date, [...paymentEvents(inv.payments), ...acks], today, unwrittenPayments(inv.payments));
 }
 
 export async function invoiceDetail(biz: Business, invoiceId: string, approvedOnly = false) {

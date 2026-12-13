@@ -113,7 +113,7 @@ export function buildWorklist(invoices: WorkInvoice[], grades: Record<string, { 
     const lim = limitationClock(inv.due_date, paymentEvents(inv.payments), today);
     if (lim.warn) {
       urgency *= 1.5;
-      reasons.unshift(`Claim time-barred on ${lim.time_bar} unless the buyer pays something or confirms the balance in writing`);
+      reasons.unshift(`Claim time-barred on ${lim.time_bar} unless the buyer pays something by bank, UPI or cheque, or confirms the balance in writing`);
     }
     const lateness = 1 + Math.min(Math.max(inv.days_overdue, 0), 120) / 30;
     const score = Math.round(inv.balance * lateness * (grade ? RISK[grade] ?? 1 : 1) * urgency);
