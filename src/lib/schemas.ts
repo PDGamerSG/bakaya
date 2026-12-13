@@ -222,6 +222,8 @@ export const MandateBody = z.object({ action: z.enum(["create", "revoke"]) });
 
 export const UdyamDateBody = z.object({ registered_on: z.iso.date() });
 
+export const SupplyKindBody = z.object({ kind: z.enum(["goods", "services", "works_contract"]) });
+
 export const RetentionBody = z.object({
   percent: z.number().positive().max(20),
   release_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

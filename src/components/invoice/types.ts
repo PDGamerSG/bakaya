@@ -123,6 +123,7 @@ export type InvoiceDetail = {
     offer?: { option: string; amount: number; pay_by: string; interest_waived: number; status: "open" | "accepted" | "expired" | "withdrawn"; made_on: string } | null;
     interest_settled?: { received: number; waived: number; on: string } | null;
     retention?: Retention | null;
+    supply_kind?: string | null;
     proposal?: { instalments: { amount: number; date: string }[]; clamped: string[]; made_on: string; channel: string } | null;
   };
   buyer: {

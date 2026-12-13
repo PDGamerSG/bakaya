@@ -6,6 +6,7 @@ import { q } from "./db";
 import { addDays, checkEligibility, isCredit, settlement, supplyBeforeUdyam } from "./legal";
 import { audit, businessToday, getBuyer, HttpError, type Business, type Invoice } from "./repo";
 import { statementsForBuyer } from "./statements";
+import { worksCheck } from "./supply-kind";
 
 /**
  * Delayed-payment application for the MSME ODR portal, laid out as the
@@ -35,6 +36,7 @@ export async function buildOdrApplication(biz: Business, buyerId: string, onlyIn
         ? `${udyam.before.join(", ")} predate registration on ${biz.udyam_registered_on}; coverage of such supplies is pending before a larger Supreme Court bench`
         : `All invoices are dated after registration on ${biz.udyam_registered_on}`,
   } as (typeof eligibility.checks)[number]);
+  eligibility.checks.push(worksCheck(invs));
 
   const accounts = invs.map((invoice) => ({ invoice, account: settlement(invoice, today) }));
   const dues = accounts.map(({ invoice: i, account }) => {

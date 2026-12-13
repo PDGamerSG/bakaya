@@ -88,6 +88,7 @@ export type Invoice = {
   plan: PlanItem[] | null;
   mandate?: Mandate | null;
   retention?: Retention | null;
+  supply_kind?: string | null;
   irn: string | null;
   irn_date: string | null;
   gateway_link_id: string | null;
