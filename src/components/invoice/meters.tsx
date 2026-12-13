@@ -89,7 +89,8 @@ export function Meters({ d }: { d: InvoiceDetail }) {
           <span className={d.limitation.warn || d.limitation.expired ? "text-danger" : "text-ink"}>
             {d.limitation.expired ? `time-barred since ${fmtDate(d.limitation.time_bar)}` : `${fmtDate(d.limitation.time_bar)} (${d.limitation.days_left} days)`}
           </span>
-          <span className="text-ink-soft"> · {d.limitation.basis}. A part payment or a signed balance confirmation restarts it. Limitation Act, 1963; verify with counsel.</span>
+          <span className="text-ink-soft"> · {d.limitation.basis}. A part payment with a written trail (bank, UPI, cheque or a signed receipt) or a signed balance confirmation restarts it. Limitation Act, 1963; verify with counsel.</span>
+          {d.limitation.note && <p className="mt-1 text-[12px] text-ink-soft">{d.limitation.note}</p>}
         </div>
       )}
     </section>

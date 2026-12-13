@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addYears, limitationClock, paymentEvents } from "@/lib/limitation";
+import { addYears, limitationClock, paymentEvents, unwrittenPayments } from "@/lib/limitation";
 
 describe("limitation clock", () => {
   it("runs three years from the due date", () => {
@@ -18,6 +18,20 @@ describe("limitation clock", () => {
   });
   it("handles 29 February and keeps only real receipts", () => {
     expect(addYears("2028-02-29", 3)).toBe("2031-02-28");
-    expect(paymentEvents([{ amount: 1, date: "2027-01-01", method: "credit_note" }, { amount: 1, date: "2027-02-01" }])).toEqual([{ date: "2027-02-01", kind: "part_payment" }]);
+    expect(paymentEvents([{ amount: 1, date: "2027-01-01", method: "credit_note" }, { amount: 1, date: "2027-02-01", method: "bank" }])).toEqual([{ date: "2027-02-01", kind: "part_payment", via: "bank transfer" }]);
+  });
+  it("does not let cash with no written trail restart the clock (s.19 proviso)", () => {
+    const pays = [
+      { amount: 5000, date: "2027-01-10", method: "recorded_by_owner", reference: "cash · owner chat" },
+      { amount: 5000, date: "2027-03-01", method: "recorded_by_owner", reference: "upi · owner chat" },
+      { amount: 5000, date: "2027-04-01", method: "recorded_by_owner" },
+    ];
+    expect(paymentEvents(pays)).toEqual([{ date: "2027-03-01", kind: "part_payment", via: "UPI" }]);
+    expect(unwrittenPayments(pays)).toEqual(["2027-01-10", "2027-04-01"]);
+    const c = limitationClock("2026-10-28", paymentEvents(pays), "2026-12-13", unwrittenPayments(pays));
+    expect(c.time_bar).toBe("2030-03-01");
+    expect(c.basis).toMatch(/by UPI/);
+    expect(c.note).toMatch(/2027-01-10, 2027-04-01/);
+    expect(limitationClock("2026-10-28", [], "2026-12-13").note).toBeNull();
   });
 });

@@ -143,7 +143,7 @@ export type InvoiceDetail = {
   buyer_cost: BuyerCost;
   buyer_deadlines: { id: string; date: string; label: string; in_days: number; nudged?: boolean }[];
   buyer_score: BuyerScore | null;
-  limitation?: { time_bar: string; basis: string; days_left: number; expired: boolean; warn: boolean } | null;
+  limitation?: { time_bar: string; basis: string; note?: string | null; days_left: number; expired: boolean; warn: boolean } | null;
   settlement: {
     as_of: string;
     full_claim: number;
