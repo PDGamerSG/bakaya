@@ -21,6 +21,14 @@ import {
   Sparkles,
   Timer,
   Users,
+  AudioLines,
+  Banknote,
+  Building2,
+  Calculator,
+  ListChecks,
+  MessagesSquare,
+  Receipt,
+  UserRound,
 } from "lucide-react";
 
 /**
@@ -35,6 +43,7 @@ const GROUPS = [
       { icon: Mic, name: "Voice note to GST invoice", body: "Speak the sale in Odia, Hindi, Bengali or English. The legal due date is set for you." },
       { icon: Camera, name: "Photo of a handwritten bill", body: "Snap the bill book page; Bakaya reads it into an invoice you confirm." },
       { icon: FileSpreadsheet, name: "Bring your Tally ledger", body: "Import unpaid invoices from CSV or Tally. Preview due dates and interest first." },
+      { icon: MessagesSquare, name: "Tell Bakaya on WhatsApp", body: "Send a voice note or a line of text; get an invoice card back and confirm with HAAN. Ask questions the same way." },
     ],
   },
   {
@@ -42,7 +51,8 @@ const GROUPS = [
     blurb: "Polite first, firm on time, never spammy.",
     items: [
       { icon: MessageCircle, name: "Reminders in the buyer's language", body: "Before the due date, on it, and a firm one citing s.15–16 with interest so far. One message per buyer, not a burst." },
-      { icon: Timer, name: "Nudges on the buyer's deadlines", body: "Day 45 (43B(h), MSME Form I), the GST 180-day reversal and 31 March, each with what it costs the buyer." },
+      { icon: Timer, name: "Nudges on the buyer's deadlines", body: "MSME-1 reporting, the GST 180-day credit reversal and the tax-year end, each with what delay costs the buyer." },
+      { icon: ListChecks, name: "Collect today", body: "A ranked list of who to chase first, with the reason: amount, days late, the buyer's record, deadlines." },
       { icon: BarChart3, name: "Which reminder works", body: "Each buyer gets one wording from field experiments; see who pays within 7 days." },
     ],
   },
@@ -53,6 +63,7 @@ const GROUPS = [
       { icon: PhoneCall, name: "AI call, paid on the call", body: "The agent says it is automated, asks for a date, sends the pay link mid-call and thanks the buyer when the money lands." },
       { icon: Handshake, name: "Negotiates inside your limits", body: "Needs time? It offers instalments within the parts, dates and minimum you set. The buyer's yes makes it binding." },
       { icon: Sparkles, name: "Ask Bakaya", body: "Ask “who owes me most?” in Odia and hear the answer from your own ledger." },
+      { icon: AudioLines, name: "Reminders in your own voice", body: "Read one consent sentence; Gnani voice cloning speaks your reminders and calls, still saying it is automated." },
     ],
   },
   {
@@ -61,14 +72,16 @@ const GROUPS = [
     items: [
       { icon: ShieldAlert, name: "Disputes that pause, not stall", body: "A complaint pauses reminders. Resume, issue a credit note (no interest on it) or escalate." },
       { icon: Percent, name: "Offers with the numbers shown", body: "Waive interest for payment by a date, or a small early-pay discount priced against 18.75% interest." },
-      { icon: Users, name: "One page for the buyer", body: "Every open invoice, interest so far and offers, paid together in one tap. Invoice copies included." },
+      { icon: Users, name: "One page for the buyer", body: "Every open invoice, interest so far and offers, in the buyer's own language, paid together in one tap." },
+      { icon: Banknote, name: "Match the bank statement", body: "Upload an SBI, HDFC, ICICI, Axis or Kotak statement; tick the matches Bakaya proposes; part payments handled." },
+      { icon: Calculator, name: "Get paid now?", body: "Keep chasing, waive interest for quick payment, TReDS or the MSE council: each in rupees, days and worth today." },
     ],
   },
   {
     title: "Enforce",
     blurb: "When talking fails, the file is already built.",
     items: [
-      { icon: FileText, name: "Demand letter you approve", body: "Cites s.15, s.16, s.23 and the buyer's lost s.43B(h) deduction. Nothing goes out without you." },
+      { icon: FileText, name: "Demand letter you approve", body: "Cites s.15, s.16 and s.23 and states only what your records show. Nothing goes out without you." },
       { icon: Scale, name: "MSME ODR application", body: "Items a–h of the scheme guidelines filled from your ledger, with the interest worked out. Prints to PDF." },
       { icon: Gavel, name: "Case clock", body: "Counts down mediation, referral and award under the 2026 amendment as reported, with its caveat." },
     ],
@@ -80,6 +93,10 @@ const GROUPS = [
       { icon: Layers, name: "How late the money is", body: "Ageing buckets, the amount past 45 days, days sales outstanding and on-time share." },
       { icon: BadgeIndianRupee, name: "Cash in the next 30 days", body: "Each invoice weighted by how that buyer has really paid you. Buyers graded A to D." },
       { icon: CircleCheck, name: "AI cost per recovery", body: "Every model call is metered, so you see what it cost to recover each rupee." },
+      { icon: UserRound, name: "Buyer profiles and credit checks", body: "Each buyer's grade, history and timeline; a limit and an advance suggestion before you give credit again." },
+      { icon: BarChart3, name: "Reports", body: "Nine months of invoiced against collected, DSO and collection effectiveness, and who holds your money." },
+      { icon: Receipt, name: "For your accountant", body: "Tally XML, GSTR-1 JSON, the MSME-1 statement for company buyers and an e-invoice QR check." },
+      { icon: Building2, name: "Cluster view", body: "A weavers' society or DIC officer sees consenting members' overdue dues and ODR-ready cases in one place." },
     ],
   },
 ];
@@ -92,7 +109,7 @@ export function FeaturesSection() {
           Everything between &ldquo;sent the goods&rdquo; and &ldquo;money received&rdquo;.
         </h2>
         <p className="mt-5 max-w-[40rem] text-[17px] leading-[1.65] text-ink-soft">
-          Eighteen things Bakaya does today, grouped by the owner&apos;s job. All of them run in the demo.
+          {GROUPS.reduce((n, g) => n + g.items.length, 0)} things Bakaya does today, grouped by the owner&apos;s job. All of them run in the demo.
         </p>
         <div className="mt-14 grid gap-x-12 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
           {GROUPS.map((g, gi) => (
@@ -131,10 +148,10 @@ export function FeaturesSection() {
 /* ---------------------------------------------------------------- How it is built */
 
 const FLOW = [
-  { k: "Voice, photo or ledger", v: "Sarvam / Gnani speech-to-text, Claude Haiku vision, CSV and Tally import" },
-  { k: "Fields, checked", v: "Claude extracts; a second open model (Featherless) cross-checks; code checks the arithmetic and GSTIN" },
+  { k: "Voice, photo or ledger", v: "Gnani Prisma speech-to-text (Sarvam for Odia), Claude vision, owner chat, CSV and Tally import" },
+  { k: "Fields, checked", v: "Claude extracts, Gnani Evon steps in without Claude, built-in rules read Indian scripts without either; code checks the arithmetic and GSTIN" },
   { k: "Law as code", v: "s.15 due date, s.16 compound interest, part payments, credit notes, buyer-side costs: pure functions with public evals" },
-  { k: "The ladder", v: "Code decides when; Claude writes the words with placeholders; code fills every amount and date" },
+  { k: "The ladder", v: "Code decides when; Claude or Evon writes the words with placeholders; code fills every amount and date; Gnani Timbre or your cloned voice speaks it" },
   { k: "WhatsApp and calls", v: "Opt-in utility templates from the supplier's number; browser voice calls with STOP, limits and human handover" },
   { k: "Money", v: "Signed payment webhooks (Razorpay links, UPI QR), credit notes, offers, plans; one buyer portal" },
   { k: "Filing", v: "Owner-approved demand letter, ODR application a–h, case clock; all printable" },
