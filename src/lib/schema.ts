@@ -221,5 +221,6 @@ ALTER TABLE businesses ADD COLUMN IF NOT EXISTS synthetic_cluster_id TEXT REFERE
 CREATE INDEX IF NOT EXISTS synthetic_members ON businesses(synthetic_cluster_id);
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ca_token TEXT;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ca_token_at TEXT;
+ALTER TABLE buyers ADD COLUMN IF NOT EXISTS erased_at TIMESTAMPTZ;
 CREATE UNIQUE INDEX IF NOT EXISTS buyers_portal_token ON buyers(portal_token);
 `;

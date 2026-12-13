@@ -24,6 +24,7 @@ export function PortalView({ token, data }: { token: string; data: Portal }) {
   const [action, setAction] = useState<"promise" | { invoice: string } | null>(null);
   const [busy, startAction] = useTransition();
   const [paid, setPaid] = useState<number | null>(null);
+  const [erased, setErased] = useState(false);
   const chosen = data.invoices.filter((i) => i.status !== "disputed" && i.dispute?.status !== "open" && i.balance > 0 && !excluded.has(i.id));
 
   function submit(form: FormData) {
@@ -199,6 +200,28 @@ export function PortalView({ token, data }: { token: string; data: Portal }) {
         </>
       )}
       <p className="mt-6 text-xs leading-relaxed text-ink-soft">{text("portalNote")}</p>
+      <section className="mt-6 rounded-2xl border border-border p-4">
+        <h2 className="text-sm font-medium text-ink">{text("yourData")}</h2>
+        <p className="mt-1 text-xs leading-relaxed text-ink-soft">{text("yourDataNote")}</p>
+        {erased ? (
+          <p className="mt-3 text-sm text-stamp">{text("erasedDone")}</p>
+        ) : (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={`/api/portal/${token}/my-data`} className={secondary}>{text("downloadData")}</a>
+            <button type="button" className="rounded-full px-4 py-2 text-sm text-danger hover:bg-danger/5" disabled={busy} onClick={() => {
+              if (!window.confirm(text("eraseConfirm"))) return;
+              startAction(async () => {
+                try {
+                  await api(`/api/portal/${token}/erase`, { body: {} });
+                  setErased(true);
+                } catch {
+                  toast.error(text("error"));
+                }
+              });
+            }}>{text("eraseData")}</button>
+          </div>
+        )}
+      </section>
       {data.supplier.udyam_no && <p className="mt-6 text-xs text-ink-soft">{text("supplier")} · Udyam {data.supplier.udyam_no}{data.supplier.gstin && ` · GSTIN ${data.supplier.gstin}`}</p>}
     </>
   );

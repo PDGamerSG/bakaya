@@ -8,6 +8,12 @@ export const languages = {
 } satisfies Record<Lang, string>;
 
 const en = {
+  yourData: "Your data",
+  yourDataNote: "The supplier uses your contact details only to send invoices and payment reminders. You can download a copy, or ask for your contact details to be erased. Invoices and records needed for a legal claim are kept.",
+  downloadData: "Download my data",
+  eraseData: "Erase my contact details",
+  eraseConfirm: "This stops all automated reminders and calls and removes your contact details. Invoices you owe still stand. Continue?",
+  erasedDone: "Done. Automated contact has stopped and your contact details were removed. This link no longer works.",
   language: "Language",
   invalid: "This link is invalid. Ask the supplier for a new link.",
   error: "Something went wrong. Refresh the page and check before trying again.",
@@ -89,6 +95,12 @@ const en = {
 export type BuyerKey = keyof typeof en;
 
 const hi: Record<BuyerKey, string> = {
+  yourData: "आपका डेटा",
+  yourDataNote: "सप्लायर आपके संपर्क विवरण का उपयोग केवल invoice और भुगतान reminder भेजने के लिए करता है। आप इसकी कॉपी डाउनलोड कर सकते हैं या संपर्क विवरण मिटाने को कह सकते हैं। Invoice और कानूनी दावे के लिए ज़रूरी रिकॉर्ड रखे जाते हैं।",
+  downloadData: "मेरा डेटा डाउनलोड करें",
+  eraseData: "मेरे संपर्क विवरण मिटाएँ",
+  eraseConfirm: "इससे सभी automated reminder और कॉल बंद हो जाएँगे और आपके संपर्क विवरण हट जाएँगे। बकाया invoice बने रहेंगे। जारी रखें?",
+  erasedDone: "हो गया। Automated संपर्क बंद है और आपके संपर्क विवरण हटा दिए गए। यह लिंक अब काम नहीं करेगा।",
   language: "भाषा",
   invalid: "यह लिंक सही नहीं है। सप्लायर से नया लिंक माँगें।",
   error: "कुछ गड़बड़ हुई। दोबारा कोशिश करने से पहले पेज रीफ़्रेश करके जाँच लें।",
@@ -168,6 +180,12 @@ const hi: Record<BuyerKey, string> = {
 };
 
 const od: Record<BuyerKey, string> = {
+  yourData: "ଆପଣଙ୍କ ତଥ୍ୟ",
+  yourDataNote: "ସପ୍ଲାୟର ଆପଣଙ୍କ ଯୋଗାଯୋଗ ବିବରଣୀ କେବଳ invoice ଓ ଦେୟ reminder ପଠାଇବା ପାଇଁ ବ୍ୟବହାର କରନ୍ତି। ଆପଣ ଏହାର କପି ଡାଉନଲୋଡ୍ କରିପାରିବେ କିମ୍ବା ଯୋଗାଯୋଗ ବିବରଣୀ ଲିଭାଇବାକୁ କହିପାରିବେ। Invoice ଓ ଆଇନଗତ ଦାବି ପାଇଁ ଆବଶ୍ୟକ ରେକର୍ଡ ରଖାଯାଏ।",
+  downloadData: "ମୋ ତଥ୍ୟ ଡାଉନଲୋଡ୍ କରନ୍ତୁ",
+  eraseData: "ମୋ ଯୋଗାଯୋଗ ବିବରଣୀ ଲିଭାନ୍ତୁ",
+  eraseConfirm: "ଏହା ସମସ୍ତ automated reminder ଓ କଲ୍ ବନ୍ଦ କରିବ ଏବଂ ଆପଣଙ୍କ ଯୋଗାଯୋଗ ବିବରଣୀ ହଟାଇବ। ବାକି invoice ରହିବ। ଜାରି ରଖିବେ?",
+  erasedDone: "ହୋଇଗଲା। Automated ଯୋଗାଯୋଗ ବନ୍ଦ ହେଲା ଏବଂ ଆପଣଙ୍କ ଯୋଗାଯୋଗ ବିବରଣୀ ହଟାଗଲା। ଏହି ଲିଙ୍କ ଆଉ କାମ କରିବ ନାହିଁ।",
   language: "ଭାଷା",
   invalid: "ଏହି ଲିଙ୍କ୍ କାମ କରୁନାହିଁ। ଯୋଗାଣକାରୀଙ୍କୁ ନୂଆ ଲିଙ୍କ୍ ମାଗନ୍ତୁ।",
   error: "କିଛି ଅସୁବିଧା ହେଲା। ପୁଣି ଚେଷ୍ଟା କରିବା ଆଗରୁ ପୃଷ୍ଠାଟି ରିଫ୍ରେଶ୍ କରି ଦେଖନ୍ତୁ।",
@@ -247,6 +265,12 @@ const od: Record<BuyerKey, string> = {
 };
 
 const bn: Record<BuyerKey, string> = {
+  yourData: "আপনার তথ্য",
+  yourDataNote: "সরবরাহকারী আপনার যোগাযোগের তথ্য শুধু invoice ও পেমেন্ট reminder পাঠাতে ব্যবহার করেন। আপনি এর কপি ডাউনলোড করতে পারেন বা যোগাযোগের তথ্য মুছে ফেলতে বলতে পারেন। Invoice ও আইনি দাবির জন্য প্রয়োজনীয় রেকর্ড রাখা হয়।",
+  downloadData: "আমার তথ্য ডাউনলোড করুন",
+  eraseData: "আমার যোগাযোগের তথ্য মুছুন",
+  eraseConfirm: "এতে সব automated reminder ও কল বন্ধ হবে এবং আপনার যোগাযোগের তথ্য মুছে যাবে। বকেয়া invoice থেকে যাবে। চালিয়ে যাবেন?",
+  erasedDone: "হয়ে গেছে। Automated যোগাযোগ বন্ধ হয়েছে এবং আপনার যোগাযোগের তথ্য মুছে ফেলা হয়েছে। এই লিঙ্ক আর কাজ করবে না।",
   language: "ভাষা",
   invalid: "এই লিঙ্কটি কাজ করছে না। সরবরাহকারীর কাছে নতুন লিঙ্ক চান।",
   error: "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করার আগে পেজটি রিফ্রেশ করে দেখে নিন।",
