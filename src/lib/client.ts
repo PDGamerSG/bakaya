@@ -129,7 +129,7 @@ export type InvoiceRow = {
   next_date: string | null;
   open_action: "voice_call" | "demand_letter" | "odr_packet" | null;
   open_action_status?: string | null;
-  plan?: { date: string; amount: number }[] | null;
+  plan?: { date: string; amount: number; broken?: boolean }[] | null;
   promise_date?: string | null;
   items?: { description: string; qty: number; unit: string; rate: number; amount?: number }[];
 };
