@@ -16,7 +16,7 @@ export async function ledgerCsv(biz: Business) {
 
 export async function tallyFor(biz: Business, from: string, to: string) {
   const invoices = await q<TallyInvoice>(
-    `SELECT i.number, i.invoice_date, i.subtotal, i.gst_amount, i.total, i.payments,
+    `SELECT i.number, i.invoice_date, i.subtotal, i.gst_amount, i.total, i.payments, i.doc_type,
             b.name AS buyer_name, b.gstin AS buyer_gstin
        FROM invoices i JOIN buyers b ON b.id = i.buyer_id AND b.business_id = i.business_id
       WHERE i.business_id = $1 AND (i.invoice_date BETWEEN $2 AND $3 OR EXISTS (
@@ -34,7 +34,7 @@ export async function gstr1For(biz: Business, period: string, format: "json" | "
     `SELECT i.number, i.invoice_date, i.subtotal, i.gst_rate, i.gst_amount, i.total,
             b.gstin AS buyer_gstin, b.address AS buyer_address
        FROM invoices i JOIN buyers b ON b.business_id = i.business_id AND b.id = i.buyer_id
-      WHERE i.business_id = $1 AND i.invoice_date LIKE $2
+      WHERE i.business_id = $1 AND i.invoice_date LIKE $2 AND i.doc_type <> 'retention'
       ORDER BY i.invoice_date, i.number`,
     [biz.id, `${period}-%`],
   );

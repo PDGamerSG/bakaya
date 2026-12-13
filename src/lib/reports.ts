@@ -17,6 +17,7 @@ export type ReportInvoice = {
   paid_at?: string | null;
   paid_amount?: number | null;
   payments?: Payment[] | null;
+  doc_type?: string;
   interest_settled?: { received: number; waived: number; on: string } | null;
 };
 
@@ -48,7 +49,7 @@ function entries(inv: ReportInvoice): Payment[] {
 export function outstandingAt(inv: ReportInvoice, date: string): number {
   if (inv.invoice_date > date) return 0;
   const paid = entries(inv)
-    .filter((p) => p.date <= date || p.method === "credit_note" || p.method === "imported")
+    .filter((p) => p.date <= date || p.method === "credit_note" || p.method === "retention_held" || p.method === "imported")
     .reduce((s, p) => s + Number(p.amount), 0);
   return Math.max(0, round2(Number(inv.total) - paid));
 }
@@ -89,19 +90,19 @@ export function collectionReport(invoices: ReportInvoice[], today: string, month
     const endFull = monthEnd(month);
     const end = endFull > today ? today : endFull;
     const opening = ar(addDays(start, -1));
-    const invoiced = invoices.filter((i) => i.invoice_date >= start && i.invoice_date <= end).reduce((s, i) => s + Number(i.total), 0);
+    const invoiced = invoices.filter((i) => i.doc_type !== "retention" && i.invoice_date >= start && i.invoice_date <= end).reduce((s, i) => s + Number(i.total), 0);
     let collected = 0;
     let credited = 0;
     for (const inv of invoices) {
       for (const p of entries(inv)) {
-        if (p.date < start || p.date > end || p.method === "imported") continue;
+        if (p.date < start || p.date > end || p.method === "imported" || p.method === "retention_held") continue;
         if (isCredit(p)) credited += Number(p.amount);
         else collected += Number(p.amount);
       }
     }
     const closing = ar(end);
     const overdue = invoices.filter((i) => i.due_date < end).reduce((s, inv) => s + outstandingAt(inv, end), 0);
-    const sales90 = invoices.filter((i) => i.invoice_date > addDays(end, -90) && i.invoice_date <= end).reduce((s, i) => s + Number(i.total), 0);
+    const sales90 = invoices.filter((i) => i.doc_type !== "retention" && i.invoice_date > addDays(end, -90) && i.invoice_date <= end).reduce((s, i) => s + Number(i.total), 0);
     // CEI = (opening + sales - closing) / (opening + sales - closing current) x 100
     const denom = opening + invoiced - notYetDue(end);
     const cei = denom > 0 ? Math.max(0, Math.min(100, ((opening + invoiced - closing) / denom) * 100)) : null;

@@ -199,7 +199,7 @@ export function fmt(n: number) {
 export type Payment = { amount: number; date: string; method?: string; reference?: string };
 
 export function isCredit(p: Payment) {
-  return p.method === "credit_note" || p.method === "early_discount";
+  return p.method === "credit_note" || p.method === "early_discount" || p.method === "retention_held";
 }
 
 /**
@@ -283,7 +283,7 @@ export function settlement(invoice: Ledger, asOf = todayIso()) {
   }
   // Imported receipts and credit notes are posted on the due date to avoid
   // charging interest. They already reduce the balance before that date.
-  const payments = entries.filter((p) => p.date <= asOf || p.method === "credit_note" || p.method === "imported");
+  const payments = entries.filter((p) => p.date <= asOf || p.method === "credit_note" || p.method === "retention_held" || p.method === "imported");
   const { cash, credited } = splitPayments(payments);
   const interest = interestWithPayments(total, due, asOf, payments.map((p) => p.date > asOf ? { ...p, date: asOf } : p));
   let last: Payment | null = null;

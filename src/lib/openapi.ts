@@ -55,6 +55,7 @@ export const OPERATIONS: Op[] = [
   { method: "post", path: "/api/intake/extract", tag: "Intake", summary: "Invoice fields from a transcript, with a second-model cross-check when configured", auth: "session", body: S.ExtractBody },
   { method: "post", path: "/api/intake/photo", tag: "Intake", summary: "Invoice fields from a photo of a handwritten bill", auth: "session", body: { multipart: { image: { type: "file", description: "JPEG, PNG, WebP or GIF, up to 5 MB", required: true }, note: { type: "string", description: "Optional hint" } } } },
   // Buyers
+  { method: "post", path: "/api/invoices/{id}/retention", tag: "Invoices", summary: "Record retention money held until a release date; the held share moves to its own release invoice, not chased before then", auth: "session", body: S.RetentionBody },
   { method: "get", path: "/api/invoices/{id}/options", tag: "Invoices", summary: "Compare keep chasing, waive interest for quick payment, TReDS and MSEFC filing in rupees and days (estimates)", auth: "session", query: { treds_rate: "annual % (5–20, default 10)", capital: "owner cost of money % (6–36, default 15)" } },
   { method: "post", path: "/api/owner-chat", tag: "Intake", summary: "Owner chat (simulated WhatsApp): a sale becomes a draft invoice to confirm with HAAN/NAHI; anything else is answered by Ask Bakaya", auth: "session", body: S.OwnerChatBody },
   { method: "get", path: "/api/settings/ca", tag: "Settings", summary: "Accountant link status", auth: "session" },
