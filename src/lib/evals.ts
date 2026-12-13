@@ -5,6 +5,7 @@
  * require every case to pass.
  */
 import { caseClock } from "./case-clock";
+import { limitationClock } from "./limitation";
 import { checkEligibility, interestWithPayments, isValidGstin, statutoryDueDate, statutoryInterest } from "./legal";
 
 export type EvalCase = { id: string; group: string; rule: string; input: string; expected: string | number | boolean; got: string | number | boolean; working: string; pass: boolean };
@@ -50,6 +51,9 @@ export function legalEvals(): EvalCase[] {
   cases.push({ id: "case-referral", group: g, rule: "Referral to arbitration within 30 days of mediation ending, s.18(4)", input: "mediation ended 1 Feb 2027", expected: "2027-03-03", got: dueOf("referral"), working: "1 Feb + 30 days" });
   cases.push({ id: "case-award", group: g, rule: "Award within 90 days of completion of pleadings, s.18(4A)", input: "pleadings completed 10 Mar 2027", expected: "2027-06-08", got: dueOf("award"), working: "10 Mar + 90 days" });
 
+  const lim = "Limitation (Limitation Act, 1963)";
+  cases.push({ id: "lim-base", group: lim, rule: "Three years from the end of the credit period (Silpi Industries, 2021: the Act applies to MSMED s.18)", input: "due 28 Oct 2026, no payment", expected: "2029-10-28", got: limitationClock("2026-10-28", [], "2026-12-13").time_bar, working: "28 Oct 2026 + 3 years" });
+  cases.push({ id: "lim-part", group: lim, rule: "A part payment before the bar starts a fresh period (s.19)", input: "due 28 Oct 2026; ₹50,000 paid 1 Feb 2027", expected: "2030-02-01", got: limitationClock("2026-10-28", [{ date: "2027-02-01", kind: "part_payment" }], "2026-12-13").time_bar, working: "1 Feb 2027 + 3 years" });
   return cases.map((c) => ({ ...c, pass: typeof c.expected === "number" ? close(c.expected, Number(c.got)) : c.expected === c.got }));
 }
 

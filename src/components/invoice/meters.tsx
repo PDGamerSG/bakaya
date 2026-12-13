@@ -83,6 +83,15 @@ export function Meters({ d }: { d: InvoiceDetail }) {
         </ul>
         <p className="mt-3 text-[12px] text-ink-soft">{bc.note}</p>
       </div>
+      {d.limitation && (
+        <div className={cn("border-t border-border px-5 py-3 text-[13px] md:col-span-2 md:px-6", d.limitation.warn || d.limitation.expired ? "bg-danger/[0.05]" : "")}>
+          <span className="font-medium text-ink">Time limit to claim: </span>
+          <span className={d.limitation.warn || d.limitation.expired ? "text-danger" : "text-ink"}>
+            {d.limitation.expired ? `time-barred since ${fmtDate(d.limitation.time_bar)}` : `${fmtDate(d.limitation.time_bar)} (${d.limitation.days_left} days)`}
+          </span>
+          <span className="text-ink-soft"> · {d.limitation.basis}. A part payment or a signed balance confirmation restarts it. Limitation Act, 1963; verify with counsel.</span>
+        </div>
+      )}
     </section>
   );
 }
