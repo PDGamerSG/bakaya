@@ -6,6 +6,7 @@ import { Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { api, fmtDate } from "@/lib/client";
 import { RETENTION_CAVEAT, retentionLine } from "@/lib/retention-rules";
+import { SUPPLY_KINDS, SUPPLY_LABEL, WORKS_NOTE, type SupplyKind } from "@/lib/supply-kind";
 import type { InvoiceDetail } from "./types";
 
 const fmt = (n: number) => n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -32,6 +33,7 @@ export function RetentionPanel({ d, onSaved }: { d: InvoiceDetail; onSaved: () =
           Open {r.role === "held" ? r.release_number : r.parent_number}
         </Link>
         {r.role === "release" && <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">{RETENTION_CAVEAT}</p>}
+        <SupplyKindRow invoiceId={inv.id} value={inv.supply_kind} onSaved={onSaved} />
       </div>
     );
   }
@@ -54,7 +56,7 @@ export function RetentionPanel({ d, onSaved }: { d: InvoiceDetail; onSaved: () =
 
   return (
     <div className="rounded-2xl border border-border bg-surface p-5">
-      <h3 className="flex items-center gap-2 text-[15px] font-medium text-ink"><Lock className="size-4" /> Retention money</h3>
+      <h3 className="flex items-center gap-2 text-[15px] font-medium text-ink"><Lock className="size-4" /> Retention and contract type</h3>
       <p className="mt-1 text-[13px] text-ink-soft">Government and contractor buyers often hold 5 to 10% until the defect liability period ends. Record it so Bakaya stops chasing that share early.</p>
       <div className="mt-3 flex flex-wrap items-end gap-2 text-[13px]">
         <label className="flex flex-col gap-1 text-ink-soft">Held %
@@ -67,6 +69,34 @@ export function RetentionPanel({ d, onSaved }: { d: InvoiceDetail; onSaved: () =
           {busy && <Loader2 className="size-3.5 animate-spin" />} Hold ₹{fmt(amount)}
         </button>
       </div>
+      <SupplyKindRow invoiceId={inv.id} value={inv.supply_kind} onSaved={onSaved} />
+    </div>
+  );
+}
+
+/** Goods, services or works contract: a works contract is flagged before an ODR filing. */
+function SupplyKindRow({ invoiceId, value, onSaved }: { invoiceId: string; value: string | null | undefined; onSaved: () => void }) {
+  const [busy, setBusy] = useState(false);
+  async function pick(kind: SupplyKind) {
+    setBusy(true);
+    try {
+      await api(`/api/invoices/${invoiceId}/supply-kind`, { body: { kind } });
+      onSaved();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-3 border-t border-border pt-3">
+      <label className="flex flex-wrap items-center gap-2 text-[13px] text-ink-soft">This supply is
+        <select disabled={busy} value={value ?? ""} onChange={(e) => pick(e.target.value as SupplyKind)} className="rounded-lg border border-border bg-surface px-2 py-1 text-ink">
+          <option value="" disabled>choose</option>
+          {SUPPLY_KINDS.map((k) => <option key={k} value={k}>{SUPPLY_LABEL[k]}</option>)}
+        </select>
+      </label>
+      {value === "works_contract" && <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">{WORKS_NOTE}</p>}
     </div>
   );
 }
