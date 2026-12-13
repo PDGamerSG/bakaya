@@ -68,6 +68,9 @@ const descriptions: Record<string, Description> = {
   "invoice.part_paid": ["Payments", "Part payment received"],
   "invoice.credited": ["Payments", "Credit applied"],
   "payment.reconciled": ["Payments", "Payment matched to bank statement"],
+  "mandate.created": ["Payments", "Buyer set up UPI AutoPay for the instalments (test mode)"],
+  "mandate.revoked": ["Payments", "Buyer cancelled UPI AutoPay"],
+  "mandate.pre_debit_notice": ["Messages", "Pre-debit notice sent for tomorrow's AutoPay instalment"],
   "payment.claimed_by_buyer": ["Payments", "Buyer says they paid · check the bank"],
   "payment_link.created": ["Payments", "Payment link created"],
   "partial_payment.offered": ["Promises", "Buyer offered a part payment"],
@@ -145,6 +148,7 @@ function describe(action: string, d: Detail, language?: string): Description {
       if (d.stage === "odr_packet") return ["Legal", "Ready to prepare the ODR packet"];
       return ["Other", "Follow-up ready for review"];
     case "clock.moved": return ["Other", d.today ? `Demo date moved to ${shortDate(d.today)}` : "Demo date changed"];
+    case "mandate.debited": return ["Payments", d.date ? `Instalment debited by UPI AutoPay on ${shortDate(d.date)}${(d as { needs_buyer_approval?: boolean }).needs_buyer_approval ? " (buyer approved in UPI app)" : ""}` : "Instalment debited by UPI AutoPay"];
     case "call.turn":
     case "call.ended": return ["Calls", descriptions[action][1] + (label ? " · " + label : "")];
     default: return Object.hasOwn(descriptions, action) ? descriptions[action] : ["Other", "Ledger activity recorded"];

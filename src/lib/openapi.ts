@@ -65,6 +65,7 @@ export const OPERATIONS: Op[] = [
   { method: "get", path: "/api/buyers/{id}/odr-bundle", tag: "Filing", summary: "ZIP for an MSME ODR filing: application, invoice copies, approved letters, interest working, communication log, audit-log extract and a pre-flight checklist", auth: "session" },
   { method: "get", path: "/api/portal/{token}/my-data", tag: "Buyer", summary: "Buyer downloads the data held about them (JSON)", auth: "public" },
   { method: "post", path: "/api/portal/{token}/erase", tag: "Buyer", summary: "Buyer asks for erasure: automated contact stops, contact details are removed, legal-claim records are kept", auth: "public" },
+  { method: "post", path: "/api/pay/{token}/mandate", tag: "Buyer", summary: "Buyer sets up or cancels UPI AutoPay for an agreed instalment plan (test mode)", auth: "public", body: S.MandateBody },
   { method: "get", path: "/api/reports", tag: "Dashboard", summary: "Monthly invoiced vs collected, receivables, DSO, Collection Effectiveness Index, on-time share and buyer concentration", auth: "session", query: { months: "3 to 12, default 9" } },
   { method: "get", path: "/api/buyers", tag: "Buyers", summary: "List buyers with balances, payment history and credit summaries (?inbox=1 for conversation previews)", auth: "session", query: { inbox: "1 for conversation previews and follow-up counts" } },
   { method: "get", path: "/api/buyers/{id}/overview", tag: "Buyers", summary: "Buyer profile, payment timing, invoices and timeline", auth: "session" },

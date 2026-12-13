@@ -126,6 +126,9 @@ export function Payments({ d, busy, run }: { d: InvoiceDetail; busy: string | nu
               </button>
             )}
           </div>
+          {inv.mandate?.status === "active" && !planOpen && (
+            <p className="mt-1.5 text-[12px] text-stamp">UPI AutoPay is on (test mode): each instalment is debited on its date after a notice the day before.</p>
+          )}
           {inv.plan?.length && !planOpen ? (
             <ol className="mt-2 space-y-1 text-[13px] figures">
               {inv.plan.map((p, i) => (

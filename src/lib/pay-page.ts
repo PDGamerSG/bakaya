@@ -9,7 +9,7 @@ import { businessToday, HttpError, type Invoice } from "./repo";
 type PublicInvoice = Pick<Invoice,
   "number" | "total" | "subtotal" | "gst_rate" | "gst_amount" | "items" | "invoice_date" | "due_date" |
   "status" | "paid_at" | "paid_amount" | "interest_settled" | "payments" | "dispute" | "offer" |
-  "gateway_link_url"
+  "gateway_link_url" | "plan" | "mandate"
 > & {
   clock_offset_days: number;
   negotiation: object | null;
@@ -25,7 +25,7 @@ type PublicInvoice = Pick<Invoice,
 export async function loadPayInvoice(token: string) {
   if (!/^[A-Za-z0-9_-]{20,40}$/.test(token)) throw new HttpError(404, "Not found");
   const inv = await one<PublicInvoice>(
-    `SELECT i.number, i.total, i.subtotal, i.gst_rate, i.gst_amount, i.items, i.invoice_date, i.due_date, i.status, i.paid_at, i.paid_amount, i.interest_settled, b.negotiation, i.payments, i.dispute, i.offer, b.clock_offset_days, i.gateway_link_url,
+    `SELECT i.number, i.total, i.subtotal, i.gst_rate, i.gst_amount, i.items, i.invoice_date, i.due_date, i.status, i.paid_at, i.paid_amount, i.interest_settled, b.negotiation, i.payments, i.dispute, i.offer, i.plan, i.mandate, b.clock_offset_days, i.gateway_link_url,
             b.name AS supplier, b.city AS supplier_city, b.gstin AS supplier_gstin, b.upi_id, y.name AS buyer, y.language, y.whatsapp_opt_in_at IS NOT NULL AS whatsapp_opted_in
        FROM invoices i JOIN businesses b ON b.id = i.business_id JOIN buyers y ON y.id = i.buyer_id AND y.business_id = i.business_id
       WHERE i.pay_token = $1`,
@@ -60,6 +60,8 @@ export async function payView(token: string) {
       dispute: dispute ? { status: dispute.status, category: dispute.category, raised_on: dispute.raised_on, resolution: dispute.resolution ?? null } : null,
       offer: offer && offerOpen(offer, today, balance) ? { amount: offer.amount, pay_by: offer.pay_by, interest_waived: offer.interest_waived } : null,
       early_discount: early ? { pct: early.pct, pay_by: early.pay_by, amount_off: early.amount_off, pay_amount: early.pay_amount } : null,
+      plan: inv.plan?.length ? inv.plan.map((p) => ({ date: p.date, amount: p.amount, broken: !!p.broken })) : null,
+      autopay: inv.mandate ? { status: inv.mandate.status, since: inv.mandate.created_at } : null,
     },
     upi_uri: upi,
     qr_url: `/api/pay/${token}/qr`,

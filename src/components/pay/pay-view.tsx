@@ -8,7 +8,7 @@ import { Stamp } from "@/components/brand/stamp";
 import { api, inr } from "@/lib/client";
 import type { PayData } from "@/lib/pay-page";
 import { TestNotice, useBuyerText } from "./buyer-frame";
-import { DisputeBox, OfferBanners } from "./pay-extras";
+import { AutoPayBox, DisputeBox, OfferBanners } from "./pay-extras";
 
 type PayInvoice = PayData["invoice"];
 type PayRequest = { amount?: number; accept_offer?: boolean; take_discount?: boolean };
@@ -52,6 +52,7 @@ export function PayView({ token, data }: { token: string; data: PayData }) {
           {inv.interest_so_far > 0 && <p className="mt-6 text-sm text-ink-soft">{text("principalOnly")}</p>}
           {data.upi_uri && <UpiBlock data={data} />}
           <PayNow key={inv.balance} inv={inv} gatewayUrl={data.gateway_url} busy={busy} pay={pay} />
+          <AutoPayBox token={token} inv={inv} onChange={() => router.refresh()} />
           <DisputeBox token={token} dispute={inv.dispute} onChange={() => router.refresh()} />
         </>
       )}
