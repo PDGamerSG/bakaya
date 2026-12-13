@@ -8,6 +8,11 @@ export const languages = {
 } satisfies Record<Lang, string>;
 
 const en = {
+  autopayTitle: "Pay the instalments by UPI AutoPay",
+  autopayNote: "Approve once; each instalment is debited on its date, with a notice the day before. Debits above ₹15,000 also ask for your approval in your UPI app. Test mode: no real mandate is created.",
+  autopaySetup: "Set up UPI AutoPay",
+  autopayActive: "UPI AutoPay is on for these instalments.",
+  autopayCancel: "Cancel AutoPay",
   yourData: "Your data",
   yourDataNote: "The supplier uses your contact details only to send invoices and payment reminders. You can download a copy, or ask for your contact details to be erased. Invoices and records needed for a legal claim are kept.",
   downloadData: "Download my data",
@@ -95,6 +100,11 @@ const en = {
 export type BuyerKey = keyof typeof en;
 
 const hi: Record<BuyerKey, string> = {
+  autopayTitle: "किस्तें UPI AutoPay से चुकाएँ",
+  autopayNote: "एक बार मंज़ूरी दें; हर किस्त अपनी तारीख पर कटेगी, एक दिन पहले सूचना के साथ। ₹15,000 से ऊपर की राशि के लिए आपके UPI ऐप में मंज़ूरी भी माँगी जाएगी। टेस्ट मोड: कोई असली mandate नहीं बनता।",
+  autopaySetup: "UPI AutoPay चालू करें",
+  autopayActive: "इन किस्तों के लिए UPI AutoPay चालू है।",
+  autopayCancel: "AutoPay बंद करें",
   yourData: "आपका डेटा",
   yourDataNote: "सप्लायर आपके संपर्क विवरण का उपयोग केवल invoice और भुगतान reminder भेजने के लिए करता है। आप इसकी कॉपी डाउनलोड कर सकते हैं या संपर्क विवरण मिटाने को कह सकते हैं। Invoice और कानूनी दावे के लिए ज़रूरी रिकॉर्ड रखे जाते हैं।",
   downloadData: "मेरा डेटा डाउनलोड करें",
@@ -180,6 +190,11 @@ const hi: Record<BuyerKey, string> = {
 };
 
 const od: Record<BuyerKey, string> = {
+  autopayTitle: "କିସ୍ତି UPI AutoPay ରେ ଦିଅନ୍ତୁ",
+  autopayNote: "ଥରେ ଅନୁମତି ଦିଅନ୍ତୁ; ପ୍ରତି କିସ୍ତି ତାର ତାରିଖରେ କଟିବ, ଏକ ଦିନ ଆଗରୁ ସୂଚନା ସହ। ₹15,000 ରୁ ଅଧିକ ପାଇଁ ଆପଣଙ୍କ UPI ଆପ୍ ରେ ଅନୁମତି ମଧ୍ୟ ମାଗିବ। ଟେଷ୍ଟ ମୋଡ୍: କୌଣସି ପ୍ରକୃତ mandate ତିଆରି ହୁଏ ନାହିଁ।",
+  autopaySetup: "UPI AutoPay ଚାଲୁ କରନ୍ତୁ",
+  autopayActive: "ଏହି କିସ୍ତି ପାଇଁ UPI AutoPay ଚାଲୁ ଅଛି।",
+  autopayCancel: "AutoPay ବନ୍ଦ କରନ୍ତୁ",
   yourData: "ଆପଣଙ୍କ ତଥ୍ୟ",
   yourDataNote: "ସପ୍ଲାୟର ଆପଣଙ୍କ ଯୋଗାଯୋଗ ବିବରଣୀ କେବଳ invoice ଓ ଦେୟ reminder ପଠାଇବା ପାଇଁ ବ୍ୟବହାର କରନ୍ତି। ଆପଣ ଏହାର କପି ଡାଉନଲୋଡ୍ କରିପାରିବେ କିମ୍ବା ଯୋଗାଯୋଗ ବିବରଣୀ ଲିଭାଇବାକୁ କହିପାରିବେ। Invoice ଓ ଆଇନଗତ ଦାବି ପାଇଁ ଆବଶ୍ୟକ ରେକର୍ଡ ରଖାଯାଏ।",
   downloadData: "ମୋ ତଥ୍ୟ ଡାଉନଲୋଡ୍ କରନ୍ତୁ",
@@ -265,6 +280,11 @@ const od: Record<BuyerKey, string> = {
 };
 
 const bn: Record<BuyerKey, string> = {
+  autopayTitle: "কিস্তি UPI AutoPay-তে দিন",
+  autopayNote: "একবার অনুমতি দিন; প্রতিটি কিস্তি তার তারিখে কাটা হবে, আগের দিন নোটিশ সহ। ₹15,000-এর বেশি হলে আপনার UPI অ্যাপে অনুমতিও চাওয়া হবে। টেস্ট মোড: কোনো আসল mandate তৈরি হয় না।",
+  autopaySetup: "UPI AutoPay চালু করুন",
+  autopayActive: "এই কিস্তিগুলোর জন্য UPI AutoPay চালু আছে।",
+  autopayCancel: "AutoPay বন্ধ করুন",
   yourData: "আপনার তথ্য",
   yourDataNote: "সরবরাহকারী আপনার যোগাযোগের তথ্য শুধু invoice ও পেমেন্ট reminder পাঠাতে ব্যবহার করেন। আপনি এর কপি ডাউনলোড করতে পারেন বা যোগাযোগের তথ্য মুছে ফেলতে বলতে পারেন। Invoice ও আইনি দাবির জন্য প্রয়োজনীয় রেকর্ড রাখা হয়।",
   downloadData: "আমার তথ্য ডাউনলোড করুন",

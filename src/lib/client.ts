@@ -130,6 +130,7 @@ export type InvoiceRow = {
   open_action: "voice_call" | "demand_letter" | "odr_packet" | null;
   open_action_status?: string | null;
   plan?: { date: string; amount: number; broken?: boolean }[] | null;
+  mandate?: { status: "active" | "revoked"; created_at: string } | null;
   promise_date?: string | null;
   items?: { description: string; qty: number; unit: string; rate: number; amount?: number }[];
 };

@@ -1,6 +1,7 @@
 import "server-only";
 import type { Remittance } from "./portal-rules";
 import { buildWorklist } from "./worklist";
+import { dueDebits, noticeDue, type Mandate } from "./autopay";
 import { draftReminder } from "./agent";
 import { deliverReminder } from "./whatsapp";
 import { offerExpired, offerOpen, type Offer } from "./offer-rules";
@@ -82,6 +83,7 @@ export type Invoice = {
   proposal: (Proposal & { made_on: string; channel: string }) | null;
   interest_settled: { received: number; waived: number; on: string; option: string } | null;
   plan: PlanItem[] | null;
+  mandate?: Mandate | null;
   irn: string | null;
   irn_date: string | null;
   gateway_link_id: string | null;
@@ -376,6 +378,26 @@ export async function tickInvoice(biz: Business, invoiceId: string, opts: { defe
   if (inv.status === "paid" || inv.status === "stopped") return { ran };
   // A dispute pauses the ladder until the owner resolves it (lib/disputes.ts).
   if (inv.status === "disputed") return { ran };
+  // UPI AutoPay (test mode): debit instalments that have fallen due, and send the pre-debit notice.
+  if (inv.plan?.length && inv.mandate?.status === "active") {
+    const paidNow = round2(inv.total - settlement(inv, today).remaining_principal);
+    for (const d of dueDebits(inv.plan, paidNow, today, settlement(inv, today).remaining_principal)) {
+      await recordPayment(biz.id, inv.id, d.amount, "agent", d.date, "upi_autopay_test", `${inv.mandate.id}:${d.date}`);
+      await audit(biz.id, inv.id, "agent", "mandate.debited", { amount: d.amount, date: d.date, needs_buyer_approval: d.needs_approval, mode: "test" });
+      ran.push("autopay_debit");
+    }
+    const fresh = await getInvoice(biz.id, inv.id);
+    if (fresh) Object.assign(inv, fresh);
+    if ((inv.status as string) === "paid") return { ran };
+    const paidAfter = round2(inv.total - settlement(inv, today).remaining_principal);
+    const notice = inv.mandate && noticeDue(inv.plan ?? [], paidAfter, today, inv.mandate.notified ?? []);
+    if (notice && inv.mandate) {
+      inv.mandate = { ...inv.mandate, notified: [...(inv.mandate.notified ?? []), notice.date] };
+      await q(`UPDATE invoices SET mandate = $3 WHERE business_id = $1 AND id = $2`, [biz.id, inv.id, JSON.stringify(inv.mandate)]);
+      await audit(biz.id, inv.id, "agent", "mandate.pre_debit_notice", { date: notice.date, amount: round2(notice.paid_target - paidAfter) });
+      ran.push("autopay_notice");
+    }
+  }
   if (inv.plan?.length && (await checkPlan(biz, inv, today))) {
     inv.status = "unpaid";
     ran.push("instalment_missed");

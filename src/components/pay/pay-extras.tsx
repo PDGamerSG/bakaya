@@ -105,3 +105,46 @@ export function DisputeBox({ token, dispute, onChange }: { token: string; disput
     </div>
   );
 }
+
+/** UPI AutoPay for an agreed instalment plan (test mode). */
+export function AutoPayBox({ token, inv, onChange }: { token: string; inv: Invoice; onChange: () => void }) {
+  const { text, date } = useBuyerText();
+  const [busy, setBusy] = useState(false);
+  if (!inv.plan?.length) return null;
+  const active = inv.autopay?.status === "active";
+  async function act(action: "create" | "revoke") {
+    setBusy(true);
+    try {
+      await api(`/api/pay/${token}/mandate`, { body: { action } });
+      onChange();
+    } catch {
+      toast.error(text("error"));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <section className="mt-6 rounded-2xl border border-border bg-surface p-4">
+      <h2 className="text-sm font-medium text-ink">{text("autopayTitle")}</h2>
+      <ol className="mt-2 space-y-1 text-sm figures">
+        {inv.plan.map((p, i) => (
+          <li key={p.date + i} className="flex justify-between gap-2">
+            <span className="text-ink-soft">{i + 1}. {date(p.date)}</span>
+            <span className="text-ink">{inr(p.amount)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-xs leading-relaxed text-ink-soft">{text("autopayNote")}</p>
+      {active ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-stamp">{text("autopayActive")}</p>
+          <button type="button" disabled={busy} onClick={() => act("revoke")} className="text-sm text-ink-soft underline underline-offset-2 disabled:opacity-60">{text("autopayCancel")}</button>
+        </div>
+      ) : (
+        <button type="button" disabled={busy} onClick={() => act("create")} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ink px-5 text-sm font-medium text-white disabled:opacity-60">
+          {busy && <Loader2 className="size-4 animate-spin" />} {text("autopaySetup")}
+        </button>
+      )}
+    </section>
+  );
+}
