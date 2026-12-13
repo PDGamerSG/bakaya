@@ -54,7 +54,7 @@ export function OwnerChat({ back, selected }: { back: () => void; selected: bool
         body: { text: t, language: opts.language ?? null },
       });
       setMsgs((m) => [...m, { from: "bakaya", text: r.reply, kind: r.kind, language: r.language, invoiceId: r.invoice_id }]);
-      if (r.kind === "created") refresh();
+      if (r.kind === "created" || r.kind === "recorded") refresh();
       if (opts.voice) speak(r.reply, r.language);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Bakaya could not answer");
@@ -128,7 +128,7 @@ export function OwnerChat({ back, selected }: { back: () => void; selected: bool
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   {m.kind === "draft" && (
                     <>
-                      <button type="button" disabled={busy} onClick={() => send("HAAN")} className="rounded-full bg-stamp px-3 py-1 text-[12px] font-medium text-white disabled:opacity-60">HAAN, send</button>
+                      <button type="button" disabled={busy} onClick={() => send("HAAN")} className="rounded-full bg-stamp px-3 py-1 text-[12px] font-medium text-white disabled:opacity-60">HAAN</button>
                       <button type="button" disabled={busy} onClick={() => send("NAHI")} className="rounded-full bg-paper px-3 py-1 text-[12px] text-ink disabled:opacity-60">NAHI</button>
                     </>
                   )}
@@ -167,7 +167,7 @@ export function OwnerChat({ back, selected }: { back: () => void; selected: bool
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Type a sale or a question"
+          placeholder="Type a sale, a payment received, or a question"
           aria-label="Message to Bakaya"
           className="min-w-0 flex-1 rounded-full bg-white px-4 py-2.5 text-[14px] text-ink outline-none"
         />

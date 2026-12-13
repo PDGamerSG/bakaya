@@ -4,12 +4,14 @@ import { askBakaya } from "./ask";
 import { one, q } from "./db";
 import { extractByRules, scriptLanguage } from "./extract-rules";
 import { buildDraft, cancelledText, createdText, draftText, isRepeatRequest, namedBuyer, readConfirm, type OwnerDraft } from "./owner-chat-rules";
-import { audit, businessToday, createBuyer, createInvoice, getInvoice, listBuyers, type Business } from "./repo";
+import { audit, businessToday, createBuyer, createInvoice, getInvoice, listBuyers, recordPayment, type Business } from "./repo";
+import { settlement } from "./legal";
+import { allocate, isPaymentReport, noOpenText, paymentDraftText, paymentRecordedText, readAmount, readMode, type PaymentDraft } from "./owner-payment-rules";
 import { normLang, spokenDate } from "./templates";
 
-export type OwnerReply = { kind: "draft" | "created" | "cancelled" | "answer"; reply: string; language: string; draft?: OwnerDraft; invoice_id?: string };
+export type OwnerReply = { kind: "draft" | "created" | "recorded" | "cancelled" | "answer"; reply: string; language: string; draft?: OwnerDraft | PaymentDraft; invoice_id?: string };
 
-async function saveDraft(biz: Business, draft: OwnerDraft | null) {
+async function saveDraft(biz: Business, draft: OwnerDraft | PaymentDraft | null) {
   await q(`UPDATE businesses SET owner_draft = $2 WHERE id = $1`, [biz.id, draft ? JSON.stringify(draft) : null]);
 }
 
@@ -22,8 +24,24 @@ export async function handleOwnerMessage(biz: Business, text: string, language?:
   const lang = normLang(language || scriptLanguage(text) || (/[a-z]/i.test(text) ? "en-IN" : biz.language));
   const today = businessToday(biz);
   // The session loads a fixed column list, so read the pending draft here.
-  const pending = (await one<{ owner_draft: OwnerDraft | null }>(`SELECT owner_draft FROM businesses WHERE id = $1`, [biz.id]))?.owner_draft ?? null;
+  const stored = (await one<{ owner_draft: OwnerDraft | PaymentDraft | null }>(`SELECT owner_draft FROM businesses WHERE id = $1`, [biz.id]))?.owner_draft ?? null;
   const confirm = readConfirm(text);
+
+  if (stored && "type" in stored && stored.type === "payment") {
+    if (confirm === "no") {
+      await saveDraft(biz, null);
+      return { kind: "cancelled", reply: cancelledText(lang), language: lang };
+    }
+    if (confirm === "yes") {
+      const reference = `${stored.mode} · owner chat`;
+      // Each part is checked against the invoice's live balance by recordPayment.
+      for (const a of stored.allocations) await recordPayment(biz.id, a.invoice_id, a.amount, "owner", stored.paid_on, "recorded_by_owner", reference);
+      await saveDraft(biz, null);
+      await audit(biz.id, null, "owner", "owner_chat.payment", { buyer: stored.buyer_name, amount: stored.amount, mode: stored.mode, invoices: stored.allocations.map((a) => a.number) });
+      return { kind: "recorded", reply: paymentRecordedText(stored, lang), language: lang, invoice_id: stored.allocations[0]?.invoice_id };
+    }
+  }
+  const pending = stored && !("type" in stored) ? stored : null;
 
   if (pending && confirm === "no") {
     await saveDraft(biz, null);
@@ -53,6 +71,22 @@ export async function handleOwnerMessage(biz: Business, text: string, language?:
   }
 
   const buyers = await listBuyers(biz.id);
+  // "Kalinga ne aaj 20 hazaar cash diya": money received, split oldest invoice first.
+  const payer = isPaymentReport(text) ? namedBuyer(text, buyers) : null;
+  if (payer) {
+    const rows = await q<{ id: string; number: string; due_date: string; total: number; status: string; payments: never; paid_amount: number | null; paid_at: string | null }>(
+      `SELECT id, number, due_date, total, status, payments, paid_amount, paid_at FROM invoices WHERE business_id = $1 AND buyer_id = $2 AND status <> 'paid'`,
+      [biz.id, payer.id],
+    );
+    const open = rows.map((i) => ({ invoice_id: i.id, number: i.number, due_date: i.due_date, balance: settlement(i as never, today).remaining_principal }));
+    const amount = readAmount(text)!;
+    const { allocations, unallocated } = allocate(amount, open);
+    if (!allocations.length) return { kind: "answer", reply: noOpenText(payer.name, lang), language: lang };
+    const draft: PaymentDraft = { type: "payment", buyer_id: payer.id, buyer_name: payer.name, amount, mode: readMode(text), allocations, unallocated, paid_on: today, transcript: text, created_at: today };
+    await saveDraft(biz, draft);
+    await audit(biz.id, null, "owner", "owner_chat.payment_draft", { buyer: payer.name, amount });
+    return { kind: "draft", reply: paymentDraftText(draft, lang), language: lang, draft };
+  }
   // "Same as last time for <buyer>": repeat that buyer's latest invoice with today's date.
   if (isRepeatRequest(text)) {
     const buyer = namedBuyer(text, buyers);
