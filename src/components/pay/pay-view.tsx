@@ -9,6 +9,7 @@ import { api, inr } from "@/lib/client";
 import type { PayData } from "@/lib/pay-page";
 import { TestNotice, useBuyerText } from "./buyer-frame";
 import { AutoPayBox, DisputeBox, OfferBanners } from "./pay-extras";
+import { AskBill } from "./ask-bill";
 
 type PayInvoice = PayData["invoice"];
 type PayRequest = { amount?: number; accept_offer?: boolean; take_discount?: boolean };
@@ -56,6 +57,7 @@ export function PayView({ token, data }: { token: string; data: PayData }) {
           <DisputeBox token={token} dispute={inv.dispute} onChange={() => router.refresh()} />
         </>
       )}
+      <AskBill token={token} />
       <OptIn token={token} inv={inv} />
     </>
   );
