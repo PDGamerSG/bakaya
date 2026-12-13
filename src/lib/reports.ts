@@ -80,7 +80,7 @@ function monthsBack(today: string, n: number): string[] {
   return out;
 }
 
-export function collectionReport(invoices: ReportInvoice[], today: string, months = 9) {
+export function collectionReport(invoices: ReportInvoice[], today: string, months = 12) {
   const keys = monthsBack(today, months);
   const ar = (date: string) => invoices.reduce((s, inv) => s + outstandingAt(inv, date), 0);
   const notYetDue = (date: string) => invoices.filter((i) => i.due_date > date).reduce((s, inv) => s + outstandingAt(inv, date), 0);

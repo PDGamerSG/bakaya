@@ -27,7 +27,7 @@ export default function ReportsPage() {
       <header>
         <p className="eyebrow">Reports</p>
         <h1 className="mt-2 text-[32px] leading-[1.05] tracking-[-0.045em] text-ink md:text-[40px]">Reports</h1>
-        <p className="mt-2 text-[14px] text-ink-soft">Nine months of collections from your own ledger. Every figure is computed in code from invoices and recorded payments.</p>
+        <p className="mt-2 text-[14px] text-ink-soft">Twelve months of collections from your own ledger. Every figure is computed in code from invoices and recorded payments.</p>
       </header>
 
       {error && <p className="text-[14px] text-khata">{error}</p>}
@@ -36,7 +36,7 @@ export default function ReportsPage() {
       {data && (
         <>
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi label="Collected (9 months)" value={`${inr(data.totals.collected)}`} note={`of ${inr(data.totals.invoiced)} invoiced`} />
+            <Kpi label="Collected (12 months)" value={`${inr(data.totals.collected)}`} note={`of ${inr(data.totals.invoiced)} invoiced`} />
             <Kpi label="Days sales outstanding" value={data.totals.dso_now === null ? "–" : `${data.totals.dso_now} days`} note={data.totals.dso_start !== null ? `was ${data.totals.dso_start} days at the start` : undefined} />
             <Kpi label="Paid on time" value={data.totals.on_time_pct === null ? "–" : `${data.totals.on_time_pct}%`} note="of invoices settled in the period" />
             <Kpi label="Top 3 buyers" value={`${data.totals.top3_share_pct}%`} note={`of ${inr(data.totals.open_now)} still owed`} />
