@@ -190,13 +190,17 @@ export function paymentTiming(invs: PaymentRecord[], today: string) {
 
 /** Payment-behaviour score from this supplier's own history with the buyer. */
 export function scoreBuyer(invs: Inv[], brokenPromises: number, today: string): BuyerScore {
-  const { paid, onTime, avgLate, openOverdue } = paymentTiming(invs, today);
+  const { paid, onTime, avgLate, openOverdue, worstOpenDaysOverdue } = paymentTiming(invs, today);
   let score = 100;
   score -= Math.min(40, avgLate * 0.8);
   score -= openOverdue * 8;
   score -= brokenPromises * 12;
+  // A long-overdue open invoice is not diluted by many on-time payments.
+  score -= Math.min(20, worstOpenDaysOverdue * 0.3);
   if (paid) score += (onTime / paid) * 10;
   score = Math.max(0, Math.min(100, Math.round(score)));
+  // An invoice open more than 45 days past its due date keeps the grade at B or lower.
+  if (worstOpenDaysOverdue > 45) score = Math.min(score, 79);
   const grade = score >= 80 ? "A" : score >= 60 ? "B" : score >= 40 ? "C" : "D";
   return {
     score,
