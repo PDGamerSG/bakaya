@@ -98,8 +98,8 @@ export function Thread({
   return (
     <Section
       id="messages"
-      title="WhatsApp messages"
-      note={`Sent from your WhatsApp number to ${d.buyer?.contact_name || d.invoice.buyer_name}, in ${LANG_NAME[buyerLang] ?? buyerLang}.${
+      title="Buyer messages"
+      note={`WhatsApp messages go to ${d.buyer?.contact_name || d.invoice.buyer_name}, in ${LANG_NAME[buyerLang] ?? buyerLang}.${
         d.buyer?.whatsapp_opt_in_at ? " The buyer opted in on the pay page." : ""
       }`}
       aside={
@@ -125,7 +125,7 @@ export function Thread({
                   )}
                 >
                   <div className={cn("mb-1.5 flex flex-wrap items-center gap-2 text-[12px]", out ? "text-white/70" : "text-ink-soft")}>
-                    <span className={cn("font-medium", out ? "text-white" : "text-ink")}>{out ? stageName(m.stage) ?? "Message" : "Buyer"}</span>
+                    <span className={cn("font-medium", out ? "text-white" : "text-ink")}>{out ? stageName(m.stage) ?? "Message" : m.channel === "portal" ? "Buyer portal" : "Buyer"}</span>
                     <span className="figures">{fmtDateTime(m.created_at)}</span>
                     {out && m.delivery && (
                       <Chip tone={DELIVERY[m.delivery.status]?.tone ?? "neutral"} className="bg-white/15 text-white">

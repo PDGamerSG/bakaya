@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { body, json, rateLimit, route } from "@/lib/api";
-import { parseStatement, proposeMatches, type Credit } from "@/lib/reconcile";
+import { proposeWithAdvice } from "@/lib/reconcile-advice";
+import { parseStatement, type Credit } from "@/lib/reconcile";
 import { listInvoices } from "@/lib/repo";
 import { ReconcilePreviewBody } from "@/lib/schemas";
 
@@ -27,5 +28,5 @@ export const POST = route(async (req, { biz }) => {
     seen.add(row.reference);
     credits.push(row);
   }
-  return json({ credits, proposals: proposeMatches(credits, open), skipped });
+  return json({ credits, proposals: proposeWithAdvice(credits, open), skipped });
 });

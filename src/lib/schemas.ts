@@ -5,6 +5,7 @@
  * Next.js, so the schemas live here.
  */
 import { z } from "zod";
+import { referencePattern } from "./portal-rules";
 import { filters } from "./activity";
 
 export const DEMO_BUSINESSES = ["biz_utkal", "biz_kalinga"] as const;
@@ -137,6 +138,17 @@ export const ReconcileApplyBody = z.object({
 });
 
 export const PortalPayBody = z.object({ invoices: z.array(z.string().max(40)).min(1).max(50).nullish() });
+const portalInvoiceId = z.string().min(1).max(100);
+export const PortalPromiseBody = z.object({
+  invoice_ids: z.array(portalInvoiceId).min(1).max(50).refine((ids) => new Set(ids).size === ids.length, "Choose each invoice once"),
+  date: z.iso.date(),
+});
+export const PortalRemittanceBody = z.object({
+  invoice_id: portalInvoiceId,
+  reference: z.string().trim().min(6).max(64).regex(referencePattern),
+  amount: z.number().positive().multipleOf(0.01).max(Number.MAX_SAFE_INTEGER / 100),
+  date: z.iso.date(),
+});
 export const PortalLinkBody = z.object({ rotate: z.boolean().default(false) });
 
 export const DemoStartBody = z.object({ template: z.enum(DEMO_BUSINESSES).default("biz_utkal") });

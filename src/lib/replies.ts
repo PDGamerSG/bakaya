@@ -2,7 +2,7 @@ import { settlement } from "./legal";
 import "server-only";
 import { callTurn, callTurnByRules } from "./agent";
 import { q } from "./db";
-import { audit, businessToday, getBuyer, getInvoice, HttpError, type Business } from "./repo";
+import { audit, businessToday, getBuyer, getInvoice, recordPromise, HttpError, type Business } from "./repo";
 import { normLang } from "./templates";
 import { appUrl, id, inr, payLink } from "./util";
 export { isStartWord, isStopWord } from "./keywords";
@@ -58,7 +58,7 @@ export async function handleBuyerReply(biz: Business, invoiceId: string, text: s
     await q(`UPDATE buyers SET whatsapp_opt_in_at = NULL, whatsapp_opt_in_source = 'withdrawn: STOP' WHERE id = $1 AND business_id = $2`, [buyer.id, biz.id]);
     await q(`UPDATE ladder_steps SET status = 'skipped' WHERE invoice_id = $1 AND business_id = $2 AND status = 'pending' AND stage IN ('pre_due_reminder','due_day_reminder','firm_reminder','voice_call')`, [inv.id, biz.id]);
   } else if (intent === "promise_to_pay" && turn?.promise_date) {
-    await q(`UPDATE invoices SET status = 'promised', promise_date = $3 WHERE id = $1 AND business_id = $2 AND status <> 'paid'`, [inv.id, biz.id, turn.promise_date]);
+    await recordPromise(biz.id, buyer.id, [inv.id], turn.promise_date);
   } else if (intent === "dispute") {
     await openDispute(biz, inv.id, { reason: turn?.dispute_reason ?? text, channel });
   } else if (intent === "already_paid") {

@@ -1,4 +1,5 @@
 import "server-only";
+import type { Remittance } from "./portal-rules";
 import { buildWorklist } from "./worklist";
 import { draftReminder } from "./agent";
 import { deliverReminder } from "./whatsapp";
@@ -75,6 +76,7 @@ export type Invoice = {
   paid_at: string | null;
   paid_amount: number | null;
   payments: Payment[];
+  remittances: Remittance[];
   dispute: Dispute | null;
   offer: Offer | null;
   proposal: (Proposal & { made_on: string; channel: string }) | null;
@@ -217,6 +219,22 @@ export async function listInvoices(biz: Business) {
     [biz.id],
   );
   return rows.map((r) => ({ ...r, ai_cost_usd: Number(r.ai_cost_usd), pay_url: payLink(r.pay_token), ...summarizeInvoice(r, today) }));
+}
+
+/** Lock the selection together so a concurrent payment cannot leave a partial promise. */
+export async function recordPromise(businessId: string, buyerId: string, ids: string[], date: string) {
+  const updated = await q(
+    `WITH chosen AS (
+       SELECT id FROM invoices WHERE business_id = $1 AND buyer_id = $2 AND id = ANY($3::text[])
+         AND status IN ('unpaid','promised') AND dispute->>'status' IS DISTINCT FROM 'open'
+       ORDER BY id FOR UPDATE
+     )
+     UPDATE invoices SET status = 'promised', promise_date = $4
+     WHERE business_id = $1 AND buyer_id = $2 AND id IN (SELECT id FROM chosen)
+       AND (SELECT count(*) FROM chosen) = cardinality($3::text[]) RETURNING id`,
+    [businessId, buyerId, ids, date],
+  );
+  return updated.length === ids.length;
 }
 
 export async function getInvoice(businessId: string, invoiceId: string) {
