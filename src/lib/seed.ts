@@ -211,12 +211,16 @@ export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: st
       if (inv.plan) log(`${addDays(due_date, 5)}T12:05:00Z`, "owner", "plan.agreed", { instalments: inv.plan });
     }
     await insert(run, "invoices", invoices);
-    await insert(run, "ladder_steps", steps);
-    await insert(run, "messages", messages);
-    await insert(run, "calls", calls);
-    await insert(run, "letters", letters);
-    await insert(run, "odr_cases", cases);
-    if (biz.id === "biz_utkal") await seedCluster(run, business_id, today, events);
+    // These only depend on the invoices, so they share the pool instead of queuing:
+    // each insert is a cross-region round trip on the hosted database.
+    await Promise.all([
+      insert(run, "ladder_steps", steps),
+      insert(run, "messages", messages),
+      insert(run, "calls", calls),
+      insert(run, "letters", letters),
+      insert(run, "odr_cases", cases),
+      biz.id === "biz_utkal" ? seedCluster(run, business_id, today, events) : Promise.resolve(),
+    ]);
     await historyLog(run, business_id, events, !opts.only);
   }
 }
