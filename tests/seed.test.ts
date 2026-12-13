@@ -10,6 +10,7 @@ const today = "2026-12-12";
 const codes: Record<string, string> = {
   Odisha: "21", "West Bengal": "19", Gujarat: "24", Maharashtra: "27", Delhi: "07",
   "Uttar Pradesh": "09", Karnataka: "29", "Tamil Nadu": "33", Jharkhand: "20",
+  Rajasthan: "08", Telangana: "36", Kerala: "32", "Madhya Pradesh": "23", Assam: "18",
 };
 
 it("uses distinct fictional contacts and GSTINs matching the address state", () => {
@@ -30,17 +31,17 @@ describe.each(SANDBOX_TEMPLATES)("%s demo ledger", (biz) => {
   const customers = buyers[biz];
   const handloom = biz === "biz_utkal";
 
-  it("covers nine months with distinct invoice numbers and all reminder variants", () => {
-    expect(customers.length).toBeGreaterThanOrEqual(handloom ? 10 : 6);
-    expect(customers.length).toBeLessThanOrEqual(handloom ? 12 : 8);
-    expect(rows.length).toBeGreaterThanOrEqual(handloom ? 35 : 20);
-    expect(rows.length).toBeLessThanOrEqual(handloom ? 45 : 25);
+  it("covers twelve months with distinct invoice numbers and all reminder variants", () => {
+    expect(customers.length).toBeGreaterThanOrEqual(handloom ? 13 : 10);
+    expect(customers.length).toBeLessThanOrEqual(handloom ? 15 : 12);
+    expect(rows.length).toBeGreaterThanOrEqual(handloom ? 70 : 45);
+    expect(rows.length).toBeLessThanOrEqual(handloom ? 90 : 55);
     expect(new Set(rows.map((r) => r.number)).size).toBe(rows.length);
     expect(new Set(rows.map((r) => r.buyer))).toEqual(new Set(customers.map((b) => b.id)));
     expect(new Set(rows.map((r) => variantFor(r.buyer)))).toEqual(new Set(VARIANTS));
-    expect(new Set(rows.map((r) => r.invoice_date.slice(0, 7))).size).toBeGreaterThanOrEqual(9);
+    expect(new Set(rows.map((r) => r.invoice_date.slice(0, 7))).size).toBeGreaterThanOrEqual(12);
     for (const r of rows) {
-      expect(daysBetween(r.invoice_date, today)).toBeLessThanOrEqual(270);
+      expect(daysBetween(r.invoice_date, today)).toBeLessThanOrEqual(366);
       expect(r.invoice_date <= today).toBe(true);
       expect(r.number.split("/")[1]).toBe(r.invoice_date < "2026-04-01" ? "25-26" : "26-27");
     }
