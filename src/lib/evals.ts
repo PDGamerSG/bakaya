@@ -35,6 +35,9 @@ export function legalEvals(): EvalCase[] {
   const credit = interestWithPayments(100000, "2026-11-17", "2027-01-17", [{ amount: 20000, date: "2026-11-17", method: "credit_note" }], 6.25).interest;
   cases.push({ id: "s16-credit", group: "Interest (s.16)", rule: "A credit note lowers the principal from the due date", input: "₹1,00,000 with a ₹20,000 credit note; as of 17 Jan", expected: 2519.53, got: credit, working: "80000 × (1.015625² − 1)" });
 
+  const held = interestWithPayments(100000, "2026-11-17", "2027-01-17", [{ amount: 5000, date: "2026-11-17", method: "retention_held" }], 6.25).interest;
+  cases.push({ id: "s16-retention", group: "Interest (s.16)", rule: "Retention held until a release date earns no interest before it", input: "₹1,00,000 with 5% retention held to a later release date; as of 17 Jan", expected: 2991.94, got: held, working: "95000 × (1.015625² − 1); the ₹5,000 moves to its own release invoice" });
+
   const el = (id: string, rule: string, b: Parameters<typeof checkEligibility>[0], expected: boolean, working: string) =>
     cases.push({ id, group: "Eligibility", rule, input: `${b.category}, NIC ${b.nic_code}, ${b.udyam_no}`, expected, got: checkEligibility(b).eligible, working });
   el("elig-micro", "Registered micro manufacturer is covered", { udyam_no: "UDYAM-OD-19-0012345", category: "micro", nic_code: "13121" }, true, "micro + valid Udyam + manufacturing NIC");
