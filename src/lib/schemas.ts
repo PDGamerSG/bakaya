@@ -198,3 +198,6 @@ export const OwnerChatBody = z.object({
   text: z.string().trim().min(1).max(600),
   language: z.enum(["hi-IN", "od-IN", "bn-IN", "en-IN"]).nullish(),
 });
+
+export const CaLinkBody = z.object({ action: z.enum(["create", "revoke"]) });
+export const CaNoteBody = z.object({ text: z.string().trim().min(2).max(1000) });

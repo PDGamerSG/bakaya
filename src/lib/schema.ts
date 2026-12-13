@@ -218,5 +218,7 @@ ALTER TABLE buyers ADD COLUMN IF NOT EXISTS credit_days INTEGER;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS owner_draft JSONB;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS synthetic_cluster_id TEXT REFERENCES clusters(id) ON DELETE CASCADE;
 CREATE INDEX IF NOT EXISTS synthetic_members ON businesses(synthetic_cluster_id);
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ca_token TEXT;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS ca_token_at TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS buyers_portal_token ON buyers(portal_token);
 `;
