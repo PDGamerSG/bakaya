@@ -1,4 +1,5 @@
 import type { BuyerScore, InvoiceRow } from "@/lib/client";
+import type { Retention } from "@/lib/retention-rules";
 
 export type Delivery = {
   channel: "whatsapp";
@@ -121,6 +122,7 @@ export type InvoiceDetail = {
     dispute?: { status: "open" | "resolved"; category: string; reason: string | null; channel: string; raised_on: string; resolution?: string; resolved_on?: string; credit_amount?: number; note?: string | null } | null;
     offer?: { option: string; amount: number; pay_by: string; interest_waived: number; status: "open" | "accepted" | "expired" | "withdrawn"; made_on: string } | null;
     interest_settled?: { received: number; waived: number; on: string } | null;
+    retention?: Retention | null;
     proposal?: { instalments: { amount: number; date: string }[]; clamped: string[]; made_on: string; channel: string } | null;
   };
   buyer: {

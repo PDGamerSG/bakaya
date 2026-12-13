@@ -8,6 +8,7 @@ import { BuyerPanel } from "@/components/invoice/buyer-panel";
 import { OptionsPanel } from "@/components/invoice/options-panel";
 import { EinvoicePanel } from "@/components/invoice/einvoice";
 import { ProofPanel } from "@/components/invoice/proof-panel";
+import { RetentionPanel } from "@/components/invoice/retention-panel";
 import { InvoiceHeader } from "@/components/invoice/header";
 import { Ladder } from "@/components/invoice/ladder";
 import { DemandLetter } from "@/components/invoice/letter";
@@ -100,6 +101,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           <Payments d={d} busy={busy} run={run} />
           <DisputePanel d={d} busy={busy} run={run} />
           <OfferPanel d={d} busy={busy} run={run} />
+          <RetentionPanel d={d} onSaved={load} />
           <OptionsPanel invoiceId={d.invoice.id} version={d.invoice.payments?.length} />
           <BuyerPanel d={d} />
         </aside>

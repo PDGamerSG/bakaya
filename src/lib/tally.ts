@@ -9,6 +9,7 @@ export type TallyInvoice = {
   gst_amount: number;
   total: number;
   payments: Payment[];
+  doc_type?: string;
 };
 
 function xml(text: string) {
@@ -61,7 +62,8 @@ export function tallyXml(business: { name: string; gstin: string | null }, invoi
   const sales: string[] = [];
   const receipts: string[] = [];
   for (const inv of invoices) {
-    if (inRange(inv.invoice_date)) sales.push(sale(business.gstin, inv));
+    // A retention release invoice is the same sale split in two, not a new one.
+    if (inRange(inv.invoice_date) && inv.doc_type !== "retention") sales.push(sale(business.gstin, inv));
     inv.payments.forEach((payment, index) => {
       if (!inRange(payment.date) || payment.method === "imported") return;
       const amount = paise(splitPayments([payment]).cash);

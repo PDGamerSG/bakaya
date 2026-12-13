@@ -124,6 +124,7 @@ function describe(action: string, d: Detail, language?: string): Description {
   if (action === "invoice.paid" || action === "invoice.part_paid" || action === "invoice.credited") {
     if (d.method === "early_discount") return ["Payments", "Early payment discount applied"];
     if (d.method === "credit_note") return ["Payments", "Credit note applied"];
+    if (d.method === "retention_held") return ["Payments", "Retention moved to its release invoice"];
     if (d.method === "imported") return ["Payments", "Past payment imported"];
   }
   switch (action) {
@@ -171,7 +172,7 @@ export function activityFilter(kind: ActivityFilter) {
 // already recorded against the invoice. Only count the underlying cash once.
 export function cashReceipt({ action, detail }: AuditRow) {
   if (action !== "invoice.paid" && action !== "invoice.part_paid") return 0;
-  if (detail?.method === "credit_note" || detail?.method === "early_discount" || detail?.method === "imported") return 0;
+  if (detail?.method === "credit_note" || detail?.method === "retention_held" || detail?.method === "early_discount" || detail?.method === "imported") return 0;
   return detail?.amount ?? 0;
 }
 

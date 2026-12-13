@@ -19,6 +19,7 @@ import { ageing, buyerCost, buyerDeadlines, cashForecast, financingHint, scoreBu
 import { ladderFor, LADDER, STAGE_LABEL, type Stage } from "./ladder";
 import { collectionVars, normLang, type Lang } from "./templates";
 import { id, inr, payLink, todayIso, token } from "./util";
+import type { Retention } from "./retention-rules";
 
 export type Business = {
   id: string;
@@ -86,6 +87,7 @@ export type Invoice = {
   interest_settled: { received: number; waived: number; on: string; option: string } | null;
   plan: PlanItem[] | null;
   mandate?: Mandate | null;
+  retention?: Retention | null;
   irn: string | null;
   irn_date: string | null;
   gateway_link_id: string | null;
