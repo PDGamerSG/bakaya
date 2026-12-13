@@ -29,6 +29,9 @@ import {
   MessagesSquare,
   Receipt,
   UserRound,
+  HandCoins,
+  Lock,
+  Voicemail,
 } from "lucide-react";
 
 /**
@@ -44,6 +47,7 @@ const GROUPS = [
       { icon: Camera, name: "Photo of a handwritten bill", body: "Snap the bill book page; Bakaya reads it into an invoice you confirm." },
       { icon: FileSpreadsheet, name: "Bring your Tally ledger", body: "Import unpaid invoices from CSV or Tally. Preview due dates and interest first." },
       { icon: MessagesSquare, name: "Tell Bakaya on WhatsApp", body: "Send a voice note or a line of text; get an invoice card back and confirm with HAAN. Ask questions the same way." },
+      { icon: HandCoins, name: "“Paisa mila” by voice", body: "Say “Kalinga ne aaj 20 hazaar cash diya”. Bakaya splits it across that buyer's oldest invoices and records it when you say HAAN." },
     ],
   },
   {
@@ -64,6 +68,7 @@ const GROUPS = [
       { icon: Handshake, name: "Negotiates inside your limits", body: "Needs time? It offers instalments within the parts, dates and minimum you set. The buyer's yes makes it binding." },
       { icon: Sparkles, name: "Ask Bakaya", body: "Ask “who owes me most?” in Odia and hear the answer from your own ledger." },
       { icon: AudioLines, name: "Reminders in your own voice", body: "Read one consent sentence; Gnani voice cloning speaks your reminders and calls, still saying it is automated." },
+      { icon: Voicemail, name: "Buyer voice notes understood", body: "A buyer answers with a voice note; Gnani transcribes it and “agle shukravar tak” becomes a promise date." },
     ],
   },
   {
@@ -75,6 +80,7 @@ const GROUPS = [
       { icon: Users, name: "One page for the buyer", body: "Every open invoice, interest so far and offers, in the buyer's own language, paid together in one tap." },
       { icon: Banknote, name: "Match the bank statement", body: "Upload an SBI, HDFC, ICICI, Axis or Kotak statement; tick the matches Bakaya proposes; part payments handled." },
       { icon: Calculator, name: "Get paid now?", body: "Keep chasing, waive interest for quick payment, TReDS or the MSE council: each in rupees, days and worth today." },
+      { icon: Lock, name: "Retention money", body: "The 5–10% a works buyer holds until the defect period ends moves to its own release invoice, chased only when due." },
     ],
   },
   {
