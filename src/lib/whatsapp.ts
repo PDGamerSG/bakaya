@@ -88,3 +88,4 @@ export async function deliverReminder(opts: {
   await q(`UPDATE messages SET delivery = $2 WHERE id = $1`, [opts.messageId, JSON.stringify(d)]);
   return d;
 }
+

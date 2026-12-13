@@ -20,6 +20,14 @@ describe("WhatsApp webhook parsing", () => {
     expect(ev.map((e) => (e.kind === "message" ? e.text : null))).toEqual(["Will pay on 20 Dec", "Stop reminders", "Yes", null]);
     expect(ev[0]).toMatchObject({ kind: "message", phoneNumberId: "PNID", from: "919000010001", id: "wamid.1" });
   });
+  it("keeps the media id of a voice note for transcription", () => {
+    const ev = parseWhatsappWebhook(wrap({ messages: [
+      { from: "919000010001", id: "wamid.5", timestamp: "1797000004", type: "audio", audio: { id: "1234567890", mime_type: "audio/ogg; codecs=opus", voice: true } },
+      { from: "919000010001", id: "wamid.6", timestamp: "1797000005", type: "text", text: { body: "ok" } },
+    ] }));
+    expect(ev[0]).toMatchObject({ text: null, media: { id: "1234567890", mime: "audio/ogg; codecs=opus", voice: true } });
+    expect(ev[1]).toMatchObject({ media: null });
+  });
   it("reads delivery statuses with errors", () => {
     const ev = parseWhatsappWebhook(wrap({ statuses: [{ id: "wamid.out", status: "failed", recipient_id: "919000010001", timestamp: "1797000000", errors: [{ code: 131026, title: "Message undeliverable" }] }] }));
     expect(ev).toEqual([{ kind: "status", phoneNumberId: "PNID", id: "wamid.out", status: "failed", recipient: "919000010001", timestamp: "1797000000", error: "Message undeliverable" }]);

@@ -3,6 +3,8 @@ import { one, q } from "./db";
 import { audit, type Business } from "./repo";
 import { handleBuyerReply, isStartWord, isStopWord } from "./replies";
 import { id } from "./util";
+import { speechToText } from "./voice";
+import { downloadWhatsappMedia } from "./wa-media";
 import { phoneKey, type WaEvent, type WaMessage, type WaStatus } from "./wa-parse";
 
 /**
@@ -47,7 +49,7 @@ async function businessFor(phoneNumberId: string): Promise<Business | null> {
 async function applyMessage(ev: WaMessage): Promise<string> {
   const biz = await businessFor(ev.phoneNumberId);
   if (!biz) return "unknown business number";
-  const buyers = await q<{ id: string; phone: string | null }>(`SELECT id, phone FROM buyers WHERE business_id = $1`, [biz.id]);
+  const buyers = await q<{ id: string; phone: string | null; language: string | null }>(`SELECT id, phone, language FROM buyers WHERE business_id = $1`, [biz.id]);
   const buyer = buyers.find((b) => phoneKey(b.phone) === phoneKey(ev.from));
   if (!buyer) {
     await audit(biz.id, null, "buyer", "whatsapp.unknown_sender", { from_last4: phoneKey(ev.from).slice(-4) });
@@ -76,12 +78,34 @@ async function applyMessage(ev: WaMessage): Promise<string> {
     }
     return "no open invoice";
   }
+  if (!text && ev.media) {
+    // A voice note: transcribe it (Gnani, Sarvam as fallback) and read the
+    // words like a typed reply. If that fails, it falls through to the owner.
+    const heard = await transcribeVoiceNote(biz, inv.id, ev.media.id, buyer.language);
+    if (heard) {
+      const r = await handleBuyerReply(biz, inv.id, heard.slice(0, 1000), "whatsapp");
+      return `voice reply ${r.intent}`;
+    }
+  }
   if (!text) {
-    // Voice notes, photos and documents need a person; keep a placeholder in the timeline.
+    // Photos, documents and voice notes we could not hear need a person; keep a placeholder in the timeline.
     await q(`INSERT INTO messages (id,business_id,invoice_id,direction,channel,language,body) VALUES ($1,$2,$3,'in','whatsapp',NULL,$4)`, [id("msg"), biz.id, inv.id, `[${ev.type || "media"} message: open WhatsApp to view]`]);
     await audit(biz.id, inv.id, "buyer", "whatsapp.media_received", { type: ev.type, needs_owner: true });
     return `media ${ev.type}`;
   }
   const r = await handleBuyerReply(biz, inv.id, text, "whatsapp");
   return `reply ${r.intent}`;
+}
+
+async function transcribeVoiceNote(biz: Business, invoiceId: string, mediaId: string, language: string | null): Promise<string | null> {
+  const audio = await downloadWhatsappMedia(mediaId, process.env.WHATSAPP_TOKEN).catch(() => null);
+  if (!audio) return null;
+  try {
+    const stt = await speechToText({ feature: "whatsapp.stt", businessId: biz.id }, audio, { language });
+    const transcript = stt.transcript.trim();
+    await audit(biz.id, invoiceId, "agent", "whatsapp.voice_transcribed", { language: stt.language, provider: stt.provider, chars: transcript.length });
+    return transcript || null;
+  } catch {
+    return null;
+  }
 }
