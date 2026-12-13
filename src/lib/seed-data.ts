@@ -68,6 +68,9 @@ export const buyers = {
     buyer("buy_kaveri", "Kaveri Silks", "Divya Krishnan", 10009, "en-IN", "33ABKPK6259D1Z", "T Nagar, Chennai, Tamil Nadu"),
     buyer("buy_padma", "Padma Bastralaya", "Mita Sen", 10010, "bn-IN", "19AVDPS4173L1Z", "Gariahat, Kolkata, West Bengal"),
     buyer("buy_arya", "Arya Crafts", "Soumya Patnaik", 10011, "od-IN", "21ALIPP8041C1Z", "Modipara, Sambalpur, Odisha"),
+    buyer("buy_marwar", "Marwar Textile House", "Gopal Rathi", 10012, "hi-IN", "08AAHFM4521K1Z", "Johari Bazaar, Jaipur, Rajasthan"),
+    buyer("buy_charminar", "Charminar Silk Centre", "Farhan Qureshi", 10013, "en-IN", "36AAKFC7390P1Z", "Begum Bazaar, Hyderabad, Telangana"),
+    buyer("buy_malabar", "Malabar Weaves", "Anjali Nair", 10014, "en-IN", "32ABMPN5512Q1Z", "MG Road, Kochi, Kerala"),
   ],
   biz_kalinga: [
     buyer("buy_steel", "Eastern Steel Structures", "Vikram Singh", 10101, "hi-IN", "20AADCE3456E1Z", "Adityapur, Jamshedpur, Jharkhand"),
@@ -78,6 +81,9 @@ export const buyers = {
     buyer("buy_brahmani", "Brahmani Engineering", "Bijay Pradhan", 10106, "od-IN", "21ADCPP2218B1Z", "Kalunga, Rourkela, Odisha"),
     buyer("buy_subarnarekha", "Subarnarekha Machinery", "Suman Dey", 10108, "bn-IN", "19AKUPD8237D1Z", "Industrial Estate, Durgapur, West Bengal"),
     buyer("buy_narmada", "Narmada Infra Pvt Ltd", "Vani Iyer", 10107, "en-IN", "29AACCN4908H1Z", "Peenya, Bengaluru, Karnataka"),
+    buyer("buy_vindhya", "Vindhya Cement Projects Pvt Ltd", "Arvind Tiwari", 10109, "hi-IN", "23AADCV6614F1Z", "Govindpura, Bhopal, Madhya Pradesh"),
+    buyer("buy_brahmaputra", "Brahmaputra Power Engineering", "Manoj Baruah", 10110, "en-IN", "18AAFFB2290N1Z", "Amingaon, Guwahati, Assam"),
+    buyer("buy_paradip", "Paradip Port Services", "Satyajit Nayak", 10111, "od-IN", "21AAJFP7745L1Z", "Port Road, Paradip, Odisha"),
   ],
 };
 
@@ -105,6 +111,20 @@ function sale(serial: number | string, buyer: string, acc: number, agreed: numbe
 // references in the demo, even as the rest of the ledger rolls into a new FY.
 const sales = {
   biz_utkal: [
+    // Twelve months of history: the last quarter of FY 2025-26 first.
+    sale(152, "buy_shreeram", -362, 45, line("Sambalpuri cotton sarees", 90, 1780), { paid: 2 }),
+    sale(158, "buy_marwar", -355, 30, line("Ikat cotton yardage", 400, 295, "m"), { paid: -3 }),
+    sale(161, "buy_puri", -348, 15, line("Bomkai cotton sarees", 40, 2100), { paid: 0 }),
+    sale(165, "buy_charminar", -340, 30, line("Khandua silk sarees", 20, 4100), { paid: 8, waive: true }),
+    sale(168, "buy_malabar", -333, 30, line("Tussar silk stoles", 70, 1180), { paid: -11, discount: true }),
+    sale(172, "buy_bharat", -326, 45, line("Cotton gamcha bundles", 450, 138), { paid: 14 }),
+    sale(175, "buy_avadh", -318, 30, line("Sambalpuri dupattas", 110, 630), { paid: 1 }),
+    sale(179, "buy_nandi", -311, 21, line("Kotpad stoles", 80, 740), { paid: -2 }),
+    sale(183, "buy_sutra", -304, 30, line("Bomkai sarees", 30, 5600), { paid: 3, reply: "पेमेंट प्रोसेस में है, इस हफ्ते आ जाएगा।" }),
+    sale(186, "buy_padma", -297, 21, line("Tussar silk yardage", 120, 860, "m"), { paid: 7, waive: true }),
+    sale(189, "buy_kaveri", -290, 30, line("Bomkai silk sarees", 16, 6050), { paid: 0 }),
+    sale(192, "buy_marwar", -283, 30, line("Handloom bedsheets", 150, 890), { paid: 2 }),
+    sale(194, "buy_mahanadi", -276, 15, line("Nuapatna cotton sarees", 50, 1580), { paid: -1 }),
     sale(196, "buy_mahanadi", -269, 15, line("Sambalpuri cotton stoles", 72, 540), { paid: -2 }),
     sale(201, "buy_bharat", -262, 30, line("Khandua silk yardage", 120, 910, "m"), { paid: 5, waive: true }),
     sale(205, "buy_puri", -256, 15, line("Bomkai cotton sarees", 36, 2150), { paid: 0 }),
@@ -147,8 +167,35 @@ const sales = {
     sale(61, "buy_mahanadi", -11, 30, line("Bomkai cotton sarees", 30, 2500)),
     sale("UHW/26-27/063", "buy_puri", -5, 15, line("Bomkai silk sarees", 25, 6400)),
     sale(64, "buy_arya", -2, 30, line("Kotpad striped yardage", 155, 390, "m")),
+    sale(1, "buy_charminar", -252, 30, line("Sambalpuri silk sarees", 18, 5200), { paid: 2 }),
+    sale(6, "buy_malabar", -225, 30, line("Kotpad cotton stoles", 90, 680), { paid: -1 }),
+    sale(9, "buy_marwar", -208, 30, line("Ikat cotton yardage", 360, 300, "m"), { paid: 9, waive: true }),
+    sale(25, "buy_charminar", -101, 30, line("Khandua silk dupattas", 60, 1450), { paid: 4, reply: "Payment released from our side today." }),
+    sale(27, "buy_malabar", -95, 30, line("Tussar silk sarees", 14, 5100), { paid: -2 }),
+    sale(28, "buy_marwar", -88, 30, line("Handloom bedsheets", 140, 910), { part: 40000, call: "promise" }),
+    sale(31, "buy_avadh", -80, 30, line("Kotpad dupattas", 70, 820), { paid: 6 }),
+    sale(33, "buy_kaveri", -74, 21, line("Tussar silk stoles", 50, 1240), { paid: 1 }),
+    sale(35, "buy_charminar", -62, 30, line("Bomkai cotton sarees", 34, 2280), { call: "broken" }),
+    sale(37, "buy_puri", -56, 15, line("Sambalpuri cotton sarees", 40, 1880), { paid: 2 }),
+    sale(39, "buy_malabar", -48, 30, line("Ikat cushion covers", 200, 260)),
+    sale(44, "buy_marwar", -38, 30, line("Sambalpuri cotton sarees", 60, 1900)),
+    sale(47, "buy_avadh", -29, 30, line("Tussar silk yardage", 90, 870, "m")),
+    sale(49, "buy_kaveri", -22, 21, line("Khandua silk sarees", 15, 4300)),
+    sale(51, "buy_charminar", -18, 30, line("Kotpad stoles", 75, 760)),
+    sale(55, "buy_nandi", -13, 30, line("Bomkai silk sarees", 12, 6200)),
+    sale(57, "buy_malabar", -9, 15, line("Handloom table runners", 80, 640)),
+    sale(60, "buy_sutra", -7, 30, line("Sambalpuri dupattas", 120, 650)),
+    sale(62, "buy_shreeram", -4, 45, line("Ikat cotton yardage", 300, 315, "m")),
+    sale(65, "buy_padma", -1, 21, line("Tussar silk stoles", 55, 1280)),
   ],
   biz_kalinga: [
+    sale(121, "buy_steel", -360, 45, line("7308 Structural steel trusses", 9, 76800, "MT"), { paid: 3 }),
+    sale(127, "buy_konark", -347, 30, line("7308 MS platform gratings", 3900, 88, "kg"), { paid: -1 }),
+    sale(132, "buy_vindhya", -334, 45, line("7308 Kiln shell supports", 11, 81200, "MT"), { paid: 12 }),
+    sale(138, "buy_delta", -321, 30, line("9988 CNC job work on pulleys", 7800, 31, "kg"), { paid: 0 }),
+    sale(141, "buy_brahmaputra", -308, 45, line("7308 Transmission tower parts", 12, 79500, "MT"), { paid: 6, waive: true }),
+    sale(146, "buy_paradip", -295, 30, line("7308 MS conveyor gallery", 5200, 93, "kg"), { paid: -11, discount: true }),
+    sale(149, "buy_orion", -283, 45, line("7308 Pipe supports", 4400, 90, "kg"), { paid: 4 }),
     sale(153, "buy_konark", -268, 30, line("7308 MS platform fabrication", 4100, 86, "kg"), { paid: -2 }),
     sale(158, "buy_steel", -255, 45, line("7308 Structural roof steel", 12, 74500, "MT"), { paid: 10, waive: true }),
     sale(4, "buy_delta", -242, 21, line("9988 CNC job work on rollers", 8500, 28, "kg"), { paid: 0 }),
@@ -174,6 +221,22 @@ const sales = {
     sale(114, "buy_delta", -24, 30, line("9988 CNC milling of housings", 5100, 52, "kg")),
     sale(119, "buy_konark", -14, 30, line("7308 MS maintenance platforms", 3650, 94, "kg")),
     sale(123, "buy_steel", -3, 30, line("7308 Structural steel rafters", 14, 78900, "MT")),
+    sale(2, "buy_vindhya", -249, 45, line("7308 Preheater structure", 10, 82500, "MT"), { paid: 5, reply: "Transfer done after the site inspection." }),
+    sale(7, "buy_paradip", -235, 30, line("7308 Hopper fabrication", 4800, 95, "kg"), { paid: -2 }),
+    sale(12, "buy_brahmaputra", -222, 45, line("7308 Substation gantry", 9, 80100, "MT"), { paid: 15 }),
+    sale(19, "buy_coastal", -209, 30, line("9988 CNC machining of sheaves", 4300, 58, "kg"), { paid: 1 }),
+    sale(26, "buy_vindhya", -185, 45, line("7308 Clinker conveyor trestles", 8, 83400, "MT"), { paid: 7, waive: true }),
+    sale(33, "buy_paradip", -160, 30, line("7308 Ship loader walkway", 4100, 97, "kg"), { paid: 0 }),
+    sale(44, "buy_brahmaputra", -147, 45, line("7308 Switchyard structures", 10, 79800, "MT"), { part: 300000, call: "broken" }),
+    sale(51, "buy_subarnarekha", -134, 21, line("9988 CNC gear blank machining", 3600, 64, "kg"), { paid: 2 }),
+    sale(63, "buy_vindhya", -110, 45, line("7308 Bag filter supports", 7, 82000, "MT"), { paid: 3 }),
+    sale(76, "buy_paradip", -97, 30, line("7308 MS fender frames", 3700, 99, "kg"), { paid: -1 }),
+    sale(88, "buy_coastal", -73, 30, line("7308 Hoist monorail beams", 3900, 92, "kg"), { paid: 2 }),
+    sale(98, "buy_vindhya", -50, 45, line("7308 Silo roof structure", 9, 84000, "MT"), { call: "promise" }),
+    sale(106, "buy_brahmaputra", -38, 30, line("7308 Cable tray supports", 4200, 90, "kg")),
+    sale(116, "buy_paradip", -20, 30, line("7308 Gangway frames", 3300, 96, "kg")),
+    sale(121, "buy_orion", -9, 30, line("7308 Pipe bridge sections", 7, 79000, "MT")),
+    sale(125, "buy_narmada", -1, 45, line("9988 CNC flange machining", 5600, 41, "kg")),
   ],
 };
 
@@ -185,7 +248,7 @@ function invoiceNumber(biz: SandboxTemplate, date: string, serial: number | stri
 
 export function demoInvoices(biz: SandboxTemplate, today: string) {
   const gst_rate = biz === "biz_utkal" ? 5 : 18;
-  return sales[biz].map(({ serial, buyer, acc, agreed, item, history }) => {
+  return [...sales[biz]].sort((a, b) => a.acc - b.acc).map(({ serial, buyer, acc, agreed, item, history }) => {
     const invoice_date = addDays(today, acc);
     const number = invoiceNumber(biz, invoice_date, serial);
     const agreed_due_date = agreed === null ? null : addDays(invoice_date, agreed);
@@ -196,7 +259,8 @@ export function demoInvoices(biz: SandboxTemplate, today: string) {
     const paid_at = history.paid === undefined ? null : addDays(due_date, history.paid);
     const payments: Payment[] = [];
     if (history.credit) payments.push({ date: due_date, amount: history.credit, method: "credit_note", reference: `CN/${number}` });
-    if (history.part) payments.push({ date: addDays(due_date, 5), amount: history.part, method: "recorded_by_owner" });
+    // Part payments arrive by bank transfer, so they leave the written trail the limitation clock needs.
+    if (history.part) payments.push({ date: addDays(due_date, 5), amount: history.part, method: "bank", reference: `NEFT ${number}` });
     if (paid_at && history.discount) {
       const offer = earlyDiscountOffer({ total, due_date, status: "unpaid", paid_so_far: 0 }, paid_at, { pct: 2, days_before_due: 10 });
       if (!offer) throw new Error(`Ineligible demo discount on ${number}`);
