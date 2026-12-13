@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Oriya } from "next/font/google";
+import { NavTracker } from "@/components/brand/back-link";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${sans.variable} ${mono.variable} ${oriya.variable} h-full`}
     >
       <body className="min-h-full flex flex-col">
+        <NavTracker />
         {children}
         <Toaster theme="light" position="bottom-right" />
       </body>
