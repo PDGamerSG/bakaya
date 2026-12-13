@@ -140,7 +140,7 @@ export function DemoTour({ businessId, onChange, onClock }: { businessId: string
               s.buyerId && { href: `/app/buyers/${s.buyerId}/odr`, label: "Start the case clock after filing" },
               { href: "#ask-h", label: "Ask Bakaya in Odia: who owes me most?" },
               { href: "#neg-h", label: "Set what the agent may offer, then reply “need more time”" },
-              { href: "/lab", label: "Watch the guard lab block 13 attacks" },
+              { href: "/lab", label: "Watch the guard lab block 14 attacks" },
             ]
               .filter(Boolean)
               .map((x) => (
