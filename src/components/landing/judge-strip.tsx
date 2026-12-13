@@ -10,14 +10,16 @@ import { cn } from "cn";
  * land on the right screen, plus honest provider badges read from
  * /api/config (live, or running on the built-in fallback).
  */
-type Stop = { n: number; title: string; body: string; go: "tour" | "call" | "evals" | "lab" | "portal" };
+type Stop = { n: number; title: string; body: string; go: "tour" | "call" | "evals" | "lab" | "portal" | "chat" | "money" };
 
 const STOPS: Stop[] = [
-  { n: 1, title: "Run the guided demo", body: "Seven clicks: a spoken sale to a filed case and a paid invoice.", go: "tour" },
-  { n: 2, title: "Get paid on a call", body: "Start the AI call, send the pay link, pay as the buyer, hear it confirm.", go: "call" },
-  { n: 3, title: "Watch it say no", body: "Prompt injection, forged webhooks, a tampered audit log: each attack blocked, live.", go: "lab" },
-  { n: 4, title: "Check the law", body: "Due dates and interest computed live against hand-worked values.", go: "evals" },
-  { n: 5, title: "Be the buyer", body: "One page with every open invoice, interest so far and a one-tap payment.", go: "portal" },
+  { n: 1, title: "Run the guided demo", body: "Seven clicks: a spoken sale to a filed case and a paid invoice. Then press +7 days and see what the agent did.", go: "tour" },
+  { n: 2, title: "Tell Bakaya a sale", body: "In the owner chat, send a sale or “same as last time”, confirm with HAAN, ask who owes most.", go: "chat" },
+  { n: 3, title: "Get paid on a call", body: "Start the AI call, send the pay link, pay as the buyer, hear it confirm.", go: "call" },
+  { n: 4, title: "See the money", body: "Nine months of DSO and collection effectiveness, buyer grades, who to chase today.", go: "money" },
+  { n: 5, title: "Be the buyer", body: "One page in the buyer's language: interest so far, pay, schedule, AutoPay, your data.", go: "portal" },
+  { n: 6, title: "Watch it say no", body: "Prompt injection, forged webhooks, a tampered audit log, disguised uploads: each blocked, live.", go: "lab" },
+  { n: 7, title: "Check the law", body: "Due dates, interest and limitation computed live against hand-worked values.", go: "evals" },
 ];
 
 type Providers = Record<string, boolean | string>;
@@ -44,6 +46,8 @@ export function JudgeStrip() {
       if (!start.ok && start.status !== 503) throw new Error("start");
       if (start.status === 503) await fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ business_id: "biz_utkal" }) });
       if (s.go === "tour") return router.push("/app");
+      if (s.go === "chat") return router.push("/app/inbox");
+      if (s.go === "money") return router.push("/app/reports");
       const invoices = (await (await fetch("/api/invoices")).json()).invoices as { id: string; number: string; buyer_id: string; status: string }[];
       const target = invoices.find((i) => i.number.endsWith("052")) ?? invoices.find((i) => i.status !== "paid");
       if (!target) return router.push("/app");
@@ -66,7 +70,7 @@ export function JudgeStrip() {
           </h2>
           <p className="text-[14px] text-ink-soft">No account. Each visitor gets a private sandbox.</p>
         </div>
-        <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {STOPS.map((s) => (
             <li key={s.n}>
               <button
