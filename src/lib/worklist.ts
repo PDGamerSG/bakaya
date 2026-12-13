@@ -1,4 +1,5 @@
-import { addDays, daysBetween } from "./legal";
+import { addDays, daysBetween, type Payment } from "./legal";
+import { limitationClock, paymentEvents } from "./limitation";
 
 /**
  * "Collect today": open invoices ranked by how much chasing each one is worth
@@ -22,6 +23,7 @@ export type WorkInvoice = {
   open_action_status?: string | null;
   odr_filed?: boolean;
   interest_accrued?: number;
+  payments?: Payment[] | null;
 };
 
 export type WorkItem = {
@@ -107,6 +109,12 @@ export function buildWorklist(invoices: WorkInvoice[], grades: Record<string, { 
       reasons.push(`In ${toGst} days the buyer must reverse GST input credit on this invoice if still unpaid (CGST Rule 37)`);
     }
 
+    // Limitation Act: a claim close to its time bar needs a part payment or signed acknowledgement now.
+    const lim = limitationClock(inv.due_date, paymentEvents(inv.payments), today);
+    if (lim.warn) {
+      urgency *= 1.5;
+      reasons.unshift(`Claim time-barred on ${lim.time_bar} unless the buyer pays something or confirms the balance in writing`);
+    }
     const lateness = 1 + Math.min(Math.max(inv.days_overdue, 0), 120) / 30;
     const score = Math.round(inv.balance * lateness * (grade ? RISK[grade] ?? 1 : 1) * urgency);
     items.push({ invoice_id: inv.id, number: inv.number, buyer_id: inv.buyer_id, buyer_name: inv.buyer_name, balance: inv.balance, days_overdue: inv.days_overdue, grade, action, action_label: label, reasons, score });

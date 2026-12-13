@@ -46,3 +46,14 @@ describe("collection worklist", () => {
     expect(w.items[0].reasons.join(" ")).toMatch(/Rule 37/);
   });
 });
+
+describe("worklist and the limitation clock", () => {
+  it("puts a claim near its time bar first with the reason", () => {
+    const w = buildWorklist([
+      inv({ id: "old", balance: 20000, due_date: "2023-12-20", invoice_date: "2023-11-20", days_overdue: 1089 }),
+      inv({ id: "big", balance: 300000, days_overdue: 30 }),
+    ], {}, "2026-12-13");
+    const old = w.items.find((i) => i.invoice_id === "old")!;
+    expect(old.reasons[0]).toMatch(/time-barred on 2026-12-20/);
+  });
+});
