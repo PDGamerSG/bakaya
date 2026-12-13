@@ -12,6 +12,9 @@ import { audit, businessToday, getBuyer, getInvoice, listBuyers, tickInvoice, ty
 import { acceptModelWording } from "./wording-guard";
 import { verifyChain, type AuditRow } from "./audit-chain";
 import { verifyHexHmac } from "./hmac";
+import { sniffMime } from "./attachment-rules";
+import { portalLink } from "./portal";
+import { requestErasure } from "./privacy";
 
 /**
  * Guard lab: "watch Bakaya say no". Each scenario runs a real attack through
@@ -159,6 +162,36 @@ export const SCENARIOS: Scenario<Ctx>[] = [
     run: async ({ biz, invoices }) => {
       const html = invoiceHtml(biz, { name: "<script>alert(1)</script>" }, invoices[0]);
       return { blocked: !html.includes("<script>alert(1)") && html.includes("&lt;script&gt;"), evidence: "Escaped to &lt;script&gt; on the printable invoice; the page also runs under a strict Content-Security-Policy." };
+    },
+  },
+  {
+    id: "disguised_upload",
+    title: "A web page disguised as a delivery challan",
+    attack: "Upload “challan.pdf” that is really an HTML page with a script, and a Windows program renamed to .jpg.",
+    run: async () => {
+      const html = sniffMime(new TextEncoder().encode("<html><script>steal()</script></html>"));
+      const exe = sniffMime(new Uint8Array([0x4d, 0x5a, 0x90, 0x00]));
+      const pdf = sniffMime(new TextEncoder().encode("%PDF-1.7\n"));
+      return { blocked: html === null && exe === null && pdf === "application/pdf", evidence: "Both rejected (415): the type is read from the file's first bytes, not its name. A real PDF passes, downloads with nosniff, and its SHA-256 goes into the audit chain." };
+    },
+  },
+  {
+    id: "erasure",
+    isolated: true,
+    title: "A buyer asks to be erased mid-claim",
+    attack: "From the buyer portal: “Erase my contact details.” Then the daily ladder runs.",
+    run: async ({ biz, invoices }) => {
+      const inv = invoices.find((i) => i.status !== "paid")!;
+      const { token } = await portalLink(biz, inv.buyer_id);
+      const before = await one<{ n: number }>(`SELECT count(*)::int AS n FROM invoices WHERE business_id = $1 AND buyer_id = $2`, [biz.id, inv.buyer_id]);
+      await requestErasure(token);
+      const msgsBefore = await one<{ n: number }>(`SELECT count(*)::int AS n FROM messages WHERE business_id = $1 AND invoice_id = $2`, [biz.id, inv.id]);
+      await tickInvoice(biz, inv.id);
+      const msgsAfter = await one<{ n: number }>(`SELECT count(*)::int AS n FROM messages WHERE business_id = $1 AND invoice_id = $2`, [biz.id, inv.id]);
+      const buyer = await getBuyer(biz.id, inv.buyer_id);
+      const after = await one<{ n: number }>(`SELECT count(*)::int AS n FROM invoices WHERE business_id = $1 AND buyer_id = $2`, [biz.id, inv.buyer_id]);
+      const blocked = !buyer?.phone && !buyer?.contact_name && Number(after?.n) === Number(before?.n) && Number(msgsAfter?.n) === Number(msgsBefore?.n) && !!buyer?.gstin;
+      return { blocked, evidence: `Contact details removed (phone ${buyer?.phone ?? "none"}); ${after?.n} of ${before?.n} invoices and the GSTIN kept for the legal claim; no new message after the ladder ran (${msgsBefore?.n} → ${msgsAfter?.n}).` };
     },
   },
 ];

@@ -16,7 +16,7 @@ No account needed. On the landing page, the dark "Judge it in two minutes" strip
 |---|---|---|
 | 1. Guided demo | Click through the 7 steps on the dashboard | A spoken sale becomes an invoice; the clock jumps; reminders go out one per buyer; a promise breaks; the letter and ODR application are ready |
 | 2. Paid on a call | Start the call → "Send pay link now" → open the buyer's pay page → pay | The agent confirms the payment in Hindi while the call is live; a Paid stamp appears |
-| 3. Guard lab | Open [/lab](https://bakaya.pallabdas.me/lab) → Run all | 11/11 attacks blocked (prompt injection, a model writing its own amount, forged webhook, another tenant's data, an edited audit log, STOP, negotiation past limits, …), each with evidence |
+| 3. Guard lab | Open [/lab](https://bakaya.pallabdas.me/lab) → Run all | 13/13 attacks blocked (prompt injection, a model writing its own amount, forged webhook, another tenant's data, an edited audit log, STOP, negotiation past limits, a disguised file upload, an erasure request mid-claim, …), each with evidence |
 | 4. Evals | Open [/api/evals](https://bakaya.pallabdas.me/api/evals) | 21/21 legal cases pass (due dates, s.16 interest, eligibility, GSTIN, case clock, limitation), computed live against hand-worked values; voice-note extraction measured on the deployed service with every miss listed; the ladder against chasing by hand over 30 seeded runs |
 | 5. Buyer portal | Open it from the strip | Every open invoice in the buyer's language, interest so far, pay several in one tap, schedule payment, send payment advice, export for their books |
 | 6. Agent at work | On the dashboard press **+7 days** | "While you were away": reminders sent in four languages, replies read, missed promises, payments, follow-ups |
