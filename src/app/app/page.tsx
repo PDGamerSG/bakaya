@@ -229,7 +229,7 @@ export default function LedgerPage() {
                 <Link href={`/app/invoices/${inv.id}`} className="flex items-center gap-4 rounded-2xl border border-border bg-surface py-3.5 pr-4 pl-3.5">
                   <ActionIcon action={inv.open_action!} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-medium text-ink">{ACTION_LABEL[inv.open_action!]}</span>
+                    <span className="block text-[15px] font-medium text-ink">{ownerActionLabel(inv)}</span>
                     <span className="block truncate text-[13px] text-ink-soft">{inv.buyer_name} · {inr(inv.balance)}</span>
                   </span>
                 </Link>
@@ -331,6 +331,10 @@ function Total({
   );
 }
 
+function ownerActionLabel(inv: InvoiceRow) {
+  return inv.open_action_status === "awaiting_approval" ? "Review the demand letter" : ACTION_LABEL[inv.open_action!];
+}
+
 function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
   const router = useRouter();
   return (
@@ -391,11 +395,11 @@ function InvoiceTable({ rows }: { rows: InvoiceRow[] }) {
                 {inv.interest_accrued > 0 ? inr(inv.interest_accrued, 2) : <span className="text-ink-soft">–</span>}
               </td>
               <td className="py-3.5 pr-4">
-                <StatusStamp status={inv.status} daysOverdue={inv.days_overdue} />
+                <StatusStamp status={inv.status} daysOverdue={inv.days_overdue} onPlan={!!inv.plan?.length} />
               </td>
               <td className="py-3.5 text-[13px]">
                 {inv.open_action ? (
-                  <span className="font-medium text-haldi">{ACTION_LABEL[inv.open_action]}</span>
+                  <span className="font-medium text-haldi">{ownerActionLabel(inv)}</span>
                 ) : inv.next_stage ? (
                   <span className="text-ink-soft">
                     {STAGE_LABEL[inv.next_stage] ?? inv.next_stage}

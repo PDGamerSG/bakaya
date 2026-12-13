@@ -37,9 +37,9 @@ export function Stamp({
   );
 }
 
-export function StatusStamp({ status, daysOverdue }: { status: string; daysOverdue?: number }) {
+export function StatusStamp({ status, daysOverdue, onPlan }: { status: string; daysOverdue?: number; onPlan?: boolean }) {
   if (status === "paid") return <Stamp tone="paid">Paid</Stamp>;
-  if (status === "promised") return <Stamp tone="promised">Promised</Stamp>;
+  if (status === "promised") return <Stamp tone="promised">{onPlan ? "On plan" : "Promised"}</Stamp>;
   if (status === "disputed") return <Stamp tone="waiting">Disputed</Stamp>;
   if (status === "stopped") return <Stamp tone="neutral">Stopped</Stamp>;
   if ((daysOverdue ?? 0) > 0) return <Stamp tone="overdue">{daysOverdue}d overdue</Stamp>;

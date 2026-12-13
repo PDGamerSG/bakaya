@@ -208,13 +208,24 @@ export async function buyerCreditSnapshot(biz: Business, buyerId: string) {
 
 export async function listInvoices(biz: Business) {
   const today = businessToday(biz);
-  const rows = await q<Invoice & { buyer_name: string; buyer_language: string; ai_cost_usd: number; next_stage: string | null; next_date: string | null; open_action: string | null }>(
+  const rows = await q<Invoice & { buyer_name: string; buyer_language: string; ai_cost_usd: number; next_stage: string | null; next_date: string | null; open_action: string | null; open_action_status: string | null; odr_filed: boolean }>(
     `SELECT i.*, b.name AS buyer_name, b.language AS buyer_language,
-       COALESCE((SELECT SUM(cost_usd) FROM ai_events e WHERE e.invoice_id = i.id), 0) AS ai_cost_usd,
-       (SELECT stage FROM ladder_steps s WHERE s.invoice_id = i.id AND s.status = 'pending' ORDER BY seq LIMIT 1) AS next_stage,
-       (SELECT trigger_date FROM ladder_steps s WHERE s.invoice_id = i.id AND s.status = 'pending' ORDER BY seq LIMIT 1) AS next_date,
-       (SELECT stage FROM ladder_steps s WHERE s.invoice_id = i.id AND s.status IN ('ready','awaiting_approval') ORDER BY seq DESC LIMIT 1) AS open_action
-     FROM invoices i JOIN buyers b ON b.id = i.buyer_id
+       COALESCE((SELECT SUM(cost_usd) FROM ai_events e WHERE e.business_id = $1 AND e.invoice_id = i.id), 0) AS ai_cost_usd,
+       upcoming.stage AS next_stage, upcoming.trigger_date AS next_date,
+       actionable.stage AS open_action, actionable.status AS open_action_status,
+       EXISTS (SELECT 1 FROM ladder_steps s WHERE s.business_id = $1 AND s.invoice_id = i.id
+               AND s.stage = 'odr_packet' AND s.status = 'done' AND s.payload->>'case_id' IS NOT NULL) AS odr_filed
+     FROM invoices i JOIN buyers b ON b.id = i.buyer_id AND b.business_id = $1
+     LEFT JOIN LATERAL (
+       SELECT stage, trigger_date FROM ladder_steps s
+       WHERE s.business_id = $1 AND s.invoice_id = i.id AND s.status = 'pending'
+       ORDER BY seq LIMIT 1
+     ) upcoming ON i.status = 'unpaid'
+     LEFT JOIN LATERAL (
+       SELECT stage, status FROM ladder_steps s
+       WHERE s.business_id = $1 AND s.invoice_id = i.id AND s.status IN ('ready','awaiting_approval')
+       ORDER BY (status = 'awaiting_approval') DESC, seq DESC LIMIT 1
+     ) actionable ON i.status NOT IN ('paid','stopped','disputed')
      WHERE i.business_id = $1 ORDER BY i.due_date ASC`,
     [biz.id],
   );
@@ -390,6 +401,8 @@ export async function tickInvoice(biz: Business, invoiceId: string, opts: { defe
   const buyer = (await getBuyer(biz.id, inv.buyer_id))!;
   const steps = await q<Step>(`SELECT * FROM ladder_steps WHERE invoice_id = $1 AND business_id = $2 AND status = 'pending' AND trigger_date <= $3 ORDER BY seq`, [inv.id, biz.id, today]);
   for (const step of steps) {
+    // Keep legal escalation on hold while the buyer is following an agreed plan.
+    if (inv.status === "promised" && inv.plan?.length && inv.promise_date && today <= inv.promise_date) continue;
     // A promise to pay pauses message reminders until the promised date passes.
     if (inv.status === "promised" && inv.promise_date && today <= inv.promise_date && ["pre_due_reminder", "due_day_reminder", "firm_reminder", "voice_call"].includes(step.stage)) continue;
     if (offerHold && ["firm_reminder", "voice_call", "demand_letter", "odr_packet"].includes(step.stage)) continue;
@@ -397,7 +410,7 @@ export async function tickInvoice(biz: Business, invoiceId: string, opts: { defe
     if (kind === "message") {
       defer.push({ invoiceId: inv.id, buyerId: inv.buyer_id, stepId: step.id, seq: step.seq, stage: step.stage });
     } else {
-      await q(`UPDATE ladder_steps SET status = 'ready' WHERE id = $1`, [step.id]);
+      await q(`UPDATE ladder_steps SET status = 'ready' WHERE id = $1 AND business_id = $2`, [step.id, biz.id]);
       await audit(biz.id, inv.id, "agent", `step.ready`, { stage: step.stage });
     }
     ran.push(step.stage);

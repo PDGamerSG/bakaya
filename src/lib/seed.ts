@@ -1,9 +1,10 @@
 import { consentScope } from "./cluster";
 import { entryHash } from "./audit-chain";
+import { renderDemandLetter } from "./demand-letter";
 import { normDays, variantFor, variantLine } from "./experiments";
 import { buyerCost } from "./insights";
 import { ladderFor, type StepStatus } from "./ladder";
-import { addDays, checkEligibility, invoiceInterest, round2, statutoryDueDate } from "./legal";
+import { addDays, checkEligibility, invoiceInterest, round2, settlement, statutoryDueDate } from "./legal";
 import { businesses, buyers, demoInvoices, type SandboxTemplate } from "./seed-data";
 import { callOpening, templateMessage, type Lang } from "./templates";
 import { id, inr, payLink, todayIso, token } from "./util";
@@ -66,6 +67,8 @@ export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: st
     const messages: Row[] = [];
     const steps: Row[] = [];
     const calls: Row[] = [];
+    const letters: Row[] = [];
+    const cases: Row[] = [];
     const created_at = `${ledger[0].invoice_date}T08:00:00Z`;
     // Keep businesses.created_at at the actual creation time for sandbox expiry.
     await insert(run, "businesses", [{ ...biz, id: business_id, sandbox_of: suffix ? biz.id : null }]);
@@ -104,6 +107,7 @@ export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: st
         const at = `${trigger_date}T10:00:00Z`;
         let status: StepStatus = paid_at ? "skipped" : "pending";
         let payload = null;
+        let completedAt = at;
         if (trigger_date <= (paid_at ?? today)) {
           if (stage === "voice_call") {
             if (callId) {
@@ -113,8 +117,41 @@ export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: st
               status = "ready";
               log(at, "agent", "step.ready", { stage });
             }
+          } else if (stage === "demand_letter" && inv.status === "unpaid") {
+            // An approval records the owner's decision, never proof of dispatch.
+            const letter_id = id("let");
+            const { payments, interest } = settlement(inv, trigger_date);
+            const draft = renderDemandLetter({
+              business: biz, buyer: { ...customer, contact_name: customer.contact },
+              invoice: inv, today: trigger_date, payments, interest,
+            });
+            const approved_at = history.legal ? `${trigger_date}T11:00:00Z` : null;
+            letters.push({
+              ...ref, id: letter_id, body: draft.body, status: approved_at ? "approved" : "draft", created_at: at, approved_at,
+            });
+            payload = { letter_id };
+            status = approved_at ? "approved" : "awaiting_approval";
+            log(at, "agent", "letter.drafted", { letter_id, wording: draft.source, interest: interest.interest });
+            if (approved_at) {
+              completedAt = approved_at;
+              log(approved_at, "owner", "letter.approved", { letter_id, delivery: "simulated" });
+            }
+          } else if (stage === "odr_packet" && inv.status === "unpaid") {
+            if (history.legal === "filed") {
+              const case_id = id("odr");
+              const filed_on = addDays(today, -40);
+              const filedAt = `${filed_on}T11:00:00Z`;
+              cases.push({ id: case_id, business_id, buyer_id, events: { filed_on }, created_at: filedAt, updated_at: filedAt });
+              status = "done";
+              payload = { case_id };
+              completedAt = `${filed_on}T10:00:00Z`;
+              log(completedAt, "owner", "packet.generated", { simulated: true });
+              log(filedAt, "owner", "odr.case_updated", { buyer_id, filed_on });
+            } else {
+              status = "ready";
+              log(at, "agent", "step.ready", { stage });
+            }
           } else if (stage !== "demand_letter" && stage !== "odr_packet") {
-            // Drafts and packets wait for a tick. Never invent a sent letter.
             status = "done";
             const interest = stage === "firm_reminder" ? inr(invoiceInterest(inv, trigger_date).interest) : undefined;
             const text = templateMessage(stage, language, { ...vars, interest });
@@ -131,7 +168,7 @@ export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: st
             log(at, "agent", "reminder.sent", { stage, language, variant: wording, delivery: "simulated" });
           }
         }
-        steps.push({ ...ref, ...step, id: id("step"), status, payload, done_at: status === "done" ? at : null });
+        steps.push({ ...ref, ...step, id: id("step"), status, payload, done_at: status === "done" || status === "approved" ? completedAt : null });
       }
 
       if (history.reply) {
@@ -177,6 +214,8 @@ export async function seed(run: Run, opts: { only?: SandboxTemplate; suffix?: st
     await insert(run, "ladder_steps", steps);
     await insert(run, "messages", messages);
     await insert(run, "calls", calls);
+    await insert(run, "letters", letters);
+    await insert(run, "odr_cases", cases);
     if (biz.id === "biz_utkal") await seedCluster(run, business_id, today, events);
     await historyLog(run, business_id, events, !opts.only);
   }

@@ -19,6 +19,8 @@ export type WorkInvoice = {
   status: string;
   promise_date: string | null;
   open_action: string | null;
+  open_action_status?: string | null;
+  odr_filed?: boolean;
   interest_accrued?: number;
 };
 
@@ -30,7 +32,7 @@ export type WorkItem = {
   balance: number;
   days_overdue: number;
   grade: string | null;
-  action: "call" | "approve_letter" | "prepare_odr" | "firm_reminder" | "gentle_reminder" | "check_promise";
+  action: "call" | "draft_letter" | "approve_letter" | "prepare_odr" | "firm_reminder" | "gentle_reminder" | "check_promise";
   action_label: string;
   reasons: string[];
   score: number;
@@ -54,6 +56,8 @@ export function buildWorklist(invoices: WorkInvoice[], grades: Record<string, { 
       waiting.push({ invoice_id: inv.id, number: inv.number, buyer_name: inv.buyer_name, balance: inv.balance, promise_date: inv.promise_date });
       continue;
     }
+    // A filed invoice belongs on the case clock, not back on the reminder ladder.
+    if (inv.odr_filed && !inv.open_action) continue;
     const grade = grades[inv.buyer_id]?.grade ?? null;
     const reasons: string[] = [];
     let urgency = 1;
@@ -66,15 +70,16 @@ export function buildWorklist(invoices: WorkInvoice[], grades: Record<string, { 
       urgency *= 1.5;
       reasons.push("The AI call is ready and waits for you to start it");
     } else if (inv.open_action === "demand_letter") {
-      action = "approve_letter";
-      label = "Review the demand letter";
+      const needsDraft = inv.open_action_status === "ready";
+      action = needsDraft ? "draft_letter" : "approve_letter";
+      label = needsDraft ? "Draft the demand letter" : "Review the demand letter";
       urgency *= 1.5;
-      reasons.push("A demand letter is drafted and needs your approval");
+      reasons.push(needsDraft ? "The demand letter is due for drafting" : "A demand letter is drafted and needs your approval");
     } else if (inv.open_action === "odr_packet") {
       action = "prepare_odr";
       label = "Prepare the ODR filing";
       urgency *= 1.4;
-      reasons.push("The MSME ODR packet is ready for your review");
+      reasons.push("The invoice is ready for you to prepare the MSME ODR packet");
     } else if (inv.promise_date && inv.promise_date <= today) {
       action = "check_promise";
       label = "Check the promised payment";
