@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { body, json, rateLimit, route } from "@/lib/api";
 import { proposeWithAdvice } from "@/lib/reconcile-advice";
+import { suggestTds, tdsLabel } from "@/lib/tds";
 import { parseStatement, type Credit } from "@/lib/reconcile";
 import { listInvoices } from "@/lib/repo";
 import { ReconcilePreviewBody } from "@/lib/schemas";
@@ -28,5 +29,12 @@ export const POST = route(async (req, { biz }) => {
     seen.add(row.reference);
     credits.push(row);
   }
-  return json({ credits, proposals: proposeWithAdvice(credits, open), skipped });
+  const proposals = proposeWithAdvice(credits, open).map((p, i) => {
+    if (!p) return p;
+    // A credit a little short of the balance may be the buyer deducting TDS: settle that part as TDS.
+    const inv = open.find((o) => o.id === p.invoice_id);
+    const tds = inv ? suggestTds(p.outstanding, credits[i].amount, inv.subtotal ?? null) : null;
+    return tds ? { ...p, tds, reasons: [...p.reasons, `Short by ₹${tds.amount.toLocaleString("en-IN")}, matching ${tds.pct}% ${tdsLabel(tds.kind)}; it will be recorded as TDS, not chased.`] } : p;
+  });
+  return json({ credits, proposals, skipped });
 });

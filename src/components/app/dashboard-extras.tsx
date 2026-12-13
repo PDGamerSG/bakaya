@@ -437,7 +437,8 @@ export function MatchBankStatement({ today, onDone }: { today: string; onDone: (
     const proposal = preview?.proposals[i];
     if (!preview || !proposal) return [];
     const { date, reference } = preview.credits[i];
-    return [{ invoice_id: proposal.invoice_id, amount: proposal.amount, date, reference }];
+    const tds = (proposal as { tds?: { amount: number; kind: string } }).tds;
+    return [{ invoice_id: proposal.invoice_id, amount: proposal.amount, date, reference, ...(tds ? { tds: { amount: tds.amount, kind: tds.kind } } : {}) }];
   });
 
   const apply = async () => {
