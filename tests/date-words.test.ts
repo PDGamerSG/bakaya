@@ -19,3 +19,10 @@ describe("relative promise dates", () => {
     expect(relativeDate("maal kal kharab nikla", today)).toBeNull();
   });
 });
+
+describe("Devanagari promise date from the homepage example", () => {
+  it("reads next Friday", () => {
+    // 2026-12-13 is a Sunday; the next Friday is 2026-12-18.
+    expect(relativeDate("अगले शुक्रवार तक दे दूंगा", "2026-12-13")).toBe("2026-12-18");
+  });
+});
