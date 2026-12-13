@@ -37,7 +37,7 @@ To reset only one business from the browser, use **Restore my demo copy** at the
 
 ### AI features say "fallback", or no model seems to answer
 
-This is expected without keys. Every model step has a deterministic fallback: the rules extractor reads sales, fixed templates in four languages write reminders, and Ask Bakaya answers common questions from code. The legal engine, ladder, payments and guards are identical either way. Check what is switched on:
+This is expected without keys. Every model step has a deterministic fallback: the rules extractor reads sales, fixed wording in four languages covers reminders, and Ask Bakaya answers common questions from code. The legal engine, ladder, payments and guards are identical either way. Check what is switched on:
 
 ```bash
 curl -s http://localhost:3000/api/config | jq '{providers, fallbacks}'
@@ -59,7 +59,7 @@ curl -s http://localhost:3000/api/config | jq .fallbacks
 # gnani_llm_quota_ok: false: daily quota spent until midnight IST
 ```
 
-Nothing is lost: extraction and wording fall through to Sarvam, then to rules and templates. A bigger plan can raise `GNANI_RATE_PER_SECOND`. A full extraction eval uses a large share of the daily quota, which is why the "Evals" workflow is manual only.
+Nothing is lost: extraction and wording fall through to Sarvam, then to rules and fixed wording. A bigger plan can raise `GNANI_RATE_PER_SECOND`. A full extraction eval uses a large share of the daily quota, which is why the "Evals" workflow is manual only.
 
 ### The microphone does not start
 

@@ -31,7 +31,7 @@ GSTIN gets a format and check-digit (mod 36) test (`isValidGstin`, [`src/lib/leg
 
 ## The reminder ladder
 
-Code decides when each step runs; a model or a template only supplies the words. The offsets are days from the s.15 due date, in `LADDER` at [`src/lib/ladder.ts:29`](../src/lib/ladder.ts#L29):
+Code decides when each step runs; a model or fixed wording only supplies the words. The offsets are days from the s.15 due date, in `LADDER` at [`src/lib/ladder.ts:29`](../src/lib/ladder.ts#L29):
 
 | When | Step | Waits for the owner? |
 |---|---|---|
@@ -97,7 +97,7 @@ Every audit entry stores the SHA-256 of the previous entry's hash plus its own f
 Said out loud in the demo, because judges will ask. `/api/config` returns the same list under `simulated`.
 
 1. **Elapsed days** run on a demo clock (`POST /api/clock`), shown on screen.
-2. **WhatsApp messages** to the buyer are generated and stored, not delivered. Production needs a WhatsApp business provider and approved templates.
+2. **WhatsApp messages** to the buyer are generated and stored, not delivered. Production needs a WhatsApp business provider and message formats approved by Meta.
 3. **The buyer call** runs in the browser. Production needs an approved Indian business number.
 4. **Payments** are test mode; no money moves. The webhook path is real and signed.
 5. **ODR filing**: Bakaya prepares a draft. The owner checks the details and submits separately on the portal.

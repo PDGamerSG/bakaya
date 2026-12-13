@@ -70,7 +70,7 @@ Evon's median latency was 1.5 s and p95 1.8 s. The offline extractor takes under
 
 With no model at all, the rules extractor ([`src/lib/extract-rules.ts`](../src/lib/extract-rules.ts)) gets 250 of 250 held-out notes fully right (95% CI 98 to 100%), as committed in [`results/intake-eval-rules.md`](../results/intake-eval-rules.md). It is also scored live on every load of `/api/evals`.
 
-It was tuned on the training split, but both splits come from the same sentence templates, so this shows it covers them. It does not show accuracy on free speech.
+It was tuned on the training split, but both splits come from the same sentence patterns, so this shows it covers them. It does not show accuracy on free speech.
 
 **Rerun:** `pnpm eval:intake --mode rules`. No network or keys are needed. It rewrites `results/intake-eval-rules.md` and `results/intake-eval-rules.json`.
 
