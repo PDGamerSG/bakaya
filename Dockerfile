@@ -9,7 +9,7 @@
 #
 # The sed line removes the inline comments in .env.example, which docker
 # --env-file would otherwise keep as part of each value.
-FROM node:22-slim
+FROM node:25-slim
 
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
