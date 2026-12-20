@@ -14,7 +14,7 @@
     "adaption": "tsx --env-file-if-exists=.env.local scripts/adaption.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
+    "@anthropic-ai/sdk": "^1.22.0",
     "@base-ui/react": "^1.9.0",
     "@electric-sql/pglite": "^0.6.3",
     "@gsap/react": "^2.1.2",
